@@ -135,8 +135,10 @@ each species' pairs, share, held-out pairs and duplicates;
 `<pool>.<library>.split.json`, every number, with the ambiguous pairs of each
 pair of species, the pairs between species and, for Hi-C, the random-ligation
 rate epsilon; `<pool>.<library>.contacts.tsv` (Hi-C), the unique pairs between
-contigs; and the command's log. The split reads are not kept: each step that
-needs them makes them again from the alignments.
+contigs; and the command's log. Each species' split reads go to the steps
+that need them, and are kept only with `--save_split_reads`:
+`pools/<pool>/deconvolution/<contigs or screened>/reads/<species>.<library>_R{1,2}.fastq.gz`,
+and the pairs held out of the polishing, `<species>.<library>.holdout_R{1,2}.fastq.gz`.
 
 ### Short-read polishing
 
