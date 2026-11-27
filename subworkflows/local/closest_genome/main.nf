@@ -1,18 +1,19 @@
 //
 // Each species' closest known genome (docs/plan.md, M6): its genome's k-mers
 // (sourmash sketch) matched against a database of genomes (sourmash gather),
+// with the database's taxonomy each match's lineage (sourmash tax annotate),
 // the best match named and, the network allowing, its sequence downloaded from
 // NCBI (plexembler closest); then the species' genome aligned to it (minimap2)
 // and drawn against it (plexembler dotplot).
 //
-// The download is the only step of the pipeline that needs the network. A
-// species whose closest genome's sequence cannot be had (no network, an
+// A species whose closest genome's sequence cannot be had (no network, an
 // accession NCBI does not know, no match at all) has no dotplot: the run warns,
 // and goes on.
 //
 
 include { SOURMASH_SKETCH                    } from '../../../modules/nf-core/sourmash/sketch/main'
 include { SOURMASH_GATHER                    } from '../../../modules/nf-core/sourmash/gather/main'
+include { SOURMASH_TAXANNOTATE               } from '../../../modules/nf-core/sourmash/taxannotate/main'
 include { PLEXEMBLER_CLOSEST                 } from '../../../modules/local/plexembler/closest/main'
 include { MINIMAP2_ALIGN as MINIMAP2_CLOSEST } from '../../../modules/nf-core/minimap2/align/main'
 include { PLEXEMBLER_DOTPLOT                 } from '../../../modules/local/plexembler/dotplot/main'
@@ -22,9 +23,13 @@ workflow CLOSEST_GENOME {
     take:
     ch_genomes  // channel: [ val(meta), path(fasta) ], each species' genome
     sourmash_db // path: a sourmash database of genomes, at the k-mer size gather is given
-    lineages    // path: the database's taxonomy, sourmash's lineages (CSV); [] without one
+    lineages    // path: the database's taxonomy, sourmash's lineages (CSV or SQLite); [] without one
 
     main:
+
+    // Whether there is a taxonomy, taken now: once given to a process,
+    // `lineages` is a channel, which the test below would read as true.
+    def with_lineages = lineages as boolean
 
     //
     // MODULES: each genome's k-mers, matched against the database's genomes
@@ -33,9 +38,24 @@ workflow CLOSEST_GENOME {
     SOURMASH_GATHER(SOURMASH_SKETCH.out.signatures, sourmash_db, false, false, false, false)
 
     //
+    // MODULE: each match's lineage, from the database's taxonomy. A species
+    // without a match has an empty table, which sourmash tax annotate refuses.
+    //
+    def ch_matches = SOURMASH_GATHER.out.result
+    if (with_lineages) {
+        def ch_gathered = SOURMASH_GATHER.out.result.branch { _meta, csv ->
+            // A header and a match at least (gather's stub writes two tables).
+            matches: [csv].flatten().any { table -> table.countLines() > 1 }
+            none: true
+        }
+        SOURMASH_TAXANNOTATE(ch_gathered.matches, lineages)
+        ch_matches = SOURMASH_TAXANNOTATE.out.result.mix(ch_gathered.none)
+    }
+
+    //
     // MODULE: each species' closest genome, named, and its sequence downloaded
     //
-    PLEXEMBLER_CLOSEST(SOURMASH_GATHER.out.result, lineages)
+    PLEXEMBLER_CLOSEST(ch_matches)
 
     // Its warnings, in the run's log: a species without its closest genome's
     // sequence has no dotplot, and the run says why.

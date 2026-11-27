@@ -22,7 +22,6 @@ from plexembler.closest import (
     download_url,
     fetch_genome,
     read_gather,
-    read_lineages,
 )
 
 #: sourmash gather's columns (4.9), those the command reads among them.
@@ -41,6 +40,16 @@ def gather(tmp_path: Path, rows: list[str], name: str = "Scer.csv.gz") -> Path:
     path = tmp_path / name
     with gzip.open(path, "wt", encoding="utf-8") as sink:
         sink.write("\n".join([COLUMNS, *rows]) + "\n")
+    return path
+
+
+def annotated(
+    tmp_path: Path, rows: list[str], name: str = "Scer.gather.with-lineages.csv.gz"
+) -> Path:
+    """sourmash tax annotate's table: gather's, and each match's lineage."""
+    path = tmp_path / name
+    with gzip.open(path, "wt", encoding="utf-8") as sink:
+        sink.write("\n".join([f"{COLUMNS},lineage", *rows]) + "\n")
     return path
 
 
@@ -147,41 +156,19 @@ def test_a_name_without_accession(tmp_path: Path):
     assert Match(1, "GCA_1", None, None, None, None, 0).title == "GCA_1"
 
 
-def test_read_lineages_by_ranks_or_lineage(tmp_path: Path):
-    ranks = tmp_path / "lineages.csv.gz"
-    with gzip.open(ranks, "wt", encoding="utf-8") as sink:
-        sink.write(
-            "ident,superkingdom,phylum,class,order,family,genus,species,strain\n"
-            "GCA_000146045,Eukaryota,Ascomycota,Saccharomycetes,Saccharomycetales,"
-            "Saccharomycetaceae,Saccharomyces,Saccharomyces cerevisiae,\n"
-            "GCA_000000009.1,Eukaryota,,,,,,,\n"
-        )
-    found = read_lineages(ranks, {"GCA_000146045.2"})
-    assert found == {
-        "GCA_000146045.2": "Eukaryota;Ascomycota;Saccharomycetes;Saccharomycetales;"
-        "Saccharomycetaceae;Saccharomyces;Saccharomyces cerevisiae"
-    }
-    joined = tmp_path / "lineages.csv"
-    joined.write_text(
-        "accession,lineage\nGCA_000146045.2,d__Eukaryota; p__Ascomycota\n",
-        encoding="utf-8",
+def test_read_the_lineages_sourmash_annotated(tmp_path: Path):
+    # sourmash tax annotate's table: gather's, and a lineage for each match the
+    # taxonomy knows, an empty one for the others.
+    path = annotated(
+        tmp_path,
+        [f"{SCER},Eukaryota;Ascomycota;Saccharomyces cerevisiae", f"{SPAR},"],
     )
-    assert read_lineages(joined, {"GCA_000146045.2"}) == {
-        "GCA_000146045.2": "d__Eukaryota;p__Ascomycota"
-    }
-    # sourmash's other name for the column of its genomes.
-    identifiers = tmp_path / "identifiers.csv"
-    identifiers.write_text(
-        "identifiers,superkingdom,genus\nGCA_000146045.2,Eukaryota,Saccharomyces\n",
-        encoding="utf-8",
-    )
-    assert read_lineages(identifiers, {"GCA_000146045.2"}) == {
-        "GCA_000146045.2": "Eukaryota;Saccharomyces"
-    }
-    wrong = tmp_path / "wrong.csv"
-    wrong.write_text("name,genus\nx,y\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="not a sourmash taxonomy"):
-        read_lineages(wrong, {"GCA_000146045.2"})
+    matches = read_gather(path)
+    assert [m.lineage for m in matches] == [
+        "Eukaryota;Ascomycota;Saccharomyces cerevisiae",
+        None,
+    ]
+    assert read_gather(gather(tmp_path, [SCER]))[0].lineage is None
 
 
 def test_the_download_url():
@@ -262,17 +249,12 @@ def test_fetch_when_the_connection_drops(ncbi, tmp_path: Path, monkeypatch):
 
 def test_the_command_downloads_the_closest_genome(ncbi, tmp_path: Path):
     _server, api = ncbi
-    lineages = tmp_path / "lineages.csv"
-    lineages.write_text(
-        "ident,superkingdom,genus,species\n"
-        "GCA_000146045.2,Eukaryota,Saccharomyces,Saccharomyces cerevisiae\n",
-        encoding="utf-8",
+    table = annotated(
+        tmp_path,
+        [f"{SCER},Eukaryota;Saccharomyces;Saccharomyces cerevisiae", f"{SPAR},"],
     )
     outdir = tmp_path / "out"
-    result = run(
-        str(gather(tmp_path, [SCER, SPAR])),
-        "-p", "Scer", "-o", str(outdir), "-l", str(lineages), "--api", api,
-    )  # fmt: skip
+    result = run(str(table), "-p", "Scer", "-o", str(outdir), "--api", api)
     assert result.exit_code == 0, result.output
     table = (outdir / "Scer.closest.tsv").read_text().splitlines()
     assert table[0] == (

@@ -210,8 +210,9 @@ follow [semantic versioning](https://semver.org).
 - **Each species' closest known genome, and a dotplot against it**
   (`--sourmash_db`): its genome's k-mers matched against a sourmash database
   of genomes (sourmash gather; `--sourmash_ksize`, 51), its closest genomes
-  named with their ANI and, with `--sourmash_taxonomy`, their lineages
-  (`plexembler closest`); the closest one's sequence downloaded from NCBI
+  named with their ANI and, with `--sourmash_taxonomy` (sourmash's CSV or
+  SQLite), their lineages (`sourmash tax annotate`, then `plexembler
+  closest`); the closest one's sequence downloaded from NCBI
   Datasets, the species' genome aligned to it (minimap2) and drawn against it,
   its chromosomes ordered and turned to follow the other's
   (`plexembler dotplot`: SVG, a table of how each sequence aligns, and the

@@ -468,9 +468,10 @@ library's pairs on genes and genes detected) and its log.
 
 Names a species' closest known genome from `sourmash gather`'s matches of its
 genome in a database of genomes (sourmash's prepared databases of NCBI's
-genomes: [usage](usage.md#the-closest-known-genome)), best first; with the
-database's taxonomy (`--lineages`), each match's lineage. Then downloads the first
-match's sequence from [NCBI Datasets](https://www.ncbi.nlm.nih.gov/datasets/),
+genomes: [usage](usage.md#the-closest-known-genome)), best first, each with
+its lineage when `sourmash tax annotate` wrote the database's taxonomy in (its
+`lineage` column). Then downloads the first match's sequence from
+[NCBI Datasets](https://www.ncbi.nlm.nih.gov/datasets/),
 by the assembly accession its name starts with (`GCA_000146045.2 Saccharomyces
 cerevisiae S288C`): the reference of the species' [`dotplot`](#dotplot).
 
@@ -480,7 +481,8 @@ whose name has no accession, it warns, writes the table without the sequence
 and ends without an error. The species then has no dotplot.
 
 ```bash
-plexembler closest Scer.gather.csv.gz -p Scer -o Scer/ -l ncbi-eukaryotes.2025.01.lineages.csv
+sourmash tax annotate -g Scer.gather.csv.gz -t ncbi-eukaryotes.2025.01.lineages.csv -o .
+plexembler closest Scer.gather.with-lineages.csv -p Scer -o Scer/
 ```
 
 It writes the matches (`Scer.closest.tsv`: [format](formats.md#closest-genomes)),
@@ -491,10 +493,9 @@ has its header alone.
 
 | Option | Default | Description |
 |---|---|---|
-| `GATHER` | (required) | sourmash gather's matches (CSV, gzipped or not). |
+| `GATHER` | (required) | sourmash gather's matches (CSV, gzipped or not), annotated with their lineages by `sourmash tax annotate` or not. |
 | `-p, --prefix` | (required) | The species' ID, which names the outputs. |
 | `-o, --outdir` | (required) | The folder of the table, the closest genome's sequence, MultiQC's table and the log. |
-| `-l, --lineages` | | The database's taxonomy, sourmash's lineages (CSV, or gzipped CSV): each match's lineage. |
 | `-n, --top` | `5` | How many matches the table keeps, best first. |
 | `--download/--no-download` | `--download` | Download the closest genome's sequence from NCBI, for the dotplot. |
 | `--timeout` | `60.0` | How long to wait for NCBI at each step of the download, in seconds. |

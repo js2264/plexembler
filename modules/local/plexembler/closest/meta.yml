@@ -18,12 +18,8 @@ input:
         description: The species' meta map
     - gather:
         type: file
-        description: sourmash gather's matches of the species' genome (CSV, gzipped or not; empty when none)
+        description: sourmash gather's matches of the species' genome (CSV, gzipped or not; empty when none), with their lineages when sourmash tax annotate wrote them in
         pattern: "*.csv{,.gz}"
-  - lineages:
-      type: file
-      description: The database's taxonomy, sourmash's lineages (CSV, gzipped or not); [] without one
-      pattern: "*.csv{,.gz}"
 output:
   table:
     - - meta:

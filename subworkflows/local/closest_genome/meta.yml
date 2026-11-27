@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
 name: "closest_genome"
-description: Each species' closest known genome in a sourmash database, its sequence downloaded from NCBI when the network allows, and a dotplot of the species' genome against it
+description: Each species' closest known genome in a sourmash database, with its lineage when the database has a taxonomy, its sequence downloaded from NCBI when the network allows, and a dotplot of the species' genome against it
 keywords:
   - taxonomy
   - sourmash
@@ -9,6 +9,7 @@ keywords:
 components:
   - sourmash/sketch
   - sourmash/gather
+  - sourmash/taxannotate
   - plexembler/closest
   - minimap2/align
   - plexembler/dotplot
@@ -24,7 +25,7 @@ input:
   - lineages:
       type: file
       description: |
-        The database's taxonomy, sourmash's lineages (CSV); [] without one
+        The database's taxonomy, sourmash's lineages (CSV or SQLite), for sourmash tax annotate; [] without one
 output:
   - table:
       type: file

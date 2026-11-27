@@ -316,8 +316,8 @@
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "pattern": "^\\S+\\.csv(\\.gz)?$",
-                    "description": "The database's taxonomy, sourmash's lineages (ncbi-eukaryotes.2025.01.lineages.csv): each match's lineage.",
+                    "pattern": "^\\S+\\.(csv(\\.gz)?|sqldb)$",
+                    "description": "The database's taxonomy, sourmash's lineages, as CSV (ncbi-eukaryotes.2025.01.lineages.csv) or SQLite (.sqldb): each match's lineage, by sourmash tax annotate.",
                     "fa_icon": "fas fa-sitemap"
                 },
                 "sourmash_ksize": {

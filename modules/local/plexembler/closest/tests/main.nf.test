@@ -10,20 +10,18 @@ nextflow_process {
     tag "plexembler"
     tag "plexembler/closest"
 
-    test("a closest genome, without network") {
+    test("a closest genome and its lineage, without network") {
 
         when {
             process {
                 """
-                def gather = file("\${launchDir}/sp1.csv")
+                // gather's matches, as sourmash tax annotate writes them: their lineages after.
+                def gather = file("\${launchDir}/sp1.gather.with-lineages.csv")
                 gather.text = [
-                    'intersect_bp,f_orig_query,f_match,name,gather_result_rank,max_containment_ani',
-                    '2712000,0.80,0.24,GCA_000146045.2 Saccharomyces cerevisiae S288C,0,0.993',
+                    'intersect_bp,f_orig_query,f_match,name,gather_result_rank,max_containment_ani,lineage',
+                    '2712000,0.80,0.24,GCA_000146045.2 Saccharomyces cerevisiae S288C,0,0.993,Eukaryota;Saccharomyces',
                 ].join('\\n') + '\\n'
-                def lineages = file("\${launchDir}/lineages.csv")
-                lineages.text = 'ident,superkingdom,genus\\nGCA_000146045,Eukaryota,Saccharomyces\\n'
                 input[0] = [ [ id: 'sp1' ], gather ]
-                input[1] = lineages
                 """
             }
         }
@@ -50,7 +48,6 @@ nextflow_process {
                 def gather = file("\${launchDir}/sp1.csv.gz")
                 gather.text = ''
                 input[0] = [ [ id: 'sp1' ], gather ]
-                input[1] = []
                 """
             }
         }
@@ -72,7 +69,6 @@ nextflow_process {
             process {
                 """
                 input[0] = [ [ id: 'sp1' ], file('${moduleDir}/main.nf') ]
-                input[1] = []
                 """
             }
         }

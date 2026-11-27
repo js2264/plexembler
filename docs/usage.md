@@ -302,8 +302,10 @@ it. The dotplot is in the species' report too.
 
 The step runs when `--sourmash_db` is given: one of sourmash's
 [prepared databases](https://sourmash.readthedocs.io/en/latest/databases.html),
-downloaded once, and its taxonomy for the lineages (`--sourmash_taxonomy`). For
-fungi, the reference genomes of NCBI's eukaryotes (January 2025):
+downloaded once, and, for the lineages, its taxonomy (`--sourmash_taxonomy`),
+which `sourmash tax annotate` reads: one of sourmash's, CSV or SQLite
+(`.sqldb`), with a column for each of its ranks. For fungi, the reference
+genomes of NCBI's eukaryotes (January 2025):
 
 ```bash
 curl -LO 'https://farm.cse.ucdavis.edu/~ctbrown/sourmash-db.new/ncbi-euks-2025.01/ncbi-euks-fungi-2025.01.dna.k=51.sig.zip'
