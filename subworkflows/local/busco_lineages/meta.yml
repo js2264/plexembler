@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "busco_lineages"
+description: BUSCO's lineages for every BUSCO run - the folder given, or, when every species' lineage is named, those lineages downloaded once - which BUSCO then reads offline; none when BUSCO chooses a lineage itself
+keywords:
+  - busco
+  - lineage
+  - download
+components:
+  - busco/download
+input:
+  - ch_species:
+      type: map
+      description: |
+        Each species, meta.busco_lineage its samplesheet's lineage (null for none)
+        Structure: [ val(meta), ... ]
+  - busco_lineage:
+      type: string
+      description: |
+        The lineage of a species without one (--busco_lineage); auto, auto_euk or auto_prok to let BUSCO choose
+  - busco_db:
+      type: directory
+      description: |
+        BUSCO's lineages, downloaded beforehand (--busco_db); [] to download them
+output:
+  - db:
+      type: directory
+      description: |
+        BUSCO's lineages, the folder every BUSCO run reads, a value channel; [] when each BUSCO run downloads its own
+        Structure: path(folder)
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

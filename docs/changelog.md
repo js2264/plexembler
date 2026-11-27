@@ -48,6 +48,12 @@ follow [semantic versioning](https://semver.org).
 - **The QV of each candidate** against its pool's WGS k-mers, or its own
   nanopore k-mers when the pool has no WGS library; its completeness against
   its own nanopore k-mers.
+- **BUSCO's lineages, downloaded once**: when every species' lineage is named
+  (its `busco_lineage`, or `--busco_lineage`) and `--busco_db` gives none,
+  they are downloaded at the start (nf-core's busco/download), and every BUSCO
+  run reads them offline, where each run downloaded its own; the download can
+  run on a cluster's login node. With `auto_euk`, each BUSCO run still
+  downloads the lineage it chooses.
 - **`plexembler select`**, which keeps one candidate of a step by its checks
   and writes why; **`plexembler ani`**, the identity between the species of a
   pool (skani), with a warning above 95 %.
@@ -219,6 +225,6 @@ follow [semantic versioning](https://semver.org).
   its chromosomes ordered and turned to follow the other's
   (`plexembler dotplot`: SVG, a table of how each sequence aligns, and the
   dotplot in the species' report). Everything under
-  `species/<species>/closest/`. The download is the pipeline's only use of the
-  network, and never fails the run: without network, a species gets a warning
-  and no dotplot.
+  `species/<species>/closest/`. The download never fails the run: without
+  network, a species gets a warning and no dotplot. Usage's page lists every
+  step that downloads, and what to do without network.

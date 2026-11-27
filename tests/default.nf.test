@@ -64,6 +64,8 @@ nextflow_pipeline {
                 { assert path("$outputDir/chromosomix.store.json").json.entries.size() == 4 },
                 { assert path("$outputDir/multiqc/multiqc_report.html").exists() },
                 { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('flye') },
+                // The profile names its BUSCO lineage: downloaded once, read offline by every BUSCO run.
+                { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('BUSCO_DOWNLOAD') },
             )
         }
     }

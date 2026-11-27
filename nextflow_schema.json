@@ -113,13 +113,15 @@
                     "default": "auto_euk",
                     "pattern": "^([a-z0-9_.]+)$",
                     "description": "The BUSCO lineage of a species whose samplesheet's busco_lineage is NA: auto_euk to let BUSCO choose.",
+                    "help_text": "When every species' lineage is named, here or in the samplesheet, the lineages are downloaded once, at the start, and every BUSCO run reads them offline; auto_euk lets each BUSCO run choose, and download, its own (docs/usage.md, The network).",
                     "fa_icon": "fas fa-sitemap"
                 },
                 "busco_db": {
                     "type": "string",
                     "format": "directory-path",
                     "exists": true,
-                    "description": "A folder of BUSCO's lineages, downloaded beforehand (`busco --download`), for runs without network.",
+                    "description": "A folder of BUSCO's lineages, downloaded beforehand (`busco --download`), which every BUSCO run reads offline: for runs without network.",
+                    "help_text": "Without it, the lineages are downloaded: once, at the start, when every species' lineage is named (BUSCO_DOWNLOAD, which can run on a cluster's login node); by each BUSCO run, when BUSCO is to choose them (auto_euk). With auto_euk, the folder must hold every lineage BUSCO may choose (`busco --download eukaryota`).",
                     "fa_icon": "fas fa-database"
                 },
                 "kmer_size": {

@@ -20,6 +20,11 @@
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
+          "busco/download": {
+            "branch": "master",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+            "installed_by": ["modules"]
+          },
           "bwa/index": {
             "branch": "master",
             "git_sha": "3b0d9821716a51645b641577551c03eddacd04fc",

@@ -22,7 +22,7 @@ workflow GENOME_QC {
     ch_ont_db     // channel: [ val(meta), path(meryl) ], one per species
     ch_wgs_db     // channel: [ val(meta), path(meryl) ], one per pool with WGS reads, meta.id the pool
     busco_lineage // string: the BUSCO lineage of a species without one (auto_euk: BUSCO chooses)
-    busco_db      // path: BUSCO's lineages, downloaded beforehand; [] to download them
+    busco_db      // path: BUSCO's lineages (BUSCO_LINEAGES), which BUSCO reads offline; [] when each BUSCO run downloads its own
 
     main:
 

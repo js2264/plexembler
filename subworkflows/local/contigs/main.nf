@@ -26,7 +26,7 @@ workflow CONTIGS {
     assemblers    // list: the assemblers that run, each a candidate (flye, hifiasm)
     polisher      // string: medaka, dorado or none
     busco_lineage // string: the BUSCO lineage of a species without one
-    busco_db      // path: BUSCO's lineages, downloaded beforehand; [] to download them
+    busco_db      // path: BUSCO's lineages (BUSCO_LINEAGES), which BUSCO reads offline; [] when each BUSCO run downloads its own
 
     main:
 

@@ -6,6 +6,7 @@
 include { ONT_READS              } from '../subworkflows/local/ont_reads'
 include { FASTQC                 } from '../modules/nf-core/fastqc/main'
 include { KMERS                  } from '../subworkflows/local/kmers'
+include { BUSCO_LINEAGES         } from '../subworkflows/local/busco_lineages'
 include { CONTIGS                } from '../subworkflows/local/contigs'
 include { POOL_DECONVOLVE        } from '../subworkflows/local/pool_deconvolve'
 include { POLISH_SR              } from '../subworkflows/local/polish_sr'
@@ -72,6 +73,17 @@ workflow PLEXEMBLER {
     KMERS(ONT_READS.out.reads, ch_wgs_reads, params.kmer_size)
 
     //
+    // SUBWORKFLOW: BUSCO's lineages, for every BUSCO run: --busco_db's, or the
+    // species' downloaded once when each is named; none when BUSCO chooses
+    //
+    BUSCO_LINEAGES(
+        ch_species,
+        params.busco_lineage,
+        params.busco_db ? file(params.busco_db, checkIfExists: true) : [],
+    )
+    def ch_busco_db = BUSCO_LINEAGES.out.db
+
+    //
     // SUBWORKFLOW: each species' contigs, every assembler's a candidate, polished,
     // checked, one kept; and the identity between the species of each pool
     //
@@ -86,7 +98,7 @@ workflow PLEXEMBLER {
         params.assemblers.tokenize(','),
         params.ont_polisher,
         params.busco_lineage,
-        params.busco_db ? file(params.busco_db, checkIfExists: true) : [],
+        ch_busco_db,
     )
     ch_multiqc_files = ch_multiqc_files.mix(CONTIGS.out.multiqc_files)
 
@@ -138,7 +150,7 @@ workflow PLEXEMBLER {
         KMERS.out.ont_db,
         KMERS.out.wgs_db,
         params.busco_lineage,
-        params.busco_db ? file(params.busco_db, checkIfExists: true) : [],
+        ch_busco_db,
     )
     ch_multiqc_files = ch_multiqc_files.mix(GENOME_QC_FINAL.out.multiqc_files)
 
@@ -195,7 +207,7 @@ workflow PLEXEMBLER {
         params.augustus_species,
         params.orthodb_proteins ? file(params.orthodb_proteins, checkIfExists: true) : [],
         params.busco_lineage,
-        params.busco_db ? file(params.busco_db, checkIfExists: true) : [],
+        ch_busco_db,
     )
     ch_multiqc_files = ch_multiqc_files.mix(ANNOTATION.out.multiqc_files)
 

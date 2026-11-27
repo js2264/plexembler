@@ -177,9 +177,13 @@ nanopore reads alone; [the parameters](parameters.md#contigs) set each step.
   well, and the run warns about it; a pair from 85 % is of the same genus,
   which milestone 2 splits with an identity threshold as well.
 
-BUSCO downloads its lineages when it runs; on a cluster whose nodes have no
-network, download them beforehand (`busco --download saccharomycetes_odb12`)
-and give their folder to `--busco_db`.
+BUSCO's lineages are downloaded once, at the start, when every species'
+lineage is named (its `busco_lineage`, or `--busco_lineage`): every BUSCO run
+then reads them offline. When BUSCO is to choose one (`auto_euk`, the
+default), each of its runs downloads what it chooses. A folder of lineages
+downloaded beforehand (`busco --download saccharomycetes_odb12`) goes to
+`--busco_db`, and every BUSCO run reads it offline: on a cluster whose nodes
+have no network, that, or [the download on the login node](#the-network).
 
 ## The pool, split
 
@@ -327,19 +331,34 @@ shorter k-mers, which reach further: `--sourmash_ksize 21` finds genomes down to
 about 80 %. A species far from every genome of the database has no match, and
 no dotplot: the run says so.
 
-The database is read where it is: the download of the closest genome's
-sequence is the only step of the pipeline that needs the network, and it never
-fails the run. A species whose sequence cannot be downloaded (a node without
-network, an accession NCBI does not know, a database of your own genomes, whose
-names are not NCBI's accessions) gets a warning in the run's log, its table
-says why (`sequence`: `offline`, `not_found`, `not_ncbi`), and it has no dotplot;
-the rest of the run goes on. On a cluster whose nodes have no network but whose
-login node does, run that one process there, with a configuration of your own
-(`-c closest.config`):
+The database is read where it is; the closest genome's sequence is
+downloaded from NCBI, and that download never fails the run. A species whose
+sequence cannot be downloaded (a node without network, an accession NCBI does
+not know, a database of your own genomes, whose names are not NCBI's
+accessions) gets a warning in the run's log, its table says why (`sequence`:
+`offline`, `not_found`, `not_ncbi`), and it has no dotplot; the rest of the
+run goes on. On a cluster whose nodes have no network, the download can run on
+the login node ([the network](#the-network)).
+
+## The network
+
+A run reads its samplesheets, reads and databases where they are. Besides its
+containers or conda environments, which come at the start, these steps
+download:
+
+| Step | What it downloads | Without network |
+|---|---|---|
+| `BUSCO_DOWNLOAD` | BUSCO's lineages, once, when every species' is named | `--busco_db`, a folder of them downloaded beforehand; or the step on the login node |
+| `BUSCO_BUSCO`, `BUSCO_PROTEINS` | The lineages BUSCO chooses, when it is to choose (`auto_euk`) | `--busco_db`, with every lineage BUSCO may choose (`busco --download eukaryota`) |
+| `MEDAKA` | A model Medaka does not come with: R9's, `r941_min_sup_g507`, or a `--medaka_model` of its own (it comes with four of R10.4.1's, the default `r1041_e82_400bps_sup_v5.2.0` among them) | Network on the node that polishes such a species; or `--ont_polisher none` |
+| `PLEXEMBLER_CLOSEST` | The closest genome's sequence, from NCBI | A warning, and no dotplot: the run goes on |
+
+On a cluster whose nodes have no network but whose login node does, run the
+downloads there, with a configuration of your own (`-c downloads.config`):
 
 ```groovy
 process {
-    withName: 'PLEXEMBLER_CLOSEST' {
+    withName: 'BUSCO_DOWNLOAD|PLEXEMBLER_CLOSEST' {
         executor = 'local'
     }
 }
