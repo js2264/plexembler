@@ -154,7 +154,9 @@ it made that they lack.
   (`<species>.digest.json`: the reads with 0, 1 and 2 or more junctions, a
   measure of the library's ligation).
 - `species/<species>/candidates/polish/`: Polypolish's and pypolca's
-  sequences, their changed k-mers (`qc/kmers/<species>.<polishing>.kmers.tsv`:
+  sequences (`<species>.polypolish.fasta`, `<species>.pypolca.fasta`), pypolca's
+  changes (`<species>.pypolca.vcf`) and report (`<species>.pypolca.report`),
+  their changed k-mers (`qc/kmers/<species>.<polishing>.kmers.tsv`:
   `fixed` and `introduced`), and their QVs and the draft's
   (`qc/merqury/*.holdout.qv`).
 

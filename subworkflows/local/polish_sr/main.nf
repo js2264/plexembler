@@ -16,7 +16,8 @@ include { BWA_INDEX                                } from '../../../modules/nf-c
 include { BWA_MEM                                  } from '../../../modules/nf-core/bwa/mem/main'
 include { FIND_CONCATENATE as CAT_DRAFT_PLAIN      } from '../../../modules/nf-core/find/concatenate/main'
 include { POLYPOLISH_POLISH                        } from '../../../modules/nf-core/polypolish/polish/main'
-include { PYPOLCA                                  } from '../../../modules/local/pypolca/main'
+// nf-core's pypolca, under the name its configuration, and a run's, give it.
+include { PYPOLCA_RUN as PYPOLCA                   } from '../../../modules/nf-core/pypolca/run/main'
 include { MERYL_COUNT as MERYL_COUNT_HOLDOUT       } from '../../../modules/nf-core/meryl/count/main'
 include { MERYL_UNIONSUM as MERYL_UNIONSUM_HOLDOUT } from '../../../modules/nf-core/meryl/unionsum/main'
 include { MERQURY_MERQURY as MERQURY_POLISH        } from '../../../modules/nf-core/merqury/merqury/main'
@@ -134,7 +135,7 @@ workflow POLISH_SR {
     MERYL_UNIONSUM_HOLDOUT(MERYL_COUNT_HOLDOUT.out.meryl_db, kmer_size)
     def ch_candidates = ch_drafts.map { meta, fasta, _reads -> [meta + [candidate: 'draft'], fasta] }
         .mix(POLYPOLISH_POLISH.out.fasta.map { meta, fasta -> [meta + [candidate: 'polypolish'], fasta] })
-        .mix(PYPOLCA.out.fasta.map { meta, fasta -> [meta + [candidate: 'pypolca'], fasta] })
+        .mix(PYPOLCA.out.polished.map { meta, fasta -> [meta + [candidate: 'pypolca'], fasta] })
     MERQURY_POLISH(
         ch_candidates
             .map { meta, fasta -> [meta.id, meta, fasta] }
