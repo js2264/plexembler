@@ -67,7 +67,7 @@ Huva,poolA,ont/Huva.fastq.gz,NA,NA,NA,NA
 | `ploidy` | no | The expected ploidy. A haploid species' assemblies keep no other haplotype's contigs (Flye's `--no-alt-contigs`, hifiasm's `-l0`). | haploid; GenomeScope2's fit of the nanopore k-mers hints at heterozygosity (nanopore errors inflate it), the species' own short reads tell it (milestone 2), and allele balance (milestone 6) |
 | `n_chromosomes` | no | The expected number of nuclear chromosomes: the genome's longest scaffolds, that many, are named its chromosomes ([`plexembler finalize`](cli.md#finalize)); HapHiC's input (to come). | every scaffold of `--min_chromosome` bases (100 kb) or more is a chromosome |
 | `busco_lineage` | no | A BUSCO lineage (`busco --list-datasets`), such as `saccharomycetes_odb12`. | `--busco_lineage`: `auto_euk` by default, BUSCO's choice |
-| `genetic_code` | no | The NCBI translation table of the nuclear genes: `1`, `12` for the CUG-Ser clade, `26` for the CUG-Ala clade. The proteins are translated with it ([`plexembler genes`](cli.md#genes)). | `1`; to be inferred from the genome (Codetta, to come) |
+| `genetic_code` | no | The NCBI translation table of the nuclear genes, any of them: `1`, `12` for the CUG-Ser clade, `26` for the CUG-Ala clade, `6` for most ciliates. The proteins are translated with it ([`plexembler genes`](cli.md#genes)). | `1`; to be inferred from the genome (Codetta, to come) |
 | `telomere_repeat` | no | The telomeric repeat unit (`TGTGGG`). | found from the reads (milestone 3) |
 | `assembler` | no | The assembler whose contigs to keep (`flye`, `hifiasm`), whatever the checks say: one of `--assemblers`. | the candidate the checks prefer ([`plexembler select`](cli.md#select)) |
 

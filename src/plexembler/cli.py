@@ -19,6 +19,7 @@ from ._log import logger, run_log, stderr_log
 from .circular import MIN_IDENTITY, MIN_UNIT, read_assembly_info
 from .closest import DATASETS
 from .dotplot import MIN_LENGTH
+from .genes import GENETIC_CODES
 from .rename import SPECIES, rename_contigs, write_names
 from .run import REPOSITORY, split_arguments
 
@@ -1020,10 +1021,10 @@ def junctions_command(
 @click.option(
     "-g",
     "--genetic-code",
-    type=click.Choice([str(c) for c in (1, 3, 4, 11, 12, 26)]),
+    type=click.Choice([str(c) for c in GENETIC_CODES]),
     default="1",
     show_default=True,
-    help="NCBI's translation table of the species' genes: 12 for the CUG-Ser clade, 26 for CUG-Ala.",
+    help="NCBI's translation table of the species' genes, any of them: 12 for the CUG-Ser clade, 26 for CUG-Ala.",
 )
 @click.option(
     "-s",

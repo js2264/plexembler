@@ -9,8 +9,9 @@ A gene predictor names its genes after itself (BRAKER's ``g1``, AUGUSTUS's
   transcripts ``<species>_000010-T1``, …;
 - GFF3 and GTF, each gene, transcript, exon and CDS, the stop codon in the CDS;
 - the proteins, translated with the species' genetic code (``--genetic-code``:
-  NCBI's table; CUG is a sense codon in tables 1, 12 and 26 alike, so the
-  gene structures do not change, the proteins do), and the CDS;
+  any of NCBI's translation tables; CUG is a sense codon in tables 1, 12 and
+  26 alike, so the gene structures do not change, the proteins do), and the
+  CDS;
 - a table of the genes: their transcripts, places, lengths and old names.
 """
 
@@ -29,30 +30,67 @@ logger = logging.getLogger(__name__)
 
 _BASES = "TCAG"
 _CODONS = [a + b + c for a in _BASES for b in _BASES for c in _BASES]
-#: NCBI's standard code, its codons in TCAG order.
-_STANDARD = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"
-#: How each table differs from the standard one.
-_DIFFERENCES: dict[int, dict[str, str]] = {
-    1: {},
-    3: {"ATA": "M", "CTT": "T", "CTC": "T", "CTA": "T", "CTG": "T", "TGA": "W"},
-    4: {"TGA": "W"},
-    11: {},
-    12: {"CTG": "S"},
-    26: {"CTG": "A"},
+#: Every one of NCBI's translation tables, as its gc.prt gives them
+#: (https://ftp.ncbi.nlm.nih.gov/entrez/misc/data/gc.prt): each one's amino
+#: acids, its codons in TCAG order (TTT, TTC, TTA, TTG, TCT, …), ``*`` a stop.
+_TABLES: dict[int, str] = {
+    1: "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    2: "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIMMTTTTNNKKSS**VVVVAAAADDEEGGGG",
+    3: "FFLLSSSSYY**CCWWTTTTPPPPHHQQRRRRIIMMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    4: "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    5: "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIMMTTTTNNKKSSSSVVVVAAAADDEEGGGG",
+    6: "FFLLSSSSYYQQCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    9: "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIIMTTTTNNNKSSSSVVVVAAAADDEEGGGG",
+    10: "FFLLSSSSYY**CCCWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    11: "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    12: "FFLLSSSSYY**CC*WLLLSPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    13: "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIMMTTTTNNKKSSGGVVVVAAAADDEEGGGG",
+    14: "FFLLSSSSYYY*CCWWLLLLPPPPHHQQRRRRIIIMTTTTNNNKSSSSVVVVAAAADDEEGGGG",
+    15: "FFLLSSSSYY*QCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    16: "FFLLSSSSYY*LCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    21: "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIMMTTTTNNNKSSSSVVVVAAAADDEEGGGG",
+    22: "FFLLSS*SYY*LCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    23: "FF*LSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    24: "FFLLSSSSYY**CCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSSKVVVVAAAADDEEGGGG",
+    25: "FFLLSSSSYY**CCGWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    26: "FFLLSSSSYY**CC*WLLLAPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    27: "FFLLSSSSYYQQCCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    28: "FFLLSSSSYYQQCCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    29: "FFLLSSSSYYYYCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    30: "FFLLSSSSYYEECC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    31: "FFLLSSSSYYEECCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    32: "FFLLSSSSYY*WCC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
+    33: "FFLLSSSSYYY*CCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSSKVVVVAAAADDEEGGGG",
 }
-GENETIC_CODES = sorted(_DIFFERENCES)
+#: The codons a table reads as an amino acid inside a gene and as its stop at
+#: its end, which gc.prt marks ``*`` among its starts: the Karyorelict code's
+#: TGA (27), the Condylostoma code's TAA, TAG and TGA (28), the Blastocrithidia
+#: code's TAA and TAG (31).
+_CONTEXT_STOPS: dict[int, frozenset[str]] = {
+    27: frozenset({"TGA"}),
+    28: frozenset({"TAA", "TAG", "TGA"}),
+    31: frozenset({"TAA", "TAG"}),
+}
+GENETIC_CODES = sorted(_TABLES)
 _COMPLEMENT = str.maketrans("ACGTNacgtn", "TGCANtgcan")
 _GTF_ATTRIBUTE = re.compile(r'(\S+)\s+"([^"]*)"')
 
 
 def code(table: int) -> dict[str, str]:
-    """A genetic code, codon to amino acid."""
-    if table not in _DIFFERENCES:
+    """A genetic code, NCBI's table ``table``: codon to amino acid."""
+    if table not in _TABLES:
         raise ValueError(
-            f"genetic code {table}: not one of {', '.join(map(str, GENETIC_CODES))}"
+            f"genetic code {table}: not one of NCBI's translation tables, "
+            f"{', '.join(map(str, GENETIC_CODES))}"
         )
-    standard = dict(zip(_CODONS, _STANDARD, strict=True))
-    return standard | _DIFFERENCES[table]
+    return dict(zip(_CODONS, _TABLES[table], strict=True))
+
+
+def stop_codons(table: int) -> frozenset[str]:
+    """The codons that end a gene in NCBI's table ``table``: its stops, and those
+    it reads as an amino acid inside a gene but as a stop at its end."""
+    stops = frozenset(c for c, amino_acid in code(table).items() if amino_acid == "*")
+    return stops | _CONTEXT_STOPS.get(table, frozenset())
 
 
 def translate(sequence: str, table: dict[str, str]) -> str:
@@ -308,6 +346,7 @@ def annotate(
         genetic code is not one the package knows.
     """
     table = code(genetic_code)
+    stops = stop_codons(genetic_code)
     with open_text(genome_path) as handle:
         genome = dict(read_fasta(handle))
     genes = read_models(models)
@@ -323,7 +362,10 @@ def annotate(
         for t in gene.transcripts:
             sequence = cds_sequence(t, genome)
             protein = translate(sequence, table)
-            if protein.endswith("*"):
+            # The CDS's last codon, its stop: one of the table's, or a codon it
+            # reads as a stop there alone (tables 27, 28 and 31).
+            last = sequence[3 * len(protein) - 3 : 3 * len(protein)].upper()
+            if protein and last in stops:
                 protein = protein[:-1]
             internal += "*" in protein
             proteins.append((t.new_name, protein))

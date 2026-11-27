@@ -141,8 +141,9 @@ follow [semantic versioning](https://semver.org).
   `species/<species>/annotation/`.
 - **`plexembler genes`**, which names a predictor's gene models in the
   genome's order (`<species>_000010`, …) and writes GFF3, GTF, the proteins,
-  translated with the species' genetic code (tables 1, 3, 4, 11, 12 and 26),
-  the CDS and a table of the genes.
+  translated with the species' genetic code (any of NCBI's translation
+  tables, as the samplesheet's `genetic_code` takes), the CDS and a table of
+  the genes.
 - **Each species' expression** (milestone 5): featureCounts on its pairs of
   each pooled RNA-seq library (`--rnaseq_strandedness`); `plexembler
   expression`, which writes its counts and TPM, genes by libraries, each

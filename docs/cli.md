@@ -416,7 +416,8 @@ plexembler genes Scer.softmasked.fa.gz braker.gtf -p Scer -o Scer/ -g 1 -s BRAKE
 
 It writes the annotation as GFF3 and GTF (`Scer.gff3.gz`, `Scer.gtf.gz`: each
 gene, transcript, exon and CDS), the proteins (`Scer.proteins.faa.gz`),
-translated with the species' genetic code, and the CDS (`Scer.cds.fna.gz`); a
+translated with the species' genetic code, any of NCBI's translation tables,
+and the CDS (`Scer.cds.fna.gz`); a
 table of the genes (`Scer.genes.tsv`: `gene`, `transcripts`, `chromosome`,
 `start`, `end`, `strand`, `exons`, `protein_length` and `original_name`), its
 MultiQC table and its log. A protein with a stop codon inside is warned about:
@@ -428,7 +429,7 @@ the genetic code may be wrong.
 | `MODELS` | (required) | The gene models, GTF or GFF3. |
 | `-p, --prefix` | (required) | The species' ID, which starts every gene's name and names the outputs. |
 | `-o, --outdir` | (required) | The folder of the annotation and the log. |
-| `-g, --genetic-code` | `1` | NCBI's translation table of the species' genes: 12 for the CUG-Ser clade, 26 for CUG-Ala. |
+| `-g, --genetic-code` | `1` | NCBI's translation table of the species' genes, any of them: 12 for the CUG-Ser clade, 26 for CUG-Ala. |
 | `-s, --source` | `plexembler` | The GFF3 and GTF files' second column: what predicted the genes. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
