@@ -7,6 +7,9 @@
 // known beforehand: each BUSCO run then downloads what it chooses, as BUSCO
 // does.
 //
+// A subworkflow of one module, for the choice its nf-test checks: nf-core's
+// lint warns that it includes fewer than two.
+//
 
 include { BUSCO_DOWNLOAD } from '../../../modules/nf-core/busco/download/main'
 
@@ -35,7 +38,8 @@ workflow BUSCO_LINEAGES {
         // MODULE: those lineages, downloaded once
         //
         BUSCO_DOWNLOAD(ch_lineages)
-        ch_db = BUSCO_DOWNLOAD.out.download_dir.ifEmpty([]).first()
+        // A value channel, as its input is: every BUSCO run reads it.
+        ch_db = BUSCO_DOWNLOAD.out.download_dir.ifEmpty([])
     }
 
     emit:
