@@ -250,3 +250,10 @@ follow [semantic versioning](https://semver.org).
   substitutions to *S. cerevisiae*'s genome against R64 (IMA3/IMA4, VTH1/VTH2,
   the ERR and PAU genes) and 98 to *S. pombe*'s; with `--careful`, 6 and 18,
   fixing as many indels. ([#14](https://github.com/js2264/plexembler/pull/14))
+- **Resource requests sized for yeast-sized pools**: the steps whose nf-core
+  label asked far more than they use ask for what a pool of two 12 Mb yeasts
+  measured, with room, memory doubling on a retry (`conf/base.config`):
+  Polypolish 12 GB, not 200; most `process_high` steps 8 to 16 GB, not 72; the
+  single-threaded steps one or two CPUs. The compute guide gives the time,
+  memory, disk and network a yeast pool needs.
+  ([#14](https://github.com/js2264/plexembler/pull/14))
