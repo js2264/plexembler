@@ -76,9 +76,10 @@ follow [semantic versioning](https://semver.org).
   `pools/<pool>/deconvolution/`.
 - **Short-read polishing**: each species with its WGS pairs, or, in a pool
   without WGS, its Hi-C reads cut at their ligation junctions (`plexembler
-  digest`); Polypolish (`--careful` on the Hi-C pieces: a single read from a
-  repeat aligns to every copy, and on the benchmark's easy set took Spar's
-  errors from 2.14 to 5.51 per 100 kb; 0.51 with it) then pypolca, judged by
+  digest`); Polypolish (`--careful`, which leaves out the reads aligned more
+  than once: a single read from a repeat aligns to every copy, and on the
+  benchmark's easy set took Spar's errors from 2.14 to 5.51 per 100 kb; 0.51
+  with it) then pypolca, judged by
   pairs held out of the
   polishing where it changed the draft: the draft's k-mers they lack that it
   removed, against those it made that they lack (`MERYL_CHANGES`); the one
@@ -243,3 +244,9 @@ follow [semantic versioning](https://semver.org).
   parameters go: on the command line or in a params file, not in a `-c` config,
   whose parameters the pipeline's own config does not see.
   ([#14](https://github.com/js2264/plexembler/pull/14))
+- **Polypolish runs `--careful` on WGS pairs too**, not on Hi-C pieces alone:
+  on a real pool of *S. pombe* and *S. cerevisiae*, WGS pairs from a family of
+  near-identical genes voted for each other's bases, and Polypolish added 396
+  substitutions to *S. cerevisiae*'s genome against R64 (IMA3/IMA4, VTH1/VTH2,
+  the ERR and PAU genes) and 98 to *S. pombe*'s; with `--careful`, 6 and 18,
+  fixing as many indels. ([#14](https://github.com/js2264/plexembler/pull/14))
