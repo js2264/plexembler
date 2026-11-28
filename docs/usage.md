@@ -343,6 +343,22 @@ process {
 }
 ```
 
+## Parameters
+
+Give parameters on the command line (`--ont_max_depth 50`) or in a params
+file (`-params-file params.yaml`). Numbers and booleans are typed: a value
+that is not one (`--ont_max_depth fifty`) stops the run at its start, and
+`--braker_train false` is false. A parameter the pipeline does not have, on
+the command line or in a params file, stops the run too, so a typo is caught
+before anything runs.
+
+A config given with `-c` holds the run's resources, executor and containers
+([compute](guides/compute.md)), not its parameters. The pipeline's own config
+reads some parameters as it loads, before a `-c` file: `--publish_dir_mode`,
+`--save_ont_reads` and `--save_split_reads` given there are not seen. And
+`$NXF_HOME/config` (`~/.nextflow/config`) loads before the pipeline's defaults,
+which override its parameters: a `--busco_db` set there is unset again.
+
 ## Profiles
 
 `-profile` takes a container engine (`docker`, `apptainer`, `singularity`,

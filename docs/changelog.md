@@ -232,3 +232,14 @@ follow [semantic versioning](https://semver.org).
   pooled WGS, Hi-C and RNA-seq libraries join where they are used; each tool a
   station, plexembler's own commands in bold, the optional steps dashed. Light
   and dark, both written by `docs/assets/metro_map.py`.
+- **Every number and boolean parameter typed** (`main.nf`'s `params` block,
+  kept in step with the schema by a test): Nextflow 26.10 passed a value given
+  on the command line as text, so `--ont_max_depth 50` stopped the run (*Cannot
+  compare java.lang.String with value '50' and java.lang.Integer with value
+  '0'*), and `--braker_train false`, `--save_split_reads false` or
+  `--validate_params false` read as true. A value that is not a number fails at
+  the start, and so does a parameter the pipeline does not have, on the command
+  line or in a params file, where nf-schema warned. The usage page says where
+  parameters go: on the command line or in a params file, not in a `-c` config,
+  whose parameters the pipeline's own config does not see.
+  ([#14](https://github.com/js2264/plexembler/pull/14))
