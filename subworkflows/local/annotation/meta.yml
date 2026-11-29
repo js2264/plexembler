@@ -49,7 +49,7 @@ input:
   - busco_db:
       type: directory
       description: |
-        BUSCO's lineages, downloaded, or []
+        BUSCO's lineages (busco_lineages), which BUSCO reads offline; [] when each BUSCO run downloads its own
 output:
   - masked:
       type: file

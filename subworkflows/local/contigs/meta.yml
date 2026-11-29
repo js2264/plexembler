@@ -51,7 +51,7 @@ input:
       description: The BUSCO lineage of a species without one
   - busco_db:
       type: directory
-      description: BUSCO's lineages downloaded beforehand, or []
+      description: BUSCO's lineages (busco_lineages), which BUSCO reads offline; [] when each BUSCO run downloads its own
 output:
   - contigs:
       type: file

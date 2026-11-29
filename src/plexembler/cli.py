@@ -19,6 +19,7 @@ from ._log import logger, run_log, stderr_log
 from .circular import MIN_IDENTITY, MIN_UNIT, read_assembly_info
 from .closest import DATASETS
 from .dotplot import MIN_LENGTH
+from .genes import GENETIC_CODES
 from .rename import SPECIES, rename_contigs, write_names
 from .run import REPOSITORY, split_arguments
 
@@ -1099,10 +1100,10 @@ def junctions_command(
 @click.option(
     "-g",
     "--genetic-code",
-    type=click.Choice([str(c) for c in (1, 3, 4, 11, 12, 26)]),
+    type=click.Choice([str(c) for c in GENETIC_CODES]),
     default="1",
     show_default=True,
-    help="NCBI's translation table of the species' genes: 12 for the CUG-Ser clade, 26 for CUG-Ala.",
+    help="NCBI's translation table of the species' genes, any of them: 12 for the CUG-Ser clade, 26 for CUG-Ala.",
 )
 @click.option(
     "-s",
@@ -1239,12 +1240,6 @@ def expression_command(
     help="The folder of the table, the closest genome's sequence, MultiQC's table and the log.",
 )
 @click.option(
-    "-l",
-    "--lineages",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="The database's taxonomy, sourmash's lineages (CSV, or gzipped CSV): each match's lineage.",
-)
-@click.option(
     "-n",
     "--top",
     type=click.IntRange(1),
@@ -1285,7 +1280,6 @@ def closest_command(
     gather: Path,
     prefix: str,
     outdir: Path,
-    lineages: Path | None,
     top: int,
     download: bool,
     timeout: float,
@@ -1297,7 +1291,8 @@ def closest_command(
 ) -> None:
     """A species' closest known genome, from sourmash gather's matches; its sequence, from NCBI.
 
-    The sequence is the step's only use of the network: when it cannot be
+    Each match's lineage is the one sourmash tax annotate wrote in, if any. The
+    sequence is the command's only use of the network: when it cannot be
     downloaded (no network, an accession NCBI does not know, a database whose
     names are not NCBI's), the command warns and ends without an error.
     """
@@ -1309,7 +1304,6 @@ def closest_command(
         "gather": gather,
         "prefix": prefix,
         "outdir": outdir,
-        "lineages": lineages,
         "top": top,
         "download": download,
         "timeout": timeout,
@@ -1321,9 +1315,7 @@ def closest_command(
         # An old sequence must not pass for this run's.
         (outdir / f"{prefix}.closest.fa.gz").unlink(missing_ok=True)
         try:
-            closest(
-                gather, prefix, outdir, lineages, top, download, api, timeout, attempts
-            )
+            closest(gather, prefix, outdir, top, download, api, timeout, attempts)
         except ValueError as error:
             raise click.ClickException(str(error)) from error
 

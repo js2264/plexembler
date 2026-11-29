@@ -11,6 +11,10 @@ components:
   - bwamem2/mem
   - samtools/faidx
   - yahs
+  - pairtools/parse
+  - pairtools/sort
+  - pairtools/dedup
+  - plexembler/junctions
   - plexembler/finalize
 input:
   - ch_contigs:
@@ -34,10 +38,18 @@ output:
       type: file
       description: |
         Its chromosome sizes. Structure: [ val(meta), path(sizes) ]
+  - names:
+      type: file
+      description: |
+        Each genome's names, lengths and roles. Structure: [ val(meta), path(tsv) ]
   - agp:
       type: file
       description: |
         Its AGP, the scaffolded species. Structure: [ val(meta), path(agp) ]
+  - joins:
+      type: file
+      description: |
+        YaHS's joins, scored by the Hi-C pairs on the contigs before the unsupported ones are cut. Structure: [ val(meta), path(tsv) ]
   - hic:
       type: file
       description: |

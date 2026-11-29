@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
 name: "polish_sr"
-description: Each species polished with its own short reads - its WGS pairs, or its Hi-C reads cut at their junctions - by Polypolish then pypolca, kept only if the QV against held-out pairs rises
+description: Each species polished with its own short reads - its WGS pairs, or its Hi-C reads cut at their junctions - by Polypolish then pypolca, a polishing kept only if the pairs held out of it favour the k-mers it changed
 keywords:
   - polishing
   - short reads
@@ -12,10 +12,11 @@ components:
   - bwa/mem
   - find/concatenate
   - polypolish/polish
-  - pypolca
+  - pypolca/run
   - meryl/count
   - meryl/unionsum
   - merqury/merqury
+  - meryl/changes
   - plexembler/select
 input:
   - ch_contigs:
@@ -38,7 +39,7 @@ output:
   - contigs:
       type: file
       description: |
-        Each species' contigs: polished when it raised the QV, else as they came. Structure: [ val(meta), path(fasta) ]
+        Each species' contigs: polished when the held-out pairs favour a polishing, else as they came. Structure: [ val(meta), path(fasta) ]
   - selection:
       type: file
       description: |

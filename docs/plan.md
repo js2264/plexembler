@@ -21,6 +21,43 @@ flowchart LR
   T8[T8 plexembler run, uv] -.-> C
 ```
 
+## Progress
+
+Where the plan stands on 2026-11-29: each milestone's boxes, its "Done when"
+on the benchmark, and its release. A milestone is done when every box of it
+is ticked and its "Done when" passes on the benchmark's easy set, which gates
+the benchmarks; the medium and hard sets are reported (T2), the medium set
+the gate once the pipeline passes it. Nothing is released yet: the package
+and the pipeline are at 0.0.0. The benchmark's last complete run
+([2026-11-29](https://github.com/js2264/plexembler/actions/runs/46209064412))
+checked the code `main` merged as js2264/plexembler#12: the checks of
+milestones 1 to 5 read nothing that #11 and #13 changed (the closest genome,
+the report's split). Two changes since bear on milestones 1 and 2's polishing
+and are not benchmarked yet: #14's Polypolish `--careful` on the WGS pairs
+too, and #15's pypolca, nf-core's module (0.4.0). A pull request that ticks a
+box, or adds one, updates these tables (`tests/test_plan.py` checks them).
+
+| Milestone | Boxes ticked | "Done when", on the easy set | On the medium set | Release |
+|---|---|---|---|---|
+| M0 · Foundations | 8 of 9 | (none) | (none) | (none) |
+| M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | v0.1.0, to come |
+| M2 · The pool, split | 7 of 11 | passes | passes | |
+| M3 · Chromosomes | 4 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | |
+| M4 · Annotation | 4 of 9 | passes | passes | |
+| M5 · Expression and tracks | 1 of 3 | passes | passes | |
+| M6 · Reports and extras | 3 of 9 | (none) | (none) | |
+
+| Track | Boxes ticked |
+|---|---|
+| T1 · The package's container | 4 of 4 |
+| T2 · Test data and the benchmark pool | 6 of 10 |
+| T3 · Nextflow's language | 1 of 3 |
+| T4 · instaGRAAL and hicstuff, upstream | 0 of 5 |
+| T5 · GitHub and the infrastructure | 2 of 4 |
+| T6 · nf-core | 1 of 3 |
+| T7 · chromosomix and metacooler | 0 of 3 |
+| T8 · plexembler run, and uv | 3 of 5 |
+
 ## Versions: 0.x, for good
 
 plexembler stays at 0.x, the complete workflow included: there is no 1.0.0 in
@@ -153,7 +190,9 @@ usable as a draft genome on its own.
 - [x] **The genome checks**, a subworkflow `GENOME_QC` that every later stage
       reuses: `gfastats` (contiguity); BUSCO in genome mode, with the
       samplesheet's lineage or `--busco_lineage` (BUSCO's choice by default),
-      offline with `--busco_db`; Merqury's QV against the pool's WGS k-mers
+      the lineages downloaded once, at the start, when every species' is named
+      (nf-core's `busco/download`, `BUSCO_LINEAGES`), or given (`--busco_db`),
+      and read offline by every BUSCO run; Merqury's QV against the pool's WGS k-mers
       (valid per species: an assembly k-mer missing from the pool is an error)
       or, for a pool without WGS, the species' own nanopore k-mers; its
       completeness against the species' own nanopore k-mers (the pool's short
@@ -181,8 +220,9 @@ screened.
 
 - [x] **`POOL_DECONVOLVE`**, the pool-level subworkflow
       ([concepts](concepts.md#deconvolution)): the contigs of every species of a
-      pool in one reference; `bwa-mem2` (`-5SP` for Hi-C); pairs sorted by name;
-      `plexembler split` (pysam, in a local module) gives each pair to the species
+      pool in one reference; `bwa-mem2` (`-5SP` for Hi-C), a pair's records
+      together as it writes them; `plexembler split` (`samtools view`'s SAM, in
+      a local module) gives each pair to the species
       of its best unique alignments: WGS proper pairs, Hi-C pairs whose mates
       both land in one species (pairs between species counted, not kept), at
       `--deconvolve_mapq` (20) and an identity of at least
@@ -206,7 +246,7 @@ screened.
       hicstuff's rule (`cutsite_read`: 4 bases into the junction, so that each
       piece keeps its half of the site), from the junctions of the library's
       `enzymes` (DpnII's `GATCGATC`; Arima's four); drops the pieces under
-      `--min_piece` (40 bp); and writes every piece once, as single-end reads:
+      40 bp (`--min-piece`); and writes every piece once, as single-end reads:
       a Hi-C pair is two loci, not a fragment, and its pairing would mislead a
       polisher. Before cutting, duplicate pairs go (Hi-C libraries carry more
       PCR duplicates than WGS: `plexembler split` drops them, as above),
@@ -235,14 +275,16 @@ screened.
       tight clusters in IMA3/IMA4, VTH1/VTH2 and the ERR and PAU genes, and 98
       to *S. pombe*'s; with it, 6 and 18, while it fixed as many indels (153
       against 138; 3,140 against 3,143). Held-out pairs cannot see these: the
-      k-mers they introduce are real, the other copy's. Then
-      pypolca. Hi-C's coverage is uneven, highest near restriction sites: a base
-      it does not cover is left as it was, not changed. The guard: Merqury's QV
+      k-mers they introduce are real, the other copy's. Then pypolca
+      (nf-core's `pypolca/run`). Hi-C's coverage is uneven, highest near
+      restriction sites: a base it does not cover is left as it was, not
+      changed. The guard: Merqury's QV
       before and after on k-mers of 10 % of the pairs, held out of the polishing
       (the polishing reads' own k-mers would flatter it, and Hi-C's uneven
       coverage makes a QV from its k-mers pessimistic); the polished version is
-      kept only if it is better (`plexembler select --step polish`: the draft,
-      Polypolish's and pypolca's QVs). pypolca runs `--careful`.
+      kept only if it is better (`plexembler select --step polish`): by the
+      k-mers it changed, since the next item, the QVs of the draft, Polypolish's
+      and pypolca's reported beside them. pypolca runs `--careful`.
 - [x] **A polishing guard that sees past the held-out pairs' sampling.** The
       held-out pairs are thin: on the benchmark's medium set, a held-out tenth
       of the Hi-C reads misses 197,501 to 272,975 of a genome's 21-mers by
@@ -325,7 +367,8 @@ its Hi-C maps.
 
 - [x] **Pairs per species:** `pairtools parse/sort/dedup` on the species'
       Hi-C alignments to its genome (4DN `.pairs.gz`, with the `#chromsize`
-      lines instaGRAAL reads; pairtools' stats in MultiQC). On the contigs, for
+      lines instaGRAAL reads; pairtools' stats in MultiQC). On the contigs too,
+      from YaHS's alignments, to score its joins before the cut (below); for
       instaGRAAL, to come with it.
 - [ ] **Scaffolders, as candidates** (`--scaffolders yahs,instagraal,haphic`):
       YaHS done, the only one for now (its candidate in
@@ -438,10 +481,10 @@ mitochondrial genes.
       OMArk.
 - [x] **Formats:** `plexembler genes`, in place of AGAT: GTF and GFF3, locus
       tags `<species>_000010`, proteins translated with the species'
-      `genetic_code` (CUG is a sense codon in tables 1, 12 and 26 alike: gene
-      structures do not change, proteins do; a protein with a stop inside is
-      warned of), CDS, a table of the genes. AGAT's statistics, to come with
-      the checks.
+      `genetic_code`, any of NCBI's tables (CUG is a sense codon in tables 1,
+      12 and 26 alike: gene structures do not change, proteins do; a protein
+      with a stop inside is warned of), CDS, a table of the genes. AGAT's
+      statistics, to come with the checks.
 - [ ] **The genetic code, checked:** Codetta (Shulgina and Eddy 2021) infers each
       species' nuclear code from its genome: it is the code used when the
       samplesheet says `NA`, and a warning when it differs from the one given.
@@ -454,8 +497,9 @@ mitochondrial genes.
       (table 3): MitoHiFi in its contig mode, or MFannot; the one that annotates
       the benchmark's mitochondria best.
 - [ ] **Annotation checks:** BUSCO's proteins, OMArk (local), AGAT's statistics,
-      the RNA-seq reads in genes. BUSCO's proteins done; the share of the
-      RNA-seq reads in genes comes with M5's counts.
+      the RNA-seq reads in genes. BUSCO's proteins done, and the RNA-seq reads
+      in genes, featureCounts' summary in MultiQC (M5's counts); OMArk and
+      AGAT's statistics, to come.
 
 **Done when**, on the benchmark species with reference annotations: ≥ 90 % of
 the characterized reference genes found, the uncharacterized ORFs left out
@@ -511,12 +555,14 @@ Spearman's ρ ≥ 0.9 for every species.
 - [x] **Each species' closest known genome, and a dotplot against it**
       (`--sourmash_db`): the genome's k-mers against a sourmash database of
       genomes (sourmash's prepared NCBI ones; `sourmash gather`), its closest
-      genomes named with their ANI and lineage (`plexembler closest`); the
+      genomes named with their ANI and lineage (the database's taxonomy, CSV
+      or SQLite, by `sourmash tax annotate`; `plexembler closest`); the
       closest one's sequence downloaded from NCBI Datasets, the genome aligned
       to it (minimap2 `-x asm20`) and drawn against it (`plexembler dotplot`,
       also in the report). Decided on 2026-11-27: the database is given
-      locally, and the download, the pipeline's only use of the network, never
-      fails a run: without network, a warning and no dotplot. To come: the
+      locally, and the download never fails a run: without network, a warning
+      and no dotplot. (BUSCO's lineages and Medaka's R9 model come from the
+      network too: [usage](usage.md#the-network) lists each download.) To come: the
       closest genome as `--orient_reference`'s default (M3), which needs the
       search on the contigs.
 - [ ] **Each species' identity:** ITS (ITSx, local) and the D1/D2 domain of the
@@ -617,7 +663,7 @@ pipeline's own steps need a container before the package is anywhere else.
       repeated over tens of kb, which real runs have too, stalls Flye as
       above. Drop such reads before assembling (a read mostly one
       short-period repeat), then give the easy set Badread's junk reads back.
-- [ ] **What the medium set found** (js2264/plexembler#8), the next pull
+- [x] **What the medium set found** (js2264/plexembler#8), the next pull
       requests; the medium set gates the benchmarks once they pass it:
       - YaHS joins two chromosomes' ends through a subtelomeric Y' the
         assembly collapsed (Scer, in its first pass at 5 kb; Spar on the hard
@@ -653,6 +699,12 @@ pipeline's own steps need a container before the package is anywhere else.
       - A circular contig that Flye writes as two copies of itself (Cgla's
         mitochondrion, once, on the first set) is kept as it is. Done:
         `plexembler rename` cuts it to one copy (M1, js2264/plexembler#9).
+
+      All done (2026-11-29). The medium set still fails milestone 3 (benchmark
+      run 46209064412), and is not the gate yet: one of Scer's chromosomes is
+      no longer 90 % in one sequence (3 of 3 before the screen dropped contig
+      1, which alone held chrI's left 6 kb), and Spar's chrIII lacks its left
+      28 kb.
 - [ ] **What the hard set found** (benchmark run 46047521383, at
       js2264/plexembler#8's head), beyond the medium set's:
       - Two of Spar's screened contigs are not its DNA (`Spar_contig_16`,
@@ -759,9 +811,19 @@ from M2 on.
 
 ### T6 · nf-core
 
+- [x] **nf-core's modules before local code** (2026-11-27): the package and
+      the local modules, surveyed against nf-core/modules. pypolca
+      (`pypolca/run`), the closest genomes' lineages (`sourmash/taxannotate`)
+      and BUSCO's lineages, downloaded once (`busco/download`), now come from
+      nf-core's modules. What stays is plexembler's own logic (the split, the
+      screen, the selections, the joins' scores, the names), or has no module
+      in nf-core (LRGE, AUGUSTUS, `dorado polish`, the k-mers a polishing
+      changed); the closest genome's download stays in `plexembler closest`,
+      nf-core's `ncbigenomedownload` resolving an accession through NCBI's
+      summaries of whole sections.
 - [ ] Each local module that is useful beyond plexembler, contributed to
       nf-core/modules once stable (instaGRAAL, hicstuff, metacooler, chromosomix,
-      HapHiC, hictk, `dorado polish`, OMArk, Helixer).
+      HapHiC, hictk, `dorado polish`, OMArk, Helixer, LRGE, AUGUSTUS).
 - [ ] plexembler itself stays here, nf-core-compatible: nf-core releases a
       pipeline from 1.0.0, which plexembler does not plan
       ([Versions](#versions-0x-for-good)), and nf-core's layout would replace some
@@ -812,8 +874,8 @@ All answered ([Decisions](#decisions)):
 | Two species of a pool too close | Their short reads cannot be told apart in conserved regions; polishing could mix them | The ANI warning (M1); ambiguous reads go to neither species (M2); the QV guard keeps a polishing only when it helps |
 | A species scarce in a pooled library | Too few Hi-C pairs or RNA reads for it | Each species' share and depth reported (M2); its steps run with a warning below thresholds |
 | Bleed-through between nanopore runs | Contigs of one species in another's assembly | The three-signal screen (M2) |
-| The Rabl configuration | Scaffolders join chromosomes at their centromeres | Each join scored against the species' P(s) (M3); and the same signal annotates the centromeres (M6) |
+| The Rabl configuration | Scaffolders join chromosomes at their centromeres | Each join scored against the species' P(s), and the unsupported ones cut (M3); and the same signal annotates the centromeres (M6) |
 | An MCMC run differs from the next | instaGRAAL's results change run to run | `cpu` mode by default; a seed upstream (T4) |
 | Large databases (FCS-GX, InterProScan) | Steps that cannot run on a workstation | Optional, behind their `--*_db` parameter; skipped with a note in the report |
-| No network on a cluster's nodes | The closest known genome's sequence cannot be downloaded | The database is local (`--sourmash_db`); the download warns and stops, never fails the run; the process can run on the login node (docs/usage.md) |
+| No network on a cluster's nodes | BUSCO's lineages, Medaka's R9 model and the closest known genome's sequence cannot be downloaded | `--busco_db`, or BUSCO's download, once, on the login node; the sourmash database is local (`--sourmash_db`), and the closest genome's download warns and stops, never fails the run, and can run on the login node too; R9 reads polished where there is network ([usage](usage.md#the-network)) |
 | nf-core's template and language move | Rewrites of the template's files | `nf-core pipelines sync`; local modules ready for records (T3) |

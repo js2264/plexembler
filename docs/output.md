@@ -135,8 +135,10 @@ each species' pairs, share, held-out pairs and duplicates;
 `<pool>.<library>.split.json`, every number, with the ambiguous pairs of each
 pair of species, the pairs between species and, for Hi-C, the random-ligation
 rate epsilon; `<pool>.<library>.contacts.tsv` (Hi-C), the unique pairs between
-contigs; and the command's log. The split reads are not kept: each step that
-needs them makes them again from the alignments.
+contigs; and the command's log. Each species' split reads go to the steps
+that need them, and are kept only with `--save_split_reads`:
+`pools/<pool>/deconvolution/<contigs or screened>/reads/<species>.<library>_R{1,2}.fastq.gz`,
+and the pairs held out of the polishing, `<species>.<library>.holdout_R{1,2}.fastq.gz`.
 
 The pool is split again once its contigs are screened, in
 `pools/<pool>/deconvolution/screened/`, with the same files: the pairs each
@@ -163,7 +165,9 @@ it made that they lack.
   (`<species>.digest.json`: the reads with 0, 1 and 2 or more junctions, a
   measure of the library's ligation).
 - `species/<species>/candidates/polish/`: Polypolish's and pypolca's
-  sequences, their changed k-mers (`qc/kmers/<species>.<polishing>.kmers.tsv`:
+  sequences (`<species>.polypolish.fasta`, `<species>.pypolca.fasta`), pypolca's
+  changes (`<species>.pypolca.vcf`) and report (`<species>.pypolca.report`),
+  their changed k-mers (`qc/kmers/<species>.<polishing>.kmers.tsv`:
   `fixed` and `introduced`), and their QVs and the draft's
   (`qc/merqury/*.holdout.qv`).
 

@@ -119,7 +119,8 @@ docs/                        the site's pages; docs/plan.md is the implementatio
   outputs in `docs/output.md`, its tools in `CITATIONS.md` and in
   `toolCitationText()`, its station on the README's metro map
   (`docs/assets/metro_map.py`, then `python docs/assets/metro_map.py`), its
-  changelog entry, and its box ticked in `docs/plan.md`.
+  changelog entry, and its box ticked in `docs/plan.md`, with the plan's
+  progress (`tests/test_plan.py` checks it).
 - **Adding a command:** its code, its tests (in-process), its section in
   `docs/cli.md` (`tests/test_docs.py` fails without it), and its changelog
   entry. A command that writes outputs takes `-o`, `--force`, `-p/--prefix`,

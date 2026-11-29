@@ -3,7 +3,8 @@
 ``plexembler closest`` reads the matches of ``sourmash gather`` between a
 species' genome and a database of genomes (one of sourmash's prepared
 databases of NCBI's genomes, docs/usage.md), and writes them best first: the
-first is the species' closest known genome. With the database's taxonomy, each
+first is the species' closest known genome. Annotated with the database's
+taxonomy by ``sourmash tax annotate``, which adds its ``lineage`` column, each
 match has its lineage.
 
 The first match's sequence is then downloaded from NCBI Datasets, by the
@@ -32,7 +33,7 @@ import urllib.error
 import urllib.request
 import zipfile
 import zlib
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
@@ -46,19 +47,6 @@ DATASETS = "https://api.ncbi.nlm.nih.gov/datasets/v2"
 
 #: An NCBI assembly accession: GenBank's (GCA_) or RefSeq's (GCF_), and its version.
 ACCESSION = re.compile(r"\bGC[AF]_\d{9}(?:\.\d+)?\b")
-
-#: The ranks of a sourmash taxonomy, in order; a file has some of them.
-RANKS = (
-    "superkingdom",
-    "kingdom",
-    "phylum",
-    "class",
-    "order",
-    "family",
-    "genus",
-    "species",
-    "strain",
-)
 
 #: What became of the closest genome's sequence: the table's ``sequence`` column.
 DOWNLOADED = "downloaded"
@@ -124,7 +112,8 @@ def _percent(value: str | None) -> float | None:
 
 
 def read_gather(path: Path) -> list[Match]:
-    """sourmash gather's matches, best first.
+    """sourmash gather's matches, best first, and their lineages when ``sourmash
+    tax annotate`` wrote them in (its ``lineage`` column, ranks joined by ``;``).
 
     An empty file is no match: gather writes one with ``--create-empty-results``
     when no genome of the database shares enough of the species' k-mers.
@@ -160,61 +149,10 @@ def read_gather(path: Path) -> list[Match]:
                 species_containment=_percent(row.get("f_orig_query")),
                 match_containment=_percent(row.get("f_match")),
                 shared_bp=int(float(row["intersect_bp"] or 0)),
+                lineage=(row.get("lineage") or "").strip() or None,
             )
         )
     return matches
-
-
-def _unversioned(accession: str) -> str:
-    """An accession without its version: sourmash's taxonomy matches them so."""
-    return accession.split(".", 1)[0]
-
-
-def read_lineages(path: Path, accessions: set[str]) -> dict[str, str]:
-    """The lineages of the given accessions, from a sourmash taxonomy (CSV).
-
-    The file names its genomes in an ``ident`` column (or ``identifiers``, or
-    ``accession``, as ``sourmash tax`` reads them) and gives their lineages in
-    the ranks' columns (``superkingdom`` … ``strain``) or in a ``lineage``
-    column. Accessions are matched without their version.
-
-    Returns
-    -------
-    dict
-        Each accession found, versioned as asked, and its lineage, its ranks
-        joined by ``;``.
-
-    Raises
-    ------
-    ValueError
-        When the file names no genome or gives no lineage.
-    """
-    wanted = {_unversioned(accession): accession for accession in accessions}
-    found: dict[str, str] = {}
-    with open_text(path) as handle:
-        reader = csv.DictReader(handle)
-        fields = reader.fieldnames or []
-        ident = next(
-            (f for f in ("ident", "identifiers", "accession") if f in fields), None
-        )
-        ranks = [rank for rank in RANKS if rank in fields]
-        if ident is None or not (ranks or "lineage" in fields):
-            raise ValueError(
-                f"{path}: not a sourmash taxonomy: no column ident, identifiers or "
-                "accession, or no ranks"
-            )
-        for row in reader:
-            key = _unversioned((row.get(ident) or "").strip())
-            if key not in wanted:
-                continue
-            if ranks:
-                values = [(row.get(rank) or "").strip() for rank in ranks]
-            else:
-                values = [
-                    part.strip() for part in (row.get("lineage") or "").split(";")
-                ]
-            found[wanted[key]] = ";".join(value for value in values if value)
-    return found
 
 
 def download_url(api: str, accession: str) -> str:
@@ -425,7 +363,6 @@ def closest(
     gather: Path,
     prefix: str,
     outdir: Path,
-    lineages: Path | None = None,
     top: int = 5,
     download: bool = True,
     api: str = DATASETS,
@@ -441,15 +378,9 @@ def closest(
     Raises
     ------
     ValueError
-        When gather's file or the taxonomy cannot be read.
+        When gather's file cannot be read.
     """
     matches = read_gather(gather)[:top]
-    if lineages is not None and matches:
-        found = read_lineages(lineages, {m.accession for m in matches if m.accession})
-        matches = [
-            replace(match, lineage=found.get(match.accession or ""))
-            for match in matches
-        ]
     outdir.mkdir(parents=True, exist_ok=True)
     fetched: Fetched | None = None
     if not matches:

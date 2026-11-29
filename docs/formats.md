@@ -103,7 +103,7 @@ match has the header alone.
 | `species_containment` | The share of the species' k-mers found in it, in percent |
 | `match_containment` | The share of its k-mers found in the species' genome, in percent |
 | `shared_bp` | The bases they share, estimated from their k-mers |
-| `lineage` | Its lineage, its ranks joined by `;`, from the database's taxonomy (`--lineages`); `NA` without it |
+| `lineage` | Its lineage, its ranks joined by `;`, from the database's taxonomy, which `sourmash tax annotate` wrote into gather's table; `NA` without it |
 | `sequence` | What became of the first match's sequence: `downloaded`; `offline` (NCBI could not be reached); `not_found` (NCBI does not know the accession); `failed` (any other answer); `not_ncbi` (its name has no accession); `not_downloaded` (`--no-download`). `NA` for the other matches |
 
 ## The dotplot's table { #dotplot-table }

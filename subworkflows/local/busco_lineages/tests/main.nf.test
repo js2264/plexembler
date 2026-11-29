@@ -1,0 +1,107 @@
+nextflow_workflow {
+
+    name "Test subworkflow BUSCO_LINEAGES"
+    script "../main.nf"
+    workflow "BUSCO_LINEAGES"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "busco_lineages"
+
+    test("every species' lineage named: downloaded once") {
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [ [ id: 'sp1', busco_lineage: null ], [] ],
+                    [ [ id: 'sp2', busco_lineage: 'eukaryota_odb12' ], [] ],
+                )
+                input[1] = 'eukaryota_odb12'
+                input[2] = []
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                // One download, of the one lineage both species ask for.
+                { assert workflow.trace.tasks().size() == 1 },
+                { assert new File(workflow.out.db[0], 'lineages/eukaryota_odb12/dataset.cfg').exists() },
+            )
+        }
+    }
+
+    test("a species whose lineage BUSCO chooses: nothing downloaded") {
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [ [ id: 'sp1', busco_lineage: null ], [] ],
+                    [ [ id: 'sp2', busco_lineage: 'eukaryota_odb12' ], [] ],
+                )
+                input[1] = 'auto_euk'
+                input[2] = []
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                // Each BUSCO run downloads what it chooses.
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert workflow.out.db == [[]] },
+            )
+        }
+    }
+
+    test("a folder given: as it is") {
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of([ [ id: 'sp1', busco_lineage: 'eukaryota_odb12' ], [] ])
+                input[1] = 'eukaryota_odb12'
+                input[2] = file('${moduleDir}/../../../tests/data/truth', checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert workflow.out.db[0].toString().endsWith('tests/data/truth') },
+            )
+        }
+    }
+
+    test("every species' lineage named - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [ [ id: 'sp1', busco_lineage: 'saccharomycetes_odb12' ], [] ],
+                    [ [ id: 'sp2', busco_lineage: 'eukaryota_odb12' ], [] ],
+                )
+                input[1] = 'auto_euk'
+                input[2] = []
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.tasks().size() == 1 },
+                { assert new File(workflow.out.db[0]).isDirectory() },
+            )
+        }
+    }
+}

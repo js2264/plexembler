@@ -32,7 +32,7 @@ input:
       description: The lineage of a species without one; auto_euk to let BUSCO choose
   - busco_db:
       type: directory
-      description: BUSCO's lineages downloaded beforehand, or [] to download them
+      description: BUSCO's lineages (busco_lineages), which BUSCO reads offline; [] when each BUSCO run downloads its own
 output:
   - stats:
       type: file

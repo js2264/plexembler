@@ -90,10 +90,13 @@ species and library), each task within 4 CPUs and 12 GB:
   step 3.1 GB or less); 16 GB is enough.
 - **Disk**: the work folder held 25 GB at most, beside 12 GB of container
   images and 1.6 GB of BUSCO's two lineages; the results, 0.65 GB.
-- **Network**: BUSCO downloads its lineages unless `--busco_db` gives them, and
-  Medaka downloads the model of an `r9` species from GitHub (its image holds
-  the R10.4.1 models only): compute nodes without the internet need the
-  lineages given, and stop at an `r9` species' Medaka.
+- **Network**: BUSCO's lineages are downloaded unless `--busco_db` gives
+  them, once at the start when every species' lineage is named
+  (`BUSCO_DOWNLOAD`), else by each BUSCO run; and Medaka downloads the model
+  of an `r9` species from GitHub (its image holds the R10.4.1 models only):
+  compute nodes without the internet need the lineages given, or their
+  download run on the login node, and stop at an `r9` species' Medaka
+  ([usage](../usage.md#the-network)).
 
 nf-core's labels size a step for far larger genomes. On a cluster a request
 holds a job in the queue and counts against its share whether used or not, so
@@ -128,7 +131,8 @@ config of your own (`withName` blocks).
 These come with their milestones ([implementation plan](../plan.md)). Databases
 are given as paths, downloaded once to shared storage; the small ones
 (BUSCO's lineages, OrthoDB's proteins, Rfam) are downloaded by the pipeline
-into a cache folder when no path is given.
+when no path is given: BUSCO's, once per run, today; into a cache folder kept
+between runs, to come.
 
 ## Resuming and cleaning up
 

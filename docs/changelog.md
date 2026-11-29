@@ -48,6 +48,12 @@ follow [semantic versioning](https://semver.org).
 - **The QV of each candidate** against its pool's WGS k-mers, or its own
   nanopore k-mers when the pool has no WGS library; its completeness against
   its own nanopore k-mers.
+- **BUSCO's lineages, downloaded once**: when every species' lineage is named
+  (its `busco_lineage`, or `--busco_lineage`) and `--busco_db` gives none,
+  they are downloaded at the start (nf-core's busco/download), and every BUSCO
+  run reads them offline, where each run downloaded its own; the download can
+  run on a cluster's login node. With `auto_euk`, each BUSCO run still
+  downloads the lineage it chooses.
 - **`plexembler select`**, which keeps one candidate of a step by its checks
   and writes why; **`plexembler ani`**, the identity between the species of a
   pool (skani), with a warning above 95 %.
@@ -79,8 +85,10 @@ follow [semantic versioning](https://semver.org).
   digest`); Polypolish (`--careful`, which leaves out the reads aligned more
   than once: a single read from a repeat aligns to every copy, and on the
   benchmark's easy set took Spar's errors from 2.14 to 5.51 per 100 kb; 0.51
-  with it) then pypolca, judged by
-  pairs held out of the
+  with it) then pypolca (nf-core's module), each candidate in
+  `species/<species>/candidates/polish/` (`<species>.polypolish.fasta`,
+  `<species>.pypolca.fasta`, with pypolca's VCF of its changes and its
+  report), judged by pairs held out of the
   polishing where it changed the draft: the draft's k-mers they lack that it
   removed, against those it made that they lack (`MERYL_CHANGES`); the one
   that removed the most more than it made is kept, if one did (`plexembler
@@ -167,8 +175,9 @@ follow [semantic versioning](https://semver.org).
   `species/<species>/annotation/`.
 - **`plexembler genes`**, which names a predictor's gene models in the
   genome's order (`<species>_000010`, …) and writes GFF3, GTF, the proteins,
-  translated with the species' genetic code (tables 1, 3, 4, 11, 12 and 26),
-  the CDS and a table of the genes.
+  translated with the species' genetic code (any of NCBI's translation
+  tables, as the samplesheet's `genetic_code` takes), the CDS and a table of
+  the genes.
 - **Each species' expression** (milestone 5): featureCounts on its pairs of
   each pooled RNA-seq library (`--rnaseq_strandedness`); `plexembler
   expression`, which writes its counts and TPM, genes by libraries, each
@@ -235,15 +244,16 @@ follow [semantic versioning](https://semver.org).
 - **Each species' closest known genome, and a dotplot against it**
   (`--sourmash_db`): its genome's k-mers matched against a sourmash database
   of genomes (sourmash gather; `--sourmash_ksize`, 51), its closest genomes
-  named with their ANI and, with `--sourmash_taxonomy`, their lineages
-  (`plexembler closest`); the closest one's sequence downloaded from NCBI
+  named with their ANI and, with `--sourmash_taxonomy` (sourmash's CSV or
+  SQLite), their lineages (`sourmash tax annotate`, then `plexembler
+  closest`); the closest one's sequence downloaded from NCBI
   Datasets, the species' genome aligned to it (minimap2) and drawn against it,
   its chromosomes ordered and turned to follow the other's
   (`plexembler dotplot`: SVG, a table of how each sequence aligns, and the
   dotplot in the species' report). Everything under
-  `species/<species>/closest/`. The download is the pipeline's only use of the
-  network, and never fails the run: without network, a species gets a warning
-  and no dotplot.
+  `species/<species>/closest/`. The download never fails the run: without
+  network, a species gets a warning and no dotplot. Usage's page lists every
+  step that downloads, and what to do without network.
 - **Each species' share of each pooled library, from the split its genome is
   built from**: its report and MultiQC's table of the pool's split give its
   pairs of each library in the pool's second split, on the screened contigs,

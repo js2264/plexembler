@@ -67,7 +67,7 @@ Huva,poolA,ont/Huva.fastq.gz,NA,NA,NA,NA
 | `ploidy` | no | The expected ploidy. A haploid species' assemblies keep no other haplotype's contigs (Flye's `--no-alt-contigs`, hifiasm's `-l0`). | haploid; GenomeScope2's fit of the nanopore k-mers hints at heterozygosity (nanopore errors inflate it), the species' own short reads tell it (milestone 2), and allele balance (milestone 6) |
 | `n_chromosomes` | no | The expected number of nuclear chromosomes: the genome's longest scaffolds, that many, are named its chromosomes ([`plexembler finalize`](cli.md#finalize)); HapHiC's input (to come). | every scaffold of `--min_chromosome` bases (100 kb) or more is a chromosome |
 | `busco_lineage` | no | A BUSCO lineage (`busco --list-datasets`), such as `saccharomycetes_odb12`. | `--busco_lineage`: `auto_euk` by default, BUSCO's choice |
-| `genetic_code` | no | The NCBI translation table of the nuclear genes: `1`, `12` for the CUG-Ser clade, `26` for the CUG-Ala clade. The proteins are translated with it ([`plexembler genes`](cli.md#genes)). | `1`; to be inferred from the genome (Codetta, to come) |
+| `genetic_code` | no | The NCBI translation table of the nuclear genes, any of them: `1`, `12` for the CUG-Ser clade, `26` for the CUG-Ala clade, `6` for most ciliates. The proteins are translated with it ([`plexembler genes`](cli.md#genes)). | `1`; to be inferred from the genome (Codetta, to come) |
 | `telomere_repeat` | no | The telomeric repeat unit (`TGTGGG`). | found from the reads (milestone 3) |
 | `assembler` | no | The assembler whose contigs to keep (`flye`, `hifiasm`), whatever the checks say: one of `--assemblers`. | the candidate the checks prefer ([`plexembler select`](cli.md#select)) |
 
@@ -177,9 +177,13 @@ nanopore reads alone; [the parameters](parameters.md#contigs) set each step.
   well, and the run warns about it; a pair from 85 % is of the same genus,
   which milestone 2 splits with an identity threshold as well.
 
-BUSCO downloads its lineages when it runs; on a cluster whose nodes have no
-network, download them beforehand (`busco --download saccharomycetes_odb12`)
-and give their folder to `--busco_db`.
+BUSCO's lineages are downloaded once, at the start, when every species'
+lineage is named (its `busco_lineage`, or `--busco_lineage`): every BUSCO run
+then reads them offline. When BUSCO is to choose one (`auto_euk`, the
+default), each of its runs downloads what it chooses. A folder of lineages
+downloaded beforehand (`busco --download saccharomycetes_odb12`) goes to
+`--busco_db`, and every BUSCO run reads it offline: on a cluster whose nodes
+have no network, that, or [the download on the login node](#the-network).
 
 ## The pool, split
 
@@ -205,8 +209,8 @@ species' copy, 85 to 95 % identical.
 - **Polishing:** each species' screened contigs with its own short reads, of
   that second split (`--polish_reads auto`: its WGS pairs, or, in a pool
   without WGS, its Hi-C reads cut at their ligation junctions; `wgs` or `hic`
-  to choose), Polypolish (on Hi-C pieces, single reads, leaving out those
-  aligned more than once) then pypolca, judged by `--polish_holdout` (10 %) of
+  to choose), Polypolish (leaving out the reads aligned more than once, WGS
+  pairs and Hi-C pieces alike) then pypolca, judged by `--polish_holdout` (10 %) of
   the pairs, held out of the polishing: where a polishing changed the draft,
   the draft's k-mers they lack that it removed, against those it made that they
   lack. The polishing that removed the most more than it made is kept, if one
@@ -309,8 +313,10 @@ it. The dotplot is in the species' report too.
 
 The step runs when `--sourmash_db` is given: one of sourmash's
 [prepared databases](https://sourmash.readthedocs.io/en/latest/databases.html),
-downloaded once, and its taxonomy for the lineages (`--sourmash_taxonomy`). For
-fungi, the reference genomes of NCBI's eukaryotes (January 2025):
+downloaded once, and, for the lineages, its taxonomy (`--sourmash_taxonomy`),
+which `sourmash tax annotate` reads: one of sourmash's, CSV or SQLite
+(`.sqldb`), with a column for each of its ranks. For fungi, the reference
+genomes of NCBI's eukaryotes (January 2025):
 
 ```bash
 curl -LO 'https://farm.cse.ucdavis.edu/~ctbrown/sourmash-db.new/ncbi-euks-2025.01/ncbi-euks-fungi-2025.01.dna.k=51.sig.zip'
@@ -332,19 +338,34 @@ shorter k-mers, which reach further: `--sourmash_ksize 21` finds genomes down to
 about 80 %. A species far from every genome of the database has no match, and
 no dotplot: the run says so.
 
-The database is read where it is: the download of the closest genome's
-sequence is the only step of the pipeline that needs the network, and it never
-fails the run. A species whose sequence cannot be downloaded (a node without
-network, an accession NCBI does not know, a database of your own genomes, whose
-names are not NCBI's accessions) gets a warning in the run's log, its table
-says why (`sequence`: `offline`, `not_found`, `not_ncbi`), and it has no dotplot;
-the rest of the run goes on. On a cluster whose nodes have no network but whose
-login node does, run that one process there, with a configuration of your own
-(`-c closest.config`):
+The database is read where it is; the closest genome's sequence is
+downloaded from NCBI, and that download never fails the run. A species whose
+sequence cannot be downloaded (a node without network, an accession NCBI does
+not know, a database of your own genomes, whose names are not NCBI's
+accessions) gets a warning in the run's log, its table says why (`sequence`:
+`offline`, `not_found`, `not_ncbi`), and it has no dotplot; the rest of the
+run goes on. On a cluster whose nodes have no network, the download can run on
+the login node ([the network](#the-network)).
+
+## The network
+
+A run reads its samplesheets, reads and databases where they are. Besides its
+containers or conda environments, which come at the start, these steps
+download:
+
+| Step | What it downloads | Without network |
+|---|---|---|
+| `BUSCO_DOWNLOAD` | BUSCO's lineages, once, when every species' is named | `--busco_db`, a folder of them downloaded beforehand; or the step on the login node |
+| `BUSCO_BUSCO`, `BUSCO_PROTEINS` | The lineages BUSCO chooses, when it is to choose (`auto_euk`) | `--busco_db`, with every lineage BUSCO may choose (`busco --download eukaryota`) |
+| `MEDAKA` | A model Medaka does not come with: R9's, `r941_min_sup_g507`, or a `--medaka_model` of its own (it comes with four of R10.4.1's, the default `r1041_e82_400bps_sup_v5.2.0` among them) | Network on the node that polishes such a species; or `--ont_polisher none` |
+| `PLEXEMBLER_CLOSEST` | The closest genome's sequence, from NCBI | A warning, and no dotplot: the run goes on |
+
+On a cluster whose nodes have no network but whose login node does, run the
+downloads there, with a configuration of your own (`-c downloads.config`):
 
 ```groovy
 process {
-    withName: 'PLEXEMBLER_CLOSEST' {
+    withName: 'BUSCO_DOWNLOAD|PLEXEMBLER_CLOSEST' {
         executor = 'local'
     }
 }

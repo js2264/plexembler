@@ -6,10 +6,9 @@ process PLEXEMBLER_CLOSEST {
     container "ghcr.io/js2264/plexembler:${workflow.manifest.version}"
 
     input:
-    // A species (meta.id), and sourmash gather's matches of its genome.
+    // A species (meta.id), and sourmash gather's matches of its genome, with
+    // their lineages when sourmash tax annotate gave them some.
     tuple val(meta), path(gather)
-    // The database's taxonomy (sourmash's lineages, CSV), or [].
-    path lineages
 
     output:
     tuple val(meta), path("${meta.id}.closest.tsv")     , emit: table
@@ -24,13 +23,11 @@ process PLEXEMBLER_CLOSEST {
 
     script:
     def args = task.ext.args ?: ''
-    def taxonomy = lineages ? "--lineages ${lineages}" : ''
     """
     plexembler closest \\
         ${gather} \\
         -p ${meta.id} \\
         -o . \\
-        ${taxonomy} \\
         ${args}
     """
 

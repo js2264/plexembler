@@ -29,7 +29,7 @@ workflow ANNOTATION {
     augustus_species // string: AUGUSTUS's trained species, for ab initio predictions
     proteins         // path: proteins of related species for BRAKER (OrthoDB's), or []
     busco_lineage    // string: the lineage of a species whose samplesheet gives none
-    busco_db         // path: BUSCO's lineages, downloaded, or []
+    busco_db         // path: BUSCO's lineages (BUSCO_LINEAGES), which BUSCO reads offline; [] when each BUSCO run downloads its own
 
     main:
 

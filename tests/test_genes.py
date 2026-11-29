@@ -1,14 +1,25 @@
 """`plexembler genes`: a species' gene models, named, translated and written."""
 
 import gzip
+import json
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
 from plexembler.cli import cli
-from plexembler.genes import annotate, code, read_models, revcomp, translate
+from plexembler.genes import (
+    GENETIC_CODES,
+    annotate,
+    code,
+    read_models,
+    revcomp,
+    stop_codons,
+    translate,
+)
 from plexembler.rename import read_fasta
+
+SCHEMA = Path(__file__).resolve().parents[1] / "assets" / "schema_input.json"
 
 #: Two genes: g1 on the plus strand, two exons (ATG AAA CTG | TGG GGG TAA), its
 #: CUG a leucine in table 1, a serine in table 12; g2 on the minus strand, one
@@ -75,8 +86,46 @@ def test_codes():
     assert translate("ATGCTGTAA", code(12)) == "MS*"
     assert translate("ATGCTGTAA", code(26)) == "MA*"
     assert translate("ATGTGANNN", code(4)) == "MWX"
+    # Tables of NCBI's that differ elsewhere: AGA a stop and ATA a methionine
+    # (2), TAA and TAG glutamines (6), TAA a tyrosine and AGG a lysine (33).
+    assert translate("ATAAGATGA", code(2)) == "M*W"
+    assert translate("TAATAGTGA", code(6)) == "QQ*"
+    assert translate("TAATAGAGG", code(33)) == "Y*K"
     with pytest.raises(ValueError, match="genetic code 7"):
         code(7)
+
+
+def test_every_table_of_ncbi_and_of_the_samplesheet():
+    assert [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, *range(21, 34)] == GENETIC_CODES  # fmt: skip
+    assert all(len(code(table)) == 64 for table in GENETIC_CODES)
+    # Stops that are amino acids inside a gene: at its end alone.
+    assert stop_codons(1) == {"TAA", "TAG", "TGA"}
+    assert stop_codons(27) == {"TGA"}
+    assert stop_codons(28) == {"TAA", "TAG", "TGA"}
+    assert stop_codons(31) == {"TAA", "TAG"}
+    if not SCHEMA.exists():
+        pytest.skip("the pipeline is not in the sdist")
+    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+    allowed = schema["items"]["properties"]["genetic_code"]["enum"]
+    assert sorted(value for value in allowed if value != "NA") == GENETIC_CODES
+
+
+@pytest.mark.parametrize(
+    ("table", "proteins"),
+    [
+        # TAA and TAG end g1 and g2: stops, at their ends, of tables 28 and 31.
+        (28, {"Scer_000010-T1": "MKLWG", "Scer_000020-T1": "MPKF"}),
+        (31, {"Scer_000010-T1": "MKLWG", "Scer_000020-T1": "MPKF"}),
+        # Glutamines in table 6, wherever they are.
+        (6, {"Scer_000010-T1": "MKLWGQ", "Scer_000020-T1": "MPKFQ"}),
+    ],
+)
+def test_stops_at_the_end_alone(genome, tmp_path: Path, table, proteins, caplog):
+    models = tmp_path / "braker.gtf"
+    models.write_text(GTF)
+    annotate(genome, models, "Scer", tmp_path / "out", genetic_code=table)
+    assert fasta(tmp_path / "out" / "Scer.proteins.faa.gz") == proteins
+    assert "internal stop codon" not in caplog.text
 
 
 def test_braker_gtf(genome, tmp_path: Path):
@@ -153,6 +202,10 @@ def test_the_command(genome, tmp_path: Path, plain):
     log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
     assert "2 genes, 2 transcripts, genetic code 12" in log
     assert CliRunner().invoke(cli, arguments).exit_code == 1
+    # Every table the samplesheet takes, the ciliates' among them.
+    ciliate = ["genes", str(genome), str(models), "-p", "Scer", "-o", str(tmp_path / "ciliate"), "-g", "6"]  # fmt: skip
+    result = CliRunner().invoke(cli, ciliate)
+    assert result.exit_code == 0, result.output
     models.write_text(GTF.replace("Scer_chr01", "Scer_chr09"))
     bad = CliRunner().invoke(cli, [*arguments, "--force"])
     assert bad.exit_code == 1
