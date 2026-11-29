@@ -409,6 +409,17 @@ copy's reads map there, and their contacts can make a misjoin look supported,
 which is how a scaffolder makes one. A join with no such bin on a side is
 `thin`.
 
+Each of the join's two contigs at least two windows long is also tried the
+other way round: its far end's window, counted as though it lay at the join.
+A join is `unsupported` too when one of the other orientations (the left
+contig reversed, the right, or both) fits its pairs twice as well, its own
+ratio twice the join's. A contig laid the wrong way round has pairs across
+the join from its far end, as far away as the contig is long. When the
+repeats at its ends leave only the window's far bins to count, those pairs
+can reach a fifth of the pairs expected and pass `--min-ratio`; reversed, the
+contig fits its pairs as a true join does. A contig shorter than two windows
+is not tried reversed.
+
 ```bash
 plexembler junctions Scer.pairs.gz -a Scer.agp -p Scer -o Scer/
 ```
@@ -423,8 +434,11 @@ which scores the scaffolder's joins before the genome is written, so that
 on a part of a contig the AGP leaves out is dropped. It writes the table of joins
 (`Scer.junctions.tsv`: `scaffold`, `position`, the last base of the join's left
 contig, `left_contig`, `right_contig`, `observed`, `expected`, `ratio`,
-`verdict`, and `left_seen` and `right_seen`, the share of each side's window
-whose pairs count), its MultiQC table and its log.
+`verdict`, `left_seen` and `right_seen`, the share of each side's window
+whose pairs count, and `flip` and `flip_ratio`, the other orientation that
+fits the pairs best, `left`, `right` or `both` for the contig reversed, and
+its ratio, `NA` when neither contig is two windows long), its MultiQC table
+and its log.
 
 | Option | Default | Description |
 |---|---|---|

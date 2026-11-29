@@ -346,7 +346,18 @@ its Hi-C maps.
       at their two Y' ends; on the hard set, one of Spar's (QUAST's
       misassemblies 3 to 2). Without the coverage rule it would have cut both
       of Cgla's hard joins (0.18 and 0.03 of their expected pairs), both true,
-      and Spar's across its Ty1 array.
+      and Spar's across its Ty1 array. Each of a join's contigs at least two
+      windows long is tried reversed too, and a join whose pairs fit another
+      orientation twice as well is unsupported: on the easy set, the planted
+      inversion of Spar's chrIII joins its middle, a Ty1, to its right end, a
+      7 kb unit twice in tandem that chrVI's end shares. The coverage rule
+      leaves both out (a fifth of the right side counts), and the bins left,
+      far from the join, have about as many pairs across as chrIII's middle
+      and end share, 180 kb apart: 25 where 123 are expected (0.203), which
+      the ratio alone passed (1 of Spar's 2 planted misjoins flagged, on CI
+      and locally). With the right side reversed they fit at 0.85, and the
+      join is unsupported; the true joins' best other orientations fit at
+      0.07 to 0.23, theirs 0.84 to 1.25.
 - [ ] **Telomeres:** `tidk explore` finds the repeat when the samplesheet has
       none, `tidk search` counts the chromosomes with telomeres at both ends
       (nf-core's subworkflow `fasta_explore_search_plot_tidk`).
@@ -621,8 +632,10 @@ pipeline's own steps need a container before the package is anywhere else.
         joins chrI's right-end contig to its left-end region (QUAST's three
         misassemblies on chrI). `plexembler junctions` supports the three
         joins: a contig shorter than its window is counted whole either way
-        round. Check each join's orientation: the pairs across, near and far
-        from it, against what each orientation expects, as YaHS weighs them.
+        round. Each contig at least two windows long (40 kb) is now tried
+        reversed (M3, "The unsupported joins cut"); these, of 20 kb, are not:
+        try them on a window of half their length, against the join as laid
+        on the same window.
       - QUAST counts a join across an unassembled planted array as a
         relocation: Scer's chrIII, joined in order across its rDNA array (93
         kb) and its Ty1 array (26 kb, the rest of it in an unplaced contig),

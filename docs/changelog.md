@@ -131,7 +131,13 @@ follow [semantic versioning](https://semver.org).
   join and those expected are counted on the positions whose mates' coverage
   is half to twice the genome's mean (`left_seen`, `right_seen`): a repeat at
   a contig's end, which the pairs see nothing of, or see another copy's
-  contacts in, is left out. ([#12](https://github.com/js2264/plexembler/pull/12))
+  contacts in, is left out. Each of a join's contigs at least two windows long
+  is tried reversed too, and a join whose pairs fit another orientation twice
+  as well is `unsupported` (`flip`, `flip_ratio`): a contig laid the wrong way
+  round. On the benchmark's easy set, the planted inversion of Spar's chrIII,
+  whose two sides are a Ty1 and a repeat chrVI's end shares, passed the ratio
+  alone (0.203); reversed, it fits at 0.85.
+  ([#12](https://github.com/js2264/plexembler/pull/12))
 - **The joins the Hi-C pairs do not support, cut**: each of YaHS's joins is
   scored before the genome is written, from the species' pairs on its contigs,
   each mate placed on its scaffold through YaHS's AGP (`plexembler junctions

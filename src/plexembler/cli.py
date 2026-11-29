@@ -1051,16 +1051,29 @@ def junctions_command(
             raise click.ClickException(str(error)) from error
         write_outputs(found, outdir, prefix)
         for junction in found:
-            if junction.verdict == "unsupported":
-                logger.warning(
-                    "%s: the join of %s and %s at %d: %d pairs across, %.0f expected",
-                    junction.scaffold,
-                    junction.left.name,
-                    junction.right.name,
-                    junction.left.end,
-                    junction.observed,
-                    junction.expected,
+            if junction.verdict != "unsupported":
+                continue
+            flipped = ""
+            if junction.ratio >= min_ratio:
+                reversed_ = {
+                    "left": junction.left.name,
+                    "right": junction.right.name,
+                    "both": f"{junction.left.name} and {junction.right.name}",
+                }[junction.flip]
+                flipped = (
+                    f"; {junction.flip_observed} where {junction.flip_expected:.0f} "
+                    f"are expected with {reversed_} reversed"
                 )
+            logger.warning(
+                "%s: the join of %s and %s at %d: %d pairs across, %.0f expected%s",
+                junction.scaffold,
+                junction.left.name,
+                junction.right.name,
+                junction.left.end,
+                junction.observed,
+                junction.expected,
+                flipped,
+            )
 
 
 @cli.command(name="genes", context_settings=CONTEXT_SETTINGS)

@@ -248,6 +248,79 @@ def test_a_misjoin_through_a_collapsed_repeat(agp, tmp_path: Path):
     assert misjoin.right_seen == pytest.approx(0.8)
 
 
+def decaying_pairs(rng, length, n):
+    """Pairs on one molecule ``length`` long, each mate's partner a
+    log-uniform distance away on either side: the pairs of two positions
+    fewer the farther apart they are, as along a chromosome (those that fall
+    off the molecule left out)."""
+    for _ in range(n):
+        start = rng.randrange(length)
+        end = start + rng.choice((-1, 1)) * int(
+            10 ** rng.uniform(1, math.log10(length))
+        )
+        if 0 <= end < length:
+            yield min(start, end), max(start, end)
+
+
+def two_contigs(tmp_path: Path, right: str, length: int = 60_000) -> tuple[Path, Path]:
+    """A scaffold of two contigs that are one molecule, the first then the
+    second, laid with the second ``right`` (+ or -); and its pairs on the
+    contigs."""
+    agp = tmp_path / "two.agp"
+    rows = [
+        ("scaffold_1", 1, length, 1, "W", "ctg_a", 1, length, "+"),
+        ("scaffold_1", length + 1, length + GAP, 2, "U", GAP, "scaffold", "yes", "proximity_ligation"),
+        ("scaffold_1", length + GAP + 1, 2 * length + GAP, 3, "W", "ctg_b", 1, length, right),
+    ]  # fmt: skip
+    agp.write_text("\n".join("\t".join(map(str, r)) for r in rows) + "\n")
+    rng = random.Random(3)
+    lines = ["## pairs format v1.0"]
+    for i, (x, y) in enumerate(decaying_pairs(rng, 2 * length, 200_000)):
+        one = ("ctg_a", x + 1) if x < length else ("ctg_b", x - length + 1)
+        two = ("ctg_a", y + 1) if y < length else ("ctg_b", y - length + 1)
+        lines.append(f"r{i}\t{one[0]}\t{one[1]}\t{two[0]}\t{two[1]}\t+\t-\tUU")
+    pairs = tmp_path / "two.pairs"
+    pairs.write_text("\n".join(lines) + "\n", encoding="ascii")
+    return agp, pairs
+
+
+def test_a_contig_laid_reversed(tmp_path: Path, plain):
+    """The second contig laid the wrong way round: its far end, 40 to 80 kb
+    from the first contig's end, has pairs across the join at a quarter of
+    those expected, which the ratio alone would support. Reversed, the
+    contig fits its pairs four times better: the join is unsupported, and
+    the log says how it fits reversed."""
+    agp, pairs = two_contigs(tmp_path, "-")
+    (join,) = score(agp, pairs, window=20_000, on_contigs=True)
+    assert join.ratio > 0.2
+    assert join.flip == "right"
+    assert join.flip_ratio > 0.8 and join.flip_ratio > 2 * join.ratio
+    assert join.verdict == "unsupported"
+    outdir = tmp_path / "out"
+    arguments = ["junctions", str(pairs), "-a", str(agp), "-p", "Scer", "-o", str(outdir), "--contigs"]  # fmt: skip
+    result = CliRunner().invoke(cli, arguments)
+    assert result.exit_code == 0, result.output
+    row = (outdir / "Scer.junctions.tsv").read_text().splitlines()[1].split("\t")
+    assert row[7] == "unsupported" and row[10] == "right"
+    log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
+    assert "are expected with ctg_b reversed" in log
+
+
+def test_a_true_join_fits_best_as_laid(tmp_path: Path):
+    """The same contigs laid rightly: the join is supported, each other
+    orientation (a contig's far end, two windows away or more) fitting its
+    pairs far worse; and contigs shorter than two windows are not tried
+    reversed."""
+    agp, pairs = two_contigs(tmp_path, "+")
+    (join,) = score(agp, pairs, window=20_000, on_contigs=True)
+    assert join.verdict == "supported"
+    assert 0.8 < join.ratio < 1.2
+    assert join.flip_ratio < join.ratio / 2
+    (wide,) = score(agp, pairs, window=40_000, on_contigs=True)
+    assert wide.verdict == "supported"
+    assert wide.flip == "" and math.isnan(wide.flip_ratio)
+
+
 def test_too_few_pairs_to_judge(agp, tmp_path: Path):
     found = score(agp, pairs_file(tmp_path / "Scer.pairs", n=20), window=1_000)
     assert {j.verdict for j in found} == {"thin"}
@@ -278,8 +351,10 @@ def test_the_command(agp, tmp_path: Path, plain):
         "verdict",
         "left_seen",
         "right_seen",
+        "flip",
+        "flip_ratio",
     ]
-    assert table[2].split("\t")[7:] == ["unsupported", "1.00", "1.00"]
+    assert table[2].split("\t")[7:] == ["unsupported", "1.00", "1.00", "left", "0.000"]
     multiqc = (outdir / "Scer.junctions_mqc.tsv").read_text()
     assert "Scer\t2\t1\t1\t0" in multiqc
     log = next(outdir.glob("Scer.plexembler_*.log")).read_text()

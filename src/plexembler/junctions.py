@@ -17,7 +17,14 @@ join of an AGP (docs/plan.md, M3):
   contacts that are not its own, which a scaffolder's misjoin often rests on;
 - the join ``supported`` when their ratio is ``--min-ratio`` or more,
   ``unsupported`` below, ``thin`` when P(s) expects too few pairs to tell
-  (``--min-expected``).
+  (``--min-expected``);
+- and each contig of the join reversed, when it is at least two windows long:
+  its far end's window against the other side's, as though it lay at the join.
+  A join whose pairs fit another orientation ``FLIP_MARGIN`` times better is
+  ``unsupported`` too: a contig laid the wrong way round, whose far end's
+  pairs reach across the join, from as far as the contig is long, often
+  enough to pass the ratio when the repeats at its ends leave only the
+  window's far bins to count.
 
 The pairs are the species' deduplicated pairs on its genome (4DN pairs, from
 pairtools), and the AGP the genome's (``plexembler finalize``). Or, with
@@ -49,6 +56,9 @@ SEEN_BIN = 1_000
 #: A bin's mates over those the genome's mean gives it, from which and up to
 #: which its pairs count.
 SEEN_COVERAGE = (0.5, 2.0)
+#: How many times better than the join's ratio another orientation of its
+#: contigs must fit (its own ratio) for the join to be unsupported.
+FLIP_MARGIN = 2.0
 
 
 @dataclass
@@ -70,7 +80,13 @@ class Junction:
     """A join between two consecutive contigs of a scaffold: its pairs across,
     those expected, and its verdict; the mates on each side, by bin of
     ``SEEN_BIN`` bases from the join, nearest first, and the pairs across by
-    pair of bins; and the share of each side whose pairs count (0 to 1)."""
+    pair of bins; and the share of each side whose pairs count (0 to 1).
+
+    And each contig at least two windows long, reversed: the mates in its far
+    end's window (by bin from its far end), and the pairs across by pair of
+    bins with the left contig reversed, the right or both; the
+    orientation that fits best (``flip``, empty when none could be judged) and
+    its pairs across and expected."""
 
     scaffold: str
     left: Component
@@ -83,10 +99,22 @@ class Junction:
     across: dict[tuple[int, int], int] = field(default_factory=dict)
     left_seen: float = 1.0
     right_seen: float = 1.0
+    left_far_mates: list[int] = field(default_factory=list)
+    right_far_mates: list[int] = field(default_factory=list)
+    flipped_across: dict[str, dict[tuple[int, int], int]] = field(default_factory=dict)
+    flip: str = ""
+    flip_observed: int = 0
+    flip_expected: float = 0.0
 
     @property
     def ratio(self) -> float:
         return self.observed / self.expected if self.expected else math.nan
+
+    @property
+    def flip_ratio(self) -> float:
+        return (
+            self.flip_observed / self.flip_expected if self.flip_expected else math.nan
+        )
 
 
 @dataclass
@@ -231,9 +259,10 @@ def read_pairs(
     on_contigs: bool = False,
 ) -> tuple[Decay, int, int]:
     """The decay from the pairs within contigs; each join's pairs across, by
-    pair of bins, and its mates on either side, by bin. With ``on_contigs``,
-    the pairs' chromosomes are the AGP's contigs, and each mate is placed on
-    its scaffold first.
+    pair of bins, and its mates on either side, by bin, in its two contigs'
+    far windows too when they are two windows long. With ``on_contigs``, the
+    pairs' chromosomes are the AGP's contigs, and each mate is placed on its
+    scaffold first.
 
     Returns the decay, the number of pairs within scaffolds and the number of
     mates placed in the AGP's contigs.
@@ -244,10 +273,18 @@ def read_pairs(
     for junction in found:
         index = layout.components[junction.scaffold].index(junction.left)
         across[(junction.scaffold, index)] = junction
-        left = min(window, junction.left.end - junction.left.start)
-        right = min(window, junction.right.end - junction.right.start)
-        junction.left_mates = [0] * side_bins(left)
-        junction.right_mates = [0] * side_bins(right)
+        left_length = junction.left.end - junction.left.start
+        right_length = junction.right.end - junction.right.start
+        junction.left_mates = [0] * side_bins(min(window, left_length))
+        junction.right_mates = [0] * side_bins(min(window, right_length))
+        if left_length >= 2 * window:
+            junction.left_far_mates = [0] * side_bins(window)
+            junction.flipped_across["left"] = {}
+        if right_length >= 2 * window:
+            junction.right_far_mates = [0] * side_bins(window)
+            junction.flipped_across["right"] = {}
+        if junction.left_far_mates and junction.right_far_mates:
+            junction.flipped_across["both"] = {}
     starts = {name: layout.starts(name) for name in layout.components}
     read = 0
     placed = 0
@@ -263,12 +300,20 @@ def read_pairs(
             return
         placed += 1
         component = components[index]
-        if index + 1 < len(components) and pos >= component.end - window:
+        near_end = pos >= component.end - window
+        near_start = pos < component.start + window
+        if index + 1 < len(components):
             junction = across[(chrom, index)]
-            junction.left_mates[(component.end - 1 - pos) // SEEN_BIN] += 1
-        if index > 0 and pos < component.start + window:
+            if near_end:
+                junction.left_mates[(component.end - 1 - pos) // SEEN_BIN] += 1
+            if near_start and junction.left_far_mates:
+                junction.left_far_mates[(pos - component.start) // SEEN_BIN] += 1
+        if index > 0:
             junction = across[(chrom, index - 1)]
-            junction.right_mates[(pos - component.start) // SEEN_BIN] += 1
+            if near_start:
+                junction.right_mates[(pos - component.start) // SEEN_BIN] += 1
+            if near_end and junction.right_far_mates:
+                junction.right_far_mates[(component.end - 1 - pos) // SEEN_BIN] += 1
 
     with open_text(path) as handle:
         for line in handle:
@@ -306,17 +351,34 @@ def read_pairs(
             if one == two:
                 decay.pairs[bin_of(pos2 - pos1)] += 1
             elif two == one + 1:
-                junction = across[(chrom1, one)]
-                if (
-                    pos1 >= junction.left.end - window
-                    and pos2 < junction.right.start + window
-                ):
-                    key = (
-                        (junction.left.end - 1 - pos1) // SEEN_BIN,
-                        (pos2 - junction.right.start) // SEEN_BIN,
-                    )
-                    junction.across[key] = junction.across.get(key, 0) + 1
+                count_across(across[(chrom1, one)], pos1, pos2, window)
     return decay, read, placed
+
+
+def count_across(junction: Junction, pos1: int, pos2: int, window: int) -> None:
+    """A pair across a join, its mates at ``pos1`` in the left contig and
+    ``pos2`` in the right: by pair of bins, as the contigs lie, and with
+    either or both reversed, where the pair is in those windows."""
+    left, right = junction.left, junction.right
+    lefts = {}
+    if pos1 >= left.end - window:
+        lefts[""] = (left.end - 1 - pos1) // SEEN_BIN
+    if junction.left_far_mates and pos1 < left.start + window:
+        lefts["left"] = (pos1 - left.start) // SEEN_BIN
+    rights = {}
+    if pos2 < right.start + window:
+        rights[""] = (pos2 - right.start) // SEEN_BIN
+    if junction.right_far_mates and pos2 >= right.end - window:
+        rights["right"] = (right.end - 1 - pos2) // SEEN_BIN
+    for left_flip, p in lefts.items():
+        for right_flip, q in rights.items():
+            if left_flip and right_flip:
+                counts = junction.flipped_across["both"]
+            elif left_flip or right_flip:
+                counts = junction.flipped_across[left_flip or right_flip]
+            else:
+                counts = junction.across
+            counts[(p, q)] = counts.get((p, q), 0) + 1
 
 
 def seen_bins(mates: list[int], length: int, per_base: float) -> list[float]:
@@ -390,8 +452,9 @@ def score(
     min_expected: float = 10.0,
     on_contigs: bool = False,
 ) -> list[Junction]:
-    """Each join of the AGP, its pairs across, those expected, and its verdict;
-    with ``on_contigs``, the pairs on the AGP's contigs."""
+    """Each join of the AGP, its pairs across, those expected, and its verdict
+    (its contigs' other orientations tried too); with ``on_contigs``, the
+    pairs on the AGP's contigs."""
     layout = read_agp(agp)
     found = junctions(layout)
     decay, read, placed = read_pairs(pairs, layout, found, window, on_contigs)
@@ -416,12 +479,40 @@ def score(
             if left_seen[p] and right_seen[q]
         )
         junction.expected = expectation.across(left, right, left_seen, right_seen)
+        sides = {
+            "": (left, left_seen, right, right_seen),
+            "left": (window, seen_bins(junction.left_far_mates, window, per_base)),
+            "right": (window, seen_bins(junction.right_far_mates, window, per_base)),
+        }
+        for flip, counts in junction.flipped_across.items():
+            left_length, left_weights = (
+                sides["left"] if flip in ("left", "both") else sides[""][:2]
+            )
+            right_length, right_weights = (
+                sides["right"] if flip in ("right", "both") else sides[""][2:]
+            )
+            expected = expectation.across(
+                left_length, right_length, left_weights, right_weights
+            )
+            if expected < min_expected:
+                continue
+            observed = sum(
+                count
+                for (p, q), count in counts.items()
+                if left_weights[p] and right_weights[q]
+            )
+            if not junction.flip or observed / expected > junction.flip_ratio:
+                junction.flip, junction.flip_observed = flip, observed
+                junction.flip_expected = expected
         if junction.expected < min_expected:
             junction.verdict = "thin"
-        elif junction.ratio >= min_ratio:
-            junction.verdict = "supported"
-        else:
+        elif (
+            junction.ratio < min_ratio
+            or junction.flip_ratio >= FLIP_MARGIN * junction.ratio
+        ):
             junction.verdict = "unsupported"
+        else:
+            junction.verdict = "supported"
     logger.info(
         "%d pairs within scaffolds; %d joins: %d supported, %d unsupported, %d thin",
         read,
@@ -453,14 +544,15 @@ def write_outputs(found: list[Junction], outdir: Path, prefix: str) -> None:
     with (outdir / f"{prefix}.junctions.tsv").open("w", encoding="ascii") as sink:
         sink.write(
             "scaffold\tposition\tleft_contig\tright_contig\tobserved\texpected\tratio"
-            "\tverdict\tleft_seen\tright_seen\n"
+            "\tverdict\tleft_seen\tright_seen\tflip\tflip_ratio\n"
         )
         for j in found:
             ratio = "NA" if math.isnan(j.ratio) else f"{j.ratio:.3f}"
+            flip_ratio = "NA" if math.isnan(j.flip_ratio) else f"{j.flip_ratio:.3f}"
             sink.write(
                 f"{j.scaffold}\t{j.left.end}\t{j.left.name}\t{j.right.name}\t"
                 f"{j.observed}\t{j.expected:.1f}\t{ratio}\t{j.verdict}\t"
-                f"{j.left_seen:.2f}\t{j.right_seen:.2f}\n"
+                f"{j.left_seen:.2f}\t{j.right_seen:.2f}\t{j.flip or 'NA'}\t{flip_ratio}\n"
             )
     counts = {
         verdict: sum(j.verdict == verdict for j in found)
