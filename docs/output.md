@@ -140,6 +140,15 @@ that need them, and are kept only with `--save_split_reads`:
 `pools/<pool>/deconvolution/<contigs or screened>/reads/<species>.<library>_R{1,2}.fastq.gz`,
 and the pairs held out of the polishing, `<species>.<library>.holdout_R{1,2}.fastq.gz`.
 
+The pool is split again once its contigs are screened, in
+`pools/<pool>/deconvolution/screened/`, with the same files: the pairs each
+species is polished and scaffolded with. Each species' share of each library,
+in its report and in MultiQC, is that second split's. In the first, a species
+whose DNA another species' contigs hold (bleed-through, assembled) loses those
+pairs, ambiguous between the two: on the benchmark's easy set, *N. glabratus*
+had 4,794 of the WGS library's pairs in the first split, and 326,616 in the
+second.
+
 ### Short-read polishing
 
 Each species' screened contigs (below), polished with its own short reads, of
@@ -165,7 +174,8 @@ it made that they lack.
 ### The contig screen
 
 [`plexembler screen`](cli.md#screen) weighs each contig's nanopore depth by
-species, its identity to the other species' contigs and its Hi-C contacts.
+species, its identity to the other species' contigs (and, for a haploid
+species, to its own longer contigs) and its Hi-C contacts.
 
 - `pools/<pool>/screen/<pool>.screen.tsv`: each contig's signals, verdict
   (`keep`, `move`, `drop`, `organelle`), new name and reason.
@@ -181,7 +191,10 @@ The pool is split again, on the screened contigs
 scaffolded with its own Hi-C pairs: aligned to its contigs (bwa-mem2, each
 mate on its own), then [YaHS](https://github.com/c-zhou/yahs), told the
 library's restriction motifs, twice: the second pass on the first's scaffolds,
-which joins what the first left apart. [`plexembler finalize`](cli.md#finalize) names
+which joins what the first left apart. Each of YaHS's joins is scored by the
+same pairs, on the contigs, against the species' contact decay
+([`plexembler junctions --contigs`](cli.md#junctions)), and each join they do not
+support is cut: its scaffold's two sides become two scaffolds. [`plexembler finalize`](cli.md#finalize) names
 the scaffolds: the chromosomes, longest first, the samplesheet's
 `n_chromosomes` of them, or every scaffold of `--min_chromosome` bases or more;
 the mitochondrion; the unplaced. A species of a pool without Hi-C is finished
@@ -198,12 +211,18 @@ from its contigs, named the same way.
   row per join, `supported`, `unsupported` or `thin`).
 - `species/<species>/candidates/scaffold/yahs/`: YaHS's scaffolds and AGP of
   each pass, in its names (the first's, `<species>.yahs_scaffolds_final.fa` and
-  `.agp`; the second's, the genome's, `<species>.yahs_rescaffold_scaffolds_final.fa`
-  and `.agp`), and their logs.
+  `.agp`; the second's, the genome's before its cuts,
+  `<species>.yahs_rescaffold_scaffolds_final.fa` and `.agp`), and their logs.
+- `species/<species>/candidates/scaffold/junctions/`: each join of YaHS's
+  second pass scored, in its names (`<species>.junctions.tsv`, as the genome's
+  above); those `unsupported` are the ones cut, and the genome's log
+  (`species/<species>/genome/`) lists them. A scaffold cut once is two in the
+  table of names, `scaffold_1.1` and `scaffold_1.2` its `original_name`.
 
-The genome is what YaHS makes of the contigs, uncurated: a misjoin it makes
-stays, the chromosomes are its longest scaffolds whatever they hold. The
-joins' scores say where to look first, on the map.
+The genome is what YaHS makes of the contigs, its unsupported joins cut and
+otherwise uncurated: a join too thin to judge stays, the chromosomes are its
+longest scaffolds whatever they hold. The joins' scores say where to look
+first, on the map.
 
 ### Hi-C maps
 
@@ -307,9 +326,10 @@ one's sequence downloaded from NCBI, and the species' genome drawn against it.
 species ([format](formats.md#the-report-of-a-species)).
 
 - `species/<species>/<species>.report.html`: its page: the assembly's
-  candidates and choice, the polishing, its share of each pooled library, the
-  screen, its chromosomes, BUSCO and QV, its joins, genes and expression, and
-  its closest known genome, with the dotplot against it.
+  candidates and choice, the polishing, its share of each pooled library (the
+  pool's split on the screened contigs), the screen, its chromosomes, BUSCO
+  and QV, its joins, genes and expression, and its closest known genome, with
+  the dotplot against it.
 - `species/<species>/<species>.report.txt`: every number of it, for scripts.
 - `species/<species>/<species>.report_mqc.yaml`: its row of MultiQC's General
   Statistics table.
@@ -328,10 +348,10 @@ run's `--browser_base` its address.
 
 `multiqc/multiqc_report.html`: the reads' QC, each candidate's BUSCO and
 gfastats numbers, the table of candidates of every species, the identity
-between the species of every pool, each library's split (the first, on the
-contigs), each species' polishing and its Hi-C reads' digestion, the contig
-screen, each genome's BUSCO and gfastats numbers and its joins' verdicts, each
-map's pairs, each RNA-seq library's split and STAR's report, each species'
+between the species of every pool, each library's split (the second, on the
+screened contigs), each species' polishing and its Hi-C reads' digestion, the
+contig screen, each genome's BUSCO and gfastats numbers and its joins'
+verdicts, each map's pairs, each RNA-seq library's split and STAR's report, each species'
 genes and BUSCO on its proteins, featureCounts' assignments and each
 library's pairs on genes, each species' closest known genome, each species'
 row of the General Statistics (its report), and the software versions, in one

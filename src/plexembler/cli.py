@@ -45,6 +45,18 @@ def _species(_context: click.Context, _parameter: click.Parameter, value: str) -
         raise click.BadParameter(str(error)) from error
 
 
+def _species_each(
+    _context: click.Context, _parameter: click.Parameter, values: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Check each species' ID of an option given once per species."""
+    from .rename import check_species
+
+    try:
+        return tuple(check_species(value) for value in values)
+    except ValueError as error:
+        raise click.BadParameter(str(error)) from error
+
+
 def _pool(_context: click.Context, _parameter: click.Parameter, value: str) -> str:
     """Check a pool's ID as the option is read: a usage error otherwise."""
     if not SPECIES.match(value):
@@ -772,6 +784,30 @@ def _species_paf(
     help="Another species' depth on a duplicate, over its own species', each against "
     "their depth, from which the duplicate goes.",
 )
+@click.option(
+    "--haploid",
+    "haploid",
+    multiple=True,
+    callback=_species_each,
+    help="A haploid species of the pool, whose contigs another of its contigs holds "
+    "already go (--own-duplicate-share); once per species.",
+)
+@click.option(
+    "--own-duplicate-share",
+    type=click.FloatRange(0, 1, min_open=True),
+    default=0.5,
+    show_default=True,
+    help="The share of a contig found in a longer contig of its own species, 90 % "
+    "identical or more, from which it is a duplicate of it.",
+)
+@click.option(
+    "--own-duplicate-depth",
+    type=click.FloatRange(0),
+    default=0.75,
+    show_default=True,
+    help="Its own species' depth on a duplicate of one of its contigs, as a share of "
+    "their depth, under which it goes.",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -791,6 +827,9 @@ def screen_command(
     min_contacts: int,
     hic_own_depth: float,
     depth_ratio: float,
+    haploid: tuple[str, ...],
+    own_duplicate_share: float,
+    own_duplicate_depth: float,
     force: bool,
     verbose: bool,
     quiet: bool,
@@ -809,6 +848,8 @@ def screen_command(
         min_contacts=min_contacts,
         hic_own_depth=hic_own_depth,
         depth_ratio=depth_ratio,
+        own_duplicate_share=own_duplicate_share,
+        own_duplicate_depth=own_duplicate_depth,
     )
     parameters = {
         "contigs": contigs,
@@ -818,12 +859,20 @@ def screen_command(
         "prefix": prefix,
         "outdir": outdir,
         **{key: getattr(thresholds, key) for key in thresholds.__dataclass_fields__},
+        "haploid": ",".join(haploid),
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
             found = screen(
-                contigs, reads, identity, list(contacts), outdir, prefix, thresholds
+                contigs,
+                reads,
+                identity,
+                list(contacts),
+                outdir,
+                prefix,
+                thresholds,
+                frozenset(haploid),
             )
         except (OSError, ValueError, KeyError) as error:
             raise click.ClickException(str(error)) from error
@@ -872,6 +921,13 @@ def screen_command(
     show_default=True,
     help="Without --n-chromosomes, the shortest scaffold named a chromosome, in bases.",
 )
+@click.option(
+    "--cut",
+    "cuts",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="The table of the scaffolder's joins from plexembler junctions --contigs: "
+    "each it finds unsupported is cut first, its two sides two scaffolds (needs --agp).",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -882,6 +938,7 @@ def finalize_command(
     agp: Path | None,
     n_chromosomes: int | None,
     min_chromosome: int,
+    cuts: Path | None,
     force: bool,
     verbose: bool,
     quiet: bool,
@@ -899,11 +956,12 @@ def finalize_command(
         "agp": agp,
         "n_chromosomes": n_chromosomes,
         "min_chromosome": min_chromosome,
+        "cut": cuts,
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
-            finalize(fasta, prefix, outdir, agp, n_chromosomes, min_chromosome)
+            finalize(fasta, prefix, outdir, agp, n_chromosomes, min_chromosome, cuts)
         except ValueError as error:
             raise click.ClickException(str(error)) from error
 
@@ -953,6 +1011,12 @@ def finalize_command(
     show_default=True,
     help="The pairs a join is expected to have, below which it is too thin to judge.",
 )
+@click.option(
+    "--contigs",
+    is_flag=True,
+    help="The pairs are on the AGP's contigs: each mate is placed on its scaffold "
+    "through the AGP (a scaffolder's joins, before the genome is written).",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -964,6 +1028,7 @@ def junctions_command(
     window: int,
     min_ratio: float,
     min_expected: float,
+    contigs: bool,
     force: bool,
     verbose: bool,
     quiet: bool,
@@ -980,25 +1045,39 @@ def junctions_command(
         "window": window,
         "min_ratio": min_ratio,
         "min_expected": min_expected,
+        "contigs": contigs,
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
-            found = score(agp, pairs, window, min_ratio, min_expected)
+            found = score(agp, pairs, window, min_ratio, min_expected, contigs)
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error
         write_outputs(found, outdir, prefix)
         for junction in found:
-            if junction.verdict == "unsupported":
-                logger.warning(
-                    "%s: the join of %s and %s at %d: %d pairs across, %.0f expected",
-                    junction.scaffold,
-                    junction.left.name,
-                    junction.right.name,
-                    junction.left.end,
-                    junction.observed,
-                    junction.expected,
+            if junction.verdict != "unsupported":
+                continue
+            flipped = ""
+            if junction.ratio >= min_ratio:
+                reversed_ = {
+                    "left": junction.left.name,
+                    "right": junction.right.name,
+                    "both": f"{junction.left.name} and {junction.right.name}",
+                }[junction.flip]
+                flipped = (
+                    f"; {junction.flip_observed} where {junction.flip_expected:.0f} "
+                    f"are expected with {reversed_} reversed"
                 )
+            logger.warning(
+                "%s: the join of %s and %s at %d: %d pairs across, %.0f expected%s",
+                junction.scaffold,
+                junction.left.name,
+                junction.right.name,
+                junction.left.end,
+                junction.observed,
+                junction.expected,
+                flipped,
+            )
 
 
 @cli.command(name="genes", context_settings=CONTEXT_SETTINGS)
