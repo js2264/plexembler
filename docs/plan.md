@@ -23,31 +23,32 @@ flowchart LR
 
 ## Progress
 
-Where the plan stands on 2026-11-27: each milestone's boxes, its "Done when"
+Where the plan stands on 2026-11-29: each milestone's boxes, its "Done when"
 on the benchmark, and its release. A milestone is done when every box of it
 is ticked and its "Done when" passes on the benchmark's easy set, which gates
-the benchmarks; the medium and hard sets are reported (T2). Nothing is
-released yet: the package and the pipeline are at 0.0.0. The benchmark's last
-complete run ([2026-11-27](https://github.com/js2264/plexembler/actions/runs/46047521383))
-checked js2264/plexembler#8's last commit, before #9 (a circle its assembler
-wrote twice, cut to one copy) and #11 (the closest genome) were merged. A pull
-request that ticks a box, or adds one, updates these tables
-(`tests/test_plan.py` checks them).
+the benchmarks; the medium and hard sets are reported (T2), the medium set
+the gate once the pipeline passes it. Nothing is released yet: the package
+and the pipeline are at 0.0.0. The benchmark's last complete run
+([2026-11-29](https://github.com/js2264/plexembler/actions/runs/46209064412))
+checked the code `main` merged as js2264/plexembler#12: the checks of
+milestones 1 to 5 read nothing that #11 and #13 changed (the closest genome,
+the report's split). A pull request that ticks a box, or adds one, updates
+these tables (`tests/test_plan.py` checks them).
 
-| Milestone | Boxes ticked | "Done when", on the easy set | Release |
-|---|---|---|---|
-| M0 · Foundations | 8 of 9 | (none) | (none) |
-| M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | v0.1.0, to come |
-| M2 · The pool, split | 7 of 11 | passes | |
-| M3 · Chromosomes | 4 of 12 | passes; the medium set's fails (T2) | |
-| M4 · Annotation | 4 of 9 | passes | |
-| M5 · Expression and tracks | 1 of 3 | passes | |
-| M6 · Reports and extras | 3 of 9 | (none) | |
+| Milestone | Boxes ticked | "Done when", on the easy set | On the medium set | Release |
+|---|---|---|---|---|
+| M0 · Foundations | 8 of 9 | (none) | (none) | (none) |
+| M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | v0.1.0, to come |
+| M2 · The pool, split | 7 of 11 | passes | passes | |
+| M3 · Chromosomes | 4 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | |
+| M4 · Annotation | 4 of 9 | passes | passes | |
+| M5 · Expression and tracks | 1 of 3 | passes | passes | |
+| M6 · Reports and extras | 3 of 9 | (none) | (none) | |
 
 | Track | Boxes ticked |
 |---|---|
 | T1 · The package's container | 4 of 4 |
-| T2 · Test data and the benchmark pool | 5 of 10 |
+| T2 · Test data and the benchmark pool | 6 of 10 |
 | T3 · Nextflow's language | 1 of 3 |
 | T4 · instaGRAAL and hicstuff, upstream | 0 of 5 |
 | T5 · GitHub and the infrastructure | 2 of 4 |
@@ -356,7 +357,8 @@ its Hi-C maps.
 
 - [x] **Pairs per species:** `pairtools parse/sort/dedup` on the species'
       Hi-C alignments to its genome (4DN `.pairs.gz`, with the `#chromsize`
-      lines instaGRAAL reads; pairtools' stats in MultiQC). On the contigs, for
+      lines instaGRAAL reads; pairtools' stats in MultiQC). On the contigs too,
+      from YaHS's alignments, to score its joins before the cut (below); for
       instaGRAAL, to come with it.
 - [ ] **Scaffolders, as candidates** (`--scaffolders yahs,instagraal,haphic`):
       YaHS done, the only one for now (its candidate in
@@ -471,8 +473,8 @@ mitochondrial genes.
       tags `<species>_000010`, proteins translated with the species'
       `genetic_code`, any of NCBI's tables (CUG is a sense codon in tables 1,
       12 and 26 alike: gene structures do not change, proteins do; a protein
-      with a stop inside is warned of), CDS, a table of the genes. AGAT's statistics, to come with
-      the checks.
+      with a stop inside is warned of), CDS, a table of the genes. AGAT's
+      statistics, to come with the checks.
 - [ ] **The genetic code, checked:** Codetta (Shulgina and Eddy 2021) infers each
       species' nuclear code from its genome: it is the code used when the
       samplesheet says `NA`, and a warning when it differs from the one given.
@@ -485,8 +487,9 @@ mitochondrial genes.
       (table 3): MitoHiFi in its contig mode, or MFannot; the one that annotates
       the benchmark's mitochondria best.
 - [ ] **Annotation checks:** BUSCO's proteins, OMArk (local), AGAT's statistics,
-      the RNA-seq reads in genes. BUSCO's proteins done; the share of the
-      RNA-seq reads in genes comes with M5's counts.
+      the RNA-seq reads in genes. BUSCO's proteins done, and the RNA-seq reads
+      in genes, featureCounts' summary in MultiQC (M5's counts); OMArk and
+      AGAT's statistics, to come.
 
 **Done when**, on the benchmark species with reference annotations: ≥ 90 % of
 the characterized reference genes found, the uncharacterized ORFs left out
@@ -650,7 +653,7 @@ pipeline's own steps need a container before the package is anywhere else.
       repeated over tens of kb, which real runs have too, stalls Flye as
       above. Drop such reads before assembling (a read mostly one
       short-period repeat), then give the easy set Badread's junk reads back.
-- [ ] **What the medium set found** (js2264/plexembler#8), the next pull
+- [x] **What the medium set found** (js2264/plexembler#8), the next pull
       requests; the medium set gates the benchmarks once they pass it:
       - YaHS joins two chromosomes' ends through a subtelomeric Y' the
         assembly collapsed (Scer, in its first pass at 5 kb; Spar on the hard
@@ -686,6 +689,12 @@ pipeline's own steps need a container before the package is anywhere else.
       - A circular contig that Flye writes as two copies of itself (Cgla's
         mitochondrion, once, on the first set) is kept as it is. Done:
         `plexembler rename` cuts it to one copy (M1, js2264/plexembler#9).
+
+      All done (2026-11-29). The medium set still fails milestone 3 (benchmark
+      run 46209064412), and is not the gate yet: one of Scer's chromosomes is
+      no longer 90 % in one sequence (3 of 3 before the screen dropped contig
+      1, which alone held chrI's left 6 kb), and Spar's chrIII lacks its left
+      28 kb.
 - [ ] **What the hard set found** (benchmark run 46047521383, at
       js2264/plexembler#8's head), beyond the medium set's:
       - Two of Spar's screened contigs are not its DNA (`Spar_contig_16`,
@@ -855,7 +864,7 @@ All answered ([Decisions](#decisions)):
 | Two species of a pool too close | Their short reads cannot be told apart in conserved regions; polishing could mix them | The ANI warning (M1); ambiguous reads go to neither species (M2); the QV guard keeps a polishing only when it helps |
 | A species scarce in a pooled library | Too few Hi-C pairs or RNA reads for it | Each species' share and depth reported (M2); its steps run with a warning below thresholds |
 | Bleed-through between nanopore runs | Contigs of one species in another's assembly | The three-signal screen (M2) |
-| The Rabl configuration | Scaffolders join chromosomes at their centromeres | Each join scored against the species' P(s) (M3); and the same signal annotates the centromeres (M6) |
+| The Rabl configuration | Scaffolders join chromosomes at their centromeres | Each join scored against the species' P(s), and the unsupported ones cut (M3); and the same signal annotates the centromeres (M6) |
 | An MCMC run differs from the next | instaGRAAL's results change run to run | `cpu` mode by default; a seed upstream (T4) |
 | Large databases (FCS-GX, InterProScan) | Steps that cannot run on a workstation | Optional, behind their `--*_db` parameter; skipped with a note in the report |
 | No network on a cluster's nodes | BUSCO's lineages, Medaka's R9 model and the closest known genome's sequence cannot be downloaded | `--busco_db`, or BUSCO's download, once, on the login node; the sourmash database is local (`--sourmash_db`), and the closest genome's download warns and stops, never fails the run, and can run on the login node too; R9 reads polished where there is network ([usage](usage.md#the-network)) |
