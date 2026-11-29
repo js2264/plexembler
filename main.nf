@@ -16,6 +16,45 @@
 include { PLEXEMBLER              } from './workflows/plexembler'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_plexembler_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_plexembler_pipeline'
+
+/*
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    THE PARAMETERS' TYPES
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/
+
+// Every number and boolean of nextflow_schema.json, typed; their defaults stay
+// in nextflow.config. Nextflow passes a value given on the command line as text
+// unless its parameter is typed here: `--ont_max_depth 50` reached the workflow
+// as "50", which stopped it, and `--braker_train false` as "false", which Groovy
+// reads as true. tests/test_params.py keeps this block in step with the schema.
+params {
+    // Contigs
+    ont_min_length: Integer
+    ont_min_quality: Float?
+    ont_max_depth: Integer
+    save_ont_reads: Boolean
+    kmer_size: Integer
+    // The pool, split
+    deconvolve_mapq: Integer
+    deconvolve_min_identity: Float
+    polish_holdout: Float
+    save_split_reads: Boolean
+    // Chromosomes
+    min_chromosome: Integer
+    map_resolution: Integer
+    // Annotation
+    braker_train: Boolean
+    // The closest known genome
+    sourmash_ksize: Integer
+    // Generic options (--help takes a parameter's name too, so stays untyped)
+    version: Boolean
+    monochrome_logs: Boolean
+    validate_params: Boolean
+    help_full: Boolean
+    show_hidden: Boolean
+}
+
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     NAMED WORKFLOWS FOR PIPELINE

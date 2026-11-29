@@ -32,8 +32,10 @@ and the pipeline are at 0.0.0. The benchmark's last complete run
 ([2026-11-29](https://github.com/js2264/plexembler/actions/runs/46209064412))
 checked the code `main` merged as js2264/plexembler#12: the checks of
 milestones 1 to 5 read nothing that #11 and #13 changed (the closest genome,
-the report's split). A pull request that ticks a box, or adds one, updates
-these tables (`tests/test_plan.py` checks them).
+the report's split). Two changes since bear on milestones 1 and 2's polishing
+and are not benchmarked yet: #14's Polypolish `--careful` on the WGS pairs
+too, and #15's pypolca, nf-core's module (0.4.0). A pull request that ticks a
+box, or adds one, updates these tables (`tests/test_plan.py` checks them).
 
 | Milestone | Boxes ticked | "Done when", on the easy set | On the medium set | Release |
 |---|---|---|---|---|
@@ -262,13 +264,21 @@ screened.
       Polypolish on `bwa mem -a` alignments of the species' reads, single-end for
       Hi-C pieces (its insert-size filter needs true pairs), alignments with
       more than 5 clipped bases dropped (a junction the cutting missed), and
-      `--careful` for them: a single piece from a repeat aligns to every copy,
-      and voted there for the other copies' bases (on the benchmark's easy set,
-      Spar's errors against its reference went from 2.14 to 5.51 per 100 kb,
-      0.51 with it; WGS pairs, which keep every alignment, fare better
-      without); then pypolca (nf-core's `pypolca/run`). Hi-C's coverage is
-      uneven, highest near restriction sites: a base it does not cover is left
-      as it was, not changed. The guard: Merqury's QV
+      `--careful`, which leaves out the reads aligned more than once: a single
+      piece from a repeat aligns to every copy, and voted there for the other
+      copies' bases (on the benchmark's easy set, Spar's errors against its
+      reference went from 2.14 to 5.51 per 100 kb, 0.51 with it). WGS pairs ran
+      without it at first, but they do the same in a family of near-identical
+      genes: on a real pool of *S. pombe* 972 h⁻ and *S. cerevisiae* S288C
+      (public reads; R9.4.1 and R10 nanopore, 40× WGS), Polypolish without it
+      added 396 substitutions to *S. cerevisiae*'s genome against R64, in
+      tight clusters in IMA3/IMA4, VTH1/VTH2 and the ERR and PAU genes, and 98
+      to *S. pombe*'s; with it, 6 and 18, while it fixed as many indels (153
+      against 138; 3,140 against 3,143). Held-out pairs cannot see these: the
+      k-mers they introduce are real, the other copy's. Then pypolca
+      (nf-core's `pypolca/run`). Hi-C's coverage is uneven, highest near
+      restriction sites: a base it does not cover is left as it was, not
+      changed. The guard: Merqury's QV
       before and after on k-mers of 10 % of the pairs, held out of the polishing
       (the polishing reads' own k-mers would flatter it, and Hi-C's uneven
       coverage makes a QV from its k-mers pessimistic); the polished version is

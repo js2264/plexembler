@@ -71,6 +71,54 @@ nextflow run js2264/plexembler -profile apptainer,gpu -c slurm.config \
 Run Nextflow itself in `tmux` or `screen`, or as a SLURM job of its own: it
 waits on the jobs it submits.
 
+A config given with `-c` holds the run's resources, executor and containers;
+the pipeline's parameters go on the command line or in a params file
+([usage](../usage.md#parameters)). nf-core's `maestro` profile sets
+`queueSize` in its `process` scope, where Nextflow does not read it (set
+`executor.queueSize` in your own config to cap the jobs at a time), and no
+container cache: point `NXF_SINGULARITY_CACHEDIR` or `apptainer.cacheDir` at
+shared storage, or each run pulls some 12 GB of images into its work folder.
+
+## What a yeast pool needs
+
+Measured on a pool of two yeasts of 12 Mb, *S. pombe* and *S. cerevisiae*
+(50× nanopore, 40× WGS, 2M Hi-C and 2M RNA-seq pairs a species and library),
+each task within 4 CPUs and 12 GB:
+
+- **Time**: about 5 hours on 4 CPUs, Flye the longest step (49 min).
+- **Memory**: no step above 10 GB (Flye 9.9 GB, Medaka 8.0 GB, every other
+  step 3.1 GB or less); 16 GB is enough.
+- **Disk**: the work folder held 25 GB at most, beside 12 GB of container
+  images and 1.6 GB of BUSCO's two lineages; the results, 0.65 GB.
+- **Network**: BUSCO's lineages are downloaded unless `--busco_db` gives
+  them, once at the start when every species' lineage is named
+  (`BUSCO_DOWNLOAD`), else by each BUSCO run; and Medaka downloads the model
+  of an `r9` species from GitHub (its image holds the R10.4.1 models only):
+  compute nodes without the internet need the lineages given, or their
+  download run on the login node, and stop at an `r9` species' Medaka
+  ([usage](../usage.md#the-network)).
+
+nf-core's labels size a step for far larger genomes. On a cluster a request
+holds a job in the queue and counts against its share whether used or not, so
+the steps below ask for less than their label (`conf/base.config`); memory
+doubles on a retry. For genomes much larger than a yeast's, raise them in a
+config of your own (`withName` blocks).
+
+| Step | Asks for | Measured peak (4 CPUs at most) |
+|---|---|---|
+| Flye | 12 CPUs, 32 GB, 16 h | 9.9 GB, 3.4 CPUs, 49 min |
+| Medaka | 4 CPUs, 16 GB, 8 h | 8.0 GB, 2.3 CPUs, 7 min |
+| bwa-mem2, minimap2, STAR | 12 CPUs, 16 GB, 8 h | 3.1 GB at most, 3.8 CPUs |
+| bwa, RepeatMasker | 12 CPUs, 8 GB, 8 h | 0.4 GB, 3.6 CPUs |
+| BRAKER3 | 12 CPUs, 16 GB, 16 h | 1.2 GB, 2.9 CPUs, 9 min |
+| BUSCO | 6 CPUs, 12 GB, 8 h | 2.0 GB, 3.8 CPUs, 19 min |
+| RepeatModeler | 6 CPUs, 8 GB, 8 h | 0.5 GB, 2.8 CPUs, 20 min |
+| chopper, pypolca | 6 CPUs, 8 GB, 4 h | 1.8 GB, 3.8 CPUs |
+| meryl count, STAR's index | 4 CPUs, 16 GB, 4 h | 2.6 GB, 2.1 CPUs |
+| pairtools sort and dedup, skani, featureCounts | 4 CPUs, 8 GB, 4 h | 0.4 GB, 3.0 CPUs |
+| cooler, `plexembler split` | 2 CPUs, 8 GB, 8 h | 1.8 GB, 1.2 CPUs |
+| Polypolish, YaHS | 1 CPU, 12 GB, 4 h | 1.0 GB, 1 CPU (Polypolish's label asked 200 GB) |
+
 ## What needs more than the rest
 
 | Step | What it needs | When it runs |
@@ -83,7 +131,8 @@ waits on the jobs it submits.
 These come with their milestones ([implementation plan](../plan.md)). Databases
 are given as paths, downloaded once to shared storage; the small ones
 (BUSCO's lineages, OrthoDB's proteins, Rfam) are downloaded by the pipeline
-into a cache folder when no path is given.
+when no path is given: BUSCO's, once per run, today; into a cache folder kept
+between runs, to come.
 
 ## Resuming and cleaning up
 

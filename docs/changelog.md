@@ -82,12 +82,13 @@ follow [semantic versioning](https://semver.org).
   `pools/<pool>/deconvolution/`.
 - **Short-read polishing**: each species with its WGS pairs, or, in a pool
   without WGS, its Hi-C reads cut at their ligation junctions (`plexembler
-  digest`); Polypolish (`--careful` on the Hi-C pieces: a single read from a
-  repeat aligns to every copy, and on the benchmark's easy set took Spar's
-  errors from 2.14 to 5.51 per 100 kb; 0.51 with it) then pypolca (nf-core's
-  module), each candidate in `species/<species>/candidates/polish/`
-  (`<species>.polypolish.fasta`, `<species>.pypolca.fasta`, with pypolca's VCF
-  of its changes and its report), judged by pairs held out of the
+  digest`); Polypolish (`--careful`, which leaves out the reads aligned more
+  than once: a single read from a repeat aligns to every copy, and on the
+  benchmark's easy set took Spar's errors from 2.14 to 5.51 per 100 kb; 0.51
+  with it) then pypolca (nf-core's module), each candidate in
+  `species/<species>/candidates/polish/` (`<species>.polypolish.fasta`,
+  `<species>.pypolca.fasta`, with pypolca's VCF of its changes and its
+  report), judged by pairs held out of the
   polishing where it changed the draft: the draft's k-mers they lack that it
   removed, against those it made that they lack (`MERYL_CHANGES`); the one
   that removed the most more than it made is kept, if one did (`plexembler
@@ -267,3 +268,27 @@ follow [semantic versioning](https://semver.org).
   pooled WGS, Hi-C and RNA-seq libraries join where they are used; each tool a
   station, plexembler's own commands in bold, the optional steps dashed. Light
   and dark, both written by `docs/assets/metro_map.py`.
+- **Every number and boolean parameter typed** (`main.nf`'s `params` block,
+  kept in step with the schema by a test): Nextflow 26.10 passed a value given
+  on the command line as text, so `--ont_max_depth 50` stopped the run (*Cannot
+  compare java.lang.String with value '50' and java.lang.Integer with value
+  '0'*), and `--braker_train false`, `--save_split_reads false` or
+  `--validate_params false` read as true. A value that is not a number fails at
+  the start, and so does a parameter the pipeline does not have, on the command
+  line or in a params file, where nf-schema warned. The usage page says where
+  parameters go: on the command line or in a params file, not in a `-c` config,
+  whose parameters the pipeline's own config does not see.
+  ([#14](https://github.com/js2264/plexembler/pull/14))
+- **Polypolish runs `--careful` on WGS pairs too**, not on Hi-C pieces alone:
+  on a real pool of *S. pombe* and *S. cerevisiae*, WGS pairs from a family of
+  near-identical genes voted for each other's bases, and Polypolish added 396
+  substitutions to *S. cerevisiae*'s genome against R64 (IMA3/IMA4, VTH1/VTH2,
+  the ERR and PAU genes) and 98 to *S. pombe*'s; with `--careful`, 6 and 18,
+  fixing as many indels. ([#14](https://github.com/js2264/plexembler/pull/14))
+- **Resource requests sized for yeast-sized pools**: the steps whose nf-core
+  label asked far more than they use ask for what a pool of two 12 Mb yeasts
+  measured, with room, memory doubling on a retry (`conf/base.config`):
+  Polypolish 12 GB, not 200; most `process_high` steps 8 to 16 GB, not 72; the
+  single-threaded steps one or two CPUs. The compute guide gives the time,
+  memory, disk and network a yeast pool needs.
+  ([#14](https://github.com/js2264/plexembler/pull/14))
