@@ -146,6 +146,19 @@ milestone's table lands in the run's summary, its report in the run's
 artifact. A run takes hours, so a pull request has the pipeline's
 nf-tests instead (`pipeline.yml`).
 
+## Real pools
+
+The sets simulate their reads; [`real_pool/`](real_pool/) runs the pipeline
+on public reads of real species, measured against their references
+(`docs/real-runs.md`, a section a run): `download.sh` fetches the first bytes
+of each run's FASTQ files and the references, `prepare.py` pools them as one
+pool's libraries would hold them and writes the samplesheets,
+`real_pool.config` and `params.yaml` hold the run's settings, and `compare.py`
+measures the run with `evaluate.py`'s functions: misassemblies, each placed on
+the reference, errors per 100 kb, chromosomes end to end, BUSCO, Merqury's QV,
+the reference's genes found, and the split, read by read (each pooled read is
+named after its run).
+
 ## To come
 
 `test_full` is real data: public reads of five to ten yeasts with complete

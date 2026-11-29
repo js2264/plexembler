@@ -1,0 +1,12 @@
+# The real pool's parameters (docs/real-runs.md), with real_pool.config, from
+# the folder download.sh filled: prepare.py's samplesheets, the nanopore depth
+# lowered to 50x, and the split reads kept, which compare.py reads.
+input: pool/species.csv
+libraries: pool/libraries.csv
+outdir: results
+ont_max_depth: 50
+save_split_reads: true
+publish_dir_mode: link
+# Where tasks cannot reach BUSCO's server: its lineages, downloaded beforehand
+# (ascomycota_odb12 and saccharomycetes_odb12).
+# busco_db: /path/to/busco_downloads

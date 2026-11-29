@@ -282,3 +282,11 @@ follow [semantic versioning](https://semver.org).
   single-threaded steps one or two CPUs. The compute guide gives the time,
   memory, disk and network a yeast pool needs.
   ([#14](https://github.com/js2264/plexembler/pull/14))
+- **Runs on real data**, a page of the site: each run on public reads of real
+  species, its data, how it went, its genomes against their references, and
+  what it found in the pipeline, with what came of it. The first, a pool of
+  *S. pombe* and *S. cerevisiae*, with the scripts that run it again
+  (`benchmarks/real_pool/`): the reads' download, the pool and its
+  samplesheets, the run's settings, and the comparison, with the references
+  and of the split, read by read.
+  ([#16](https://github.com/js2264/plexembler/pull/16))

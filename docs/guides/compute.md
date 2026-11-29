@@ -81,9 +81,9 @@ shared storage, or each run pulls some 12 GB of images into its work folder.
 
 ## What a yeast pool needs
 
-Measured on a pool of two yeasts of 12 Mb, *S. pombe* and *S. cerevisiae*
-(50× nanopore, 40× WGS, 2M Hi-C and 2M RNA-seq pairs a species and library),
-each task within 4 CPUs and 12 GB:
+Measured on [a pool of two yeasts](../real-runs.md) of 12 Mb, *S. pombe* and
+*S. cerevisiae* (50× nanopore, 40× WGS, 2M Hi-C and 2M RNA-seq pairs a
+species and library), each task within 4 CPUs and 12 GB:
 
 - **Time**: about 5 hours on 4 CPUs, Flye the longest step (49 min).
 - **Memory**: no step above 10 GB (Flye 9.9 GB, Medaka 8.0 GB, every other
