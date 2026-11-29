@@ -679,6 +679,16 @@ pipeline's own steps need a container before the package is anywhere else.
         arrays out (a change of its decided criterion, to settle first).
       - Spar: a misassembly inside one of Flye's contigs (a relocation of 100
         kb in its contig 12), which no join check sees.
+      - Spar, on CI with each contig tried reversed (benchmark run
+        46209064412): 3 joins in its genome where the two runs before had 4,
+        2 of its chromosomes 90 % in one where they had 3, and 2
+        misassemblies where they had 3. Whether the cut took one more of
+        YaHS's joins, and for a contig that fits reversed, the scaffold-stage
+        table says (`candidates/scaffold/junctions/`), which the benchmark's
+        artifact does not keep: report YaHS's joins cut in M3's table. A
+        contig laid the wrong way round, cut, splits its chromosome where
+        reversing it would mend it: lay it reversed (the join's `flip`)
+        instead of cutting.
 - [ ] **`test_full`**: an in-silico pool of public data (nanopore, Hi-C, Illumina,
       RNA-seq) of five to ten yeasts with T2T references, subsampled and mixed,
       on Zenodo; run by hand on a cluster before each release, its numbers on
