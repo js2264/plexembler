@@ -225,10 +225,11 @@ python3 -I <checkout>/benchmarks/real_pool/compare.py --data . --run . --out com
   samplesheets, and `provenance.tsv`, what it took from where. `raw/` can go
   once `pool/` is written.
 - The run needs about 40 GB more: the work folder, the images and BUSCO's
-  lineages. `real_pool.config` gives each yeast its AUGUSTUS model; its
-  commented blocks give Medaka's R9.4.1 model as a file, where tasks cannot
-  reach GitHub, and plexembler's image, until a release publishes it.
-  `params.yaml` holds the run's parameters.
+  lineages. `real_pool.config` holds each task within 4 CPUs and 12 GB, as
+  this run was, and gives each yeast its AUGUSTUS model; its commented blocks
+  give Medaka's R9.4.1 model as a file, where tasks cannot reach GitHub, and
+  plexembler's image, until a release publishes it. `params.yaml` holds the
+  run's parameters.
 - `compare.py` needs QUAST 5.3.0 (with its minimap2), BUSCO 6.1.0 and
   samtools, each given as a command (`--quast "apptainer exec quast.sif
   quast.py"`), and `--busco-db` where BUSCO cannot download its lineages. It
@@ -236,3 +237,41 @@ python3 -I <checkout>/benchmarks/real_pool/compare.py --data . --run . --out com
   tables; it reuses QUAST's and BUSCO's reports when run again, and
   `--assembly Scer:<label>=<fasta>` measures another assembly beside the
   run's.
+
+#### On GitHub Actions
+
+`real-pool.yml` runs it all, by hand, at any branch or tag (Actions, *Real
+pool*, *Run workflow*): the download, plexembler's image built from the
+checkout, the run with `real_pool.config` and `params.yaml`, and `compare.py`,
+whose tables land in the run's summary. Its artifacts hold the pipeline's
+trace, reports and MultiQC, then `summary.md` and `summary.json`.
+
+- **On GitHub's runner** (4 CPUs, 16 GB, 109 GB of disk once its other
+  toolchains are removed), a job stops at 6 hours: the pipeline gets 4 h 35
+  min of them, the comparison 50 min. The summary says how long the pipeline
+  took, or how far it got when it was stopped; its trace is an artifact
+  whatever happens after it.
+- **On a self-hosted runner**, labelled `real-pool`, the job has 3 days, and
+  the `data` input names a folder that keeps the reads, the references and
+  BUSCO's lineages between runs: an empty folder, which the workflow fills,
+  and refuses to touch when it holds anything else. The machine needs Linux on
+  x86-64, Docker for the runner's user, about 30 GB free for the run's folder
+  (where the runner lives), 12 GB for the images, 17 GB for the reads while
+  they download (7 GB kept), and the network the run reaches: ENA, NCBI,
+  GitHub, BUSCO's server, the container registries.
+
+A self-hosted runner of a public repository runs whatever job a workflow sends
+it, a fork's pull request's included. Register it for one run, which it takes
+and then leaves (GitHub's page *Adding self-hosted runners*; Settings,
+Actions, Runners, *New self-hosted runner* gives its download and a token):
+
+```bash
+./config.sh --url https://github.com/js2264/plexembler --token <token> \
+    --labels real-pool --ephemeral --unattended
+./run.sh    # takes one job, then unregisters
+```
+
+then run the workflow with `runner` set to `self-hosted`. Keep the repository
+asking for approval before it runs the workflows of an outside contributor's
+pull request (Settings, Actions, General), so that none reaches the runner
+before a maintainer has read it.

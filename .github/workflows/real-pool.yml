@@ -1,0 +1,224 @@
+name: Real pool
+
+# The pool of real reads that docs/real-runs.md measures (benchmarks/real_pool/):
+# S. pombe and S. cerevisiae, each with its own nanopore run, their Hi-C, WGS
+# and RNA-seq pooled. By hand only (Run workflow), at any branch or tag: the
+# reads downloaded from ENA and NCBI (download.sh), the pipeline run on them
+# with the run's settings, each genome measured against its reference
+# (compare.py), and its tables in the run's summary.
+#
+# GitHub's runner (4 CPUs, 16 GB) stops a job at 6 hours, which the run may
+# not fit in: the summary says how far it got, and the pipeline's trace is
+# kept whatever happens after it. A self-hosted runner labelled `real-pool`
+# gives it 3 days, and may keep the reads between runs. It runs whatever a
+# workflow asks of it: start it for one run (`--ephemeral`), as
+# docs/real-runs.md says.
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "GitHub's runner, or a self-hosted one labelled real-pool"
+        type: choice
+        options: ["github", "self-hosted"]
+        default: "github"
+      data:
+        description: "Self-hosted only: an empty folder, or one this workflow filled, that keeps the reads between runs"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# One run at a time: a self-hosted runner's disk holds one.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  NXF_ANSI_LOG: false
+
+jobs:
+  run:
+    name: The real pool, on ${{ inputs.runner == 'self-hosted' && 'a self-hosted runner' || 'GitHub''s runner' }}
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "real-pool"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ inputs.runner == 'self-hosted' && 4320 || 360 }}
+    steps:
+      # GitHub's runner only: the room its other toolchains take (as
+      # benchmarks.yml). A self-hosted runner's machine is not the workflow's
+      # to clean.
+      - name: Room on GitHub's runner
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          docker system prune --all --force
+
+      # The reads: a self-hosted runner's kept folder, or the job's own. The
+      # run (its work folder, results and comparison): the job's own, which the
+      # runner empties after it.
+      - name: The runner, and where the run goes
+        env:
+          KEPT: ${{ inputs.data }}
+          KIND: ${{ runner.environment }}
+        run: |
+          data="$RUNNER_TEMP/data"
+          if [ -n "$KEPT" ] && [ "$KIND" != self-hosted ]; then
+            echo "::warning::data names a self-hosted runner's folder: GitHub's runner downloads the reads"
+          elif [ -n "$KEPT" ]; then
+            data=$(realpath -m "$KEPT")
+          fi
+          mkdir -p "$data" "$RUNNER_TEMP/run"
+          echo "DATA=$data" >> "$GITHUB_ENV"
+          echo "RUN=$RUNNER_TEMP/run" >> "$GITHUB_ENV"
+          docker info > /dev/null ||
+            { echo "::error::the runner has no Docker that its user can run"; exit 1; }
+          docker --version
+          memory=$(free -g | awk '/^Mem:/ { print $2 }')
+          echo "$(nproc) CPUs, $memory GB of memory"
+          df -h "$data" "$RUNNER_TEMP"
+          {
+            echo "## The real pool at \`${GITHUB_SHA::7}\` ($GITHUB_REF_NAME), on a $KIND runner"
+            echo
+            echo "$(nproc) CPUs and $memory GB; each task within 4 CPUs and 12 GB (real_pool.config)."
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: nf-core/setup-nextflow@c66f1bfa2dc817ae23f4b34eaa26fa5f1453ca71 # v3.1.0
+        with:
+          version: latest-everything
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+
+      # download.sh's aria2c; compare.py's QUAST, BUSCO, minimap2 and samtools,
+      # at the versions of the benchmark's checks (benchmarks.yml). No shell's
+      # profile touched, nor the environment kept, on a self-hosted runner.
+      - uses: mamba-org/setup-micromamba@b09ef9b599704322748535812ca03efb2625677b # v2.0.5
+        with:
+          environment-name: real-pool
+          create-args: >-
+            -c conda-forge -c bioconda
+            python=3.12 aria2 busco=6.1.0 quast=5.3.0 minimap2=2.30 samtools=1.22.1
+          cache-environment: false
+          init-shell: none
+          post-cleanup: environment
+
+      # About 10 GB from ENA and NCBI, then the pool prepare.py makes of them
+      # (5 GB). A kept folder keeps the pool, which the next run takes as it
+      # is; one that holds anything else is left alone.
+      - name: The pool's reads, and the references
+        shell: micromamba-shell {0}
+        working-directory: ${{ env.DATA }}
+        run: |
+          set -eu
+          if [ -f .real-pool ] && [ -f pool/provenance.tsv ] && [ -d refs ]; then
+            echo "The pool and the references, kept since $(cat .real-pool)."
+          else
+            if [ ! -f .real-pool ] && [ -n "$(ls -A)" ]; then
+              echo "::error::$DATA holds files this workflow did not write: give an empty folder"
+              exit 1
+            fi
+            date -u +%FT%TZ > .real-pool
+            rm -rf raw refs pool
+            bash "$GITHUB_WORKSPACE/benchmarks/real_pool/download.sh"
+            rm -rf raw
+          fi
+          cat pool/provenance.tsv
+          du -sh pool refs
+
+      # BUSCO's two lineages, for the pipeline and for compare.py: kept beside
+      # the pool, and brought up to date.
+      - name: BUSCO's lineages
+        shell: micromamba-shell {0}
+        working-directory: ${{ env.DATA }}
+        run: busco --download_path busco_downloads --download ascomycota_odb12 saccharomycetes_odb12
+
+      # plexembler's own steps run in ghcr.io/js2264/plexembler:<its version>,
+      # built here from the checkout (as benchmarks.yml does): the run tests
+      # this commit's code, released or not.
+      - name: The package's image, from the checkout
+        run: |
+          version=$(sed -n "s/^    version         = '\(.*\)'$/\1/p" nextflow.config)
+          uv build --wheel
+          docker build -t "ghcr.io/js2264/plexembler:$version" .
+
+      # The run's settings (real_pool.config, params.yaml), with this job's
+      # paths. On GitHub's runner, it stops in time for the comparison to fit
+      # in the job's 6 hours.
+      - name: The pipeline, on the pool
+        id: pipeline
+        working-directory: ${{ env.RUN }}
+        timeout-minutes: ${{ inputs.runner == 'self-hosted' && 4000 || 275 }}
+        run: |
+          trap 'echo "PIPELINE_MINUTES=$(( SECONDS / 60 ))" >> "$GITHUB_ENV"' EXIT
+          nextflow run "$GITHUB_WORKSPACE" -profile docker \
+            -c "$GITHUB_WORKSPACE/benchmarks/real_pool/real_pool.config" \
+            -params-file "$GITHUB_WORKSPACE/benchmarks/real_pool/params.yaml" \
+            --input "$DATA/pool/species.csv" --libraries "$DATA/pool/libraries.csv" \
+            --outdir results --busco_db "$DATA/busco_downloads"
+
+      - name: How the pipeline went
+        if: always()
+        env:
+          OUTCOME: ${{ steps.pipeline.outcome }}
+        run: |
+          trace=$(find "$RUN/results/pipeline_info" -name 'execution_trace_*.txt' 2> /dev/null | sort | tail -1 || true)
+          {
+            if [ -n "${PIPELINE_MINUTES:-}" ]; then
+              echo "- The pipeline: $OUTCOME, in $PIPELINE_MINUTES min."
+            else
+              echo "- The pipeline: $OUTCOME, stopped at its time limit, or cancelled."
+            fi
+            if [ -n "$trace" ]; then
+              completed=$(awk -F'\t' '
+                NR == 1 { for (i = 1; i <= NF; i++) if ($i == "status") column = i; next }
+                $column == "COMPLETED" { n++ }
+                END { print n + 0 }
+              ' "$trace")
+              echo "- Its trace: $(( $(wc -l < "$trace") - 1 )) tasks, $completed completed."
+            fi
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Before the comparison, so that the job's own time limit cannot lose them.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: real-pool-${{ github.run_id }}-pipeline
+          path: |
+            ${{ env.RUN }}/results/pipeline_info/
+            ${{ env.RUN }}/results/multiqc/
+            ${{ env.RUN }}/.nextflow.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+      # Each genome against its reference, and the split read by read
+      # (docs/real-runs.md): its tables, the summary's.
+      - name: Each genome against its reference
+        id: compare
+        shell: micromamba-shell {0}
+        working-directory: ${{ env.RUN }}
+        timeout-minutes: ${{ inputs.runner == 'self-hosted' && 300 || 50 }}
+        run: |
+          set -eu
+          python -I "$GITHUB_WORKSPACE/benchmarks/real_pool/compare.py" \
+            --data "$DATA" --run . --out compare --busco-db "$DATA/busco_downloads"
+          cat compare/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.compare.outcome != 'skipped'
+        with:
+          name: real-pool-${{ github.run_id }}-comparison
+          path: |
+            ${{ env.RUN }}/compare/summary.md
+            ${{ env.RUN }}/compare/summary.json
+          if-no-files-found: ignore
