@@ -13,7 +13,7 @@ are in the repository, to run it again at another commit.
 
 The pool of 28 Nov run again, with `-resume`, at `9bc7aa0`: main after #12
 to #16, and each species' closest known genome on by default, its database
-downloaded at the start ([#17](https://github.com/js2264/plexembler/pull/17)).
+downloaded at the start ([#18](https://github.com/js2264/plexembler/pull/18)).
 The run of 28 Nov's settings, results in their own folder. Everything up to
 the candidates' assemblies came from the cache, so the contigs are 28 Nov's,
 *S. cerevisiae*'s chimera included; every step after them ran again. Each
@@ -299,10 +299,7 @@ python3 -I <checkout>/benchmarks/real_pool/compare.py --data . --run . --out com
   lineages. `real_pool.config` gives each yeast its AUGUSTUS model; its
   commented blocks give Medaka's R9.4.1 model as a file, where tasks cannot
   reach GitHub, and plexembler's image, until a release publishes it.
-  `params.yaml` holds the run's parameters. From
-  [#17](https://github.com/js2264/plexembler/pull/17) on, each species'
-  closest known genome and its dotplot come by default, sourmash's database
-  downloaded at the start ([Usage](usage.md#the-closest-known-genome)).
+  `params.yaml` holds the run's parameters.
 - `compare.py` needs QUAST 5.3.0 (with its minimap2), BUSCO 6.1.0 and
   samtools, each given as a command (`--quast "apptainer exec quast.sif
   quast.py"`), and `--busco-db` where BUSCO cannot download its lineages. It

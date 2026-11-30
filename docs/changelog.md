@@ -309,4 +309,4 @@ follow [semantic versioning](https://semver.org).
   where it is, as before; `--skip_closest_genome` leaves the step out, and
   its downloads with it. A cluster whose nodes have no network runs the
   download on its login node (the usage page's *The network*).
-  ([#17](https://github.com/js2264/plexembler/pull/17))
+  ([#18](https://github.com/js2264/plexembler/pull/18))
