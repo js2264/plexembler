@@ -48,6 +48,12 @@ disk (below).
 - plexembler at `0e370dc`, Nextflow 26.10.7, `-profile singularity` on
   Apptainer 1.5.4, each task within 4 CPUs and 12 GB (`resourceLimits`), on a
   disk with 60 GB free at the start.
+- Not in that code: each species' closest known genome and its dotplot
+  against it, merged to main
+  ([#11](https://github.com/js2264/plexembler/pull/11)) after #12's branch
+  last took main. The run has no closest genome and no dotplot; of the
+  genomes' identities, it has the pool's own, between its species
+  (`pools/yeasts/ani/`).
 - plexembler's own steps in an image built from the checkout's `Dockerfile`:
   no image of version 0.0.0 is on GHCR.
 - Each yeast its own AUGUSTUS model in the one run,
@@ -228,7 +234,9 @@ python3 -I <checkout>/benchmarks/real_pool/compare.py --data . --run . --out com
   lineages. `real_pool.config` gives each yeast its AUGUSTUS model; its
   commented blocks give Medaka's R9.4.1 model as a file, where tasks cannot
   reach GitHub, and plexembler's image, until a release publishes it.
-  `params.yaml` holds the run's parameters.
+  `params.yaml` holds the run's parameters; at a commit with #11, its
+  commented `sourmash_db` and `sourmash_taxonomy` add each species' closest
+  known genome and its dotplot ([Usage](usage.md#the-closest-known-genome)).
 - `compare.py` needs QUAST 5.3.0 (with its minimap2), BUSCO 6.1.0 and
   samtools, each given as a command (`--quast "apptainer exec quast.sif
   quast.py"`), and `--busco-db` where BUSCO cannot download its lineages. It
