@@ -1,0 +1,79 @@
+nextflow_workflow {
+
+    name "Test subworkflow SOURMASH_DATABASE"
+    script "../main.nf"
+    workflow "SOURMASH_DATABASE"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "sourmash_database"
+
+    test("the database and its taxonomy, URLs: each downloaded once - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = 'https://example.org/sourmash/fungi.k=51.sig.zip'
+                input[1] = 'https://example.org/sourmash/fungi.lineages.csv'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.tasks().size() == 2 },
+                { assert file(workflow.out.db[0]).name == 'fungi.k=51.sig.zip' },
+                { assert file(workflow.out.taxonomy[0]).name == 'fungi.lineages.csv' },
+            )
+        }
+    }
+
+    test("a file and no taxonomy: nothing downloaded - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = '${moduleDir}/../../../tests/data/truth/genes.tsv'
+                input[1] = null
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert workflow.out.db[0].toString().endsWith('tests/data/truth/genes.tsv') },
+                { assert workflow.out.taxonomy == [[]] },
+            )
+        }
+    }
+
+    test("a database URL and a taxonomy file: the URL alone downloaded - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = 'https://example.org/sourmash/fungi.k=51.sig.zip'
+                input[1] = '${moduleDir}/../../../tests/data/truth/genes.tsv'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.tasks().size() == 1 },
+                { assert file(workflow.out.db[0]).name == 'fungi.k=51.sig.zip' },
+                { assert workflow.out.taxonomy[0].toString().endsWith('tests/data/truth/genes.tsv') },
+            )
+        }
+    }
+}

@@ -282,7 +282,6 @@ STATIONS = [
         (Y3,),
         [[("sourmash", "")], [("closest", "own")], [("dotplot", "own")]],
         "above",
-        True,
     ),
     Station(1170, (Y3,), own("report"), "above"),
     Station(1268, (Y3,), [[("browser", "own")], [("chromosomix", "")]], "above"),

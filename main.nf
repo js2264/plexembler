@@ -47,6 +47,7 @@ params {
     braker_train: Boolean
     // The closest known genome
     sourmash_ksize: Integer
+    skip_closest_genome: Boolean
     // Generic options (--help takes a parameter's name too, so stays untyped)
     version: Boolean
     monochrome_logs: Boolean
