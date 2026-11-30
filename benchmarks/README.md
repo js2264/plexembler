@@ -157,7 +157,9 @@ pool's libraries would hold them and writes the samplesheets,
 measures the run with `evaluate.py`'s functions: misassemblies, each placed on
 the reference, errors per 100 kb, chromosomes end to end, BUSCO, Merqury's QV,
 the reference's genes found, and the split, read by read (each pooled read is
-named after its run).
+named after its run). `real-pool.yml` runs it all on GitHub Actions, by hand:
+on GitHub's runner, which stops it at 6 hours, or on a self-hosted one
+(`docs/real-runs.md`).
 
 ## To come
 

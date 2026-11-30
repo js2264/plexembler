@@ -159,6 +159,14 @@ omit = ["*/plexembler/_report/*"]
 
 [tool.bumpversion]
 current_version = "0.0.0"
+# X.Y.Z, or a release candidate X.Y.ZrcN: PEP 440's form, which the wheel, the
+# tag (release.yml checks them against each other) and `plexembler run`'s
+# `-r v<version>` share. Anchored, so that a version of another form (0.6.0-rc1)
+# is refused rather than read as 0.6.0. `bump rc --new-version X.Y.Zrc1` makes
+# the first release candidate, `bump rc` the next, `bump --new-version X.Y.Z`
+# the release (docs/contributing.md).
+parse = '^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?:rc(?P<rc>\d+))?$'
+serialize = ["{major}.{minor}.{patch}rc{rc}", "{major}.{minor}.{patch}"]
 commit = true
 tag = true
 tag_name = "v{new_version}"
@@ -199,10 +207,13 @@ search = 'release = "{current_version}"'
 replace = 'release = "{new_version}"'
 
 [[tool.bumpversion.files]]
-# The Unreleased entries become this version's section, under a fresh Unreleased.
+# The Unreleased entries become this version's section, under a fresh Unreleased:
+# a release's, not a release candidate's (`bump rc`), whose notes are the
+# Unreleased entries themselves (release.yml), still the release's to come.
 filename = "docs/changelog.md"
 search = "## Unreleased"
 replace = "## Unreleased\n\n## [{new_version}] - {now:%Y-%m-%d}"
+exclude_bumps = ["rc"]
 
 [[tool.bumpversion.files]]
 filename = "CITATION.cff"
