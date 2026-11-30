@@ -106,7 +106,9 @@ workflow CONTIGS {
         .join(GENOME_QC.out.busco.map { meta, txt -> [candidateKey(meta), [txt].flatten()[0]] }, remainder: true)
         .join(GENOME_QC.out.qv.map { meta, qv, _kmers -> [candidateKey(meta), qv] }, remainder: true)
         .join(GENOME_QC.out.stats.map { meta, stats -> [candidateKey(meta), stats] }, remainder: true)
-        .filter { _key, meta, _fasta, _busco, _qv, _stats -> meta != null }
+        // A check without its candidate (the run stopped before it) comes as a
+        // shorter row, left out.
+        .filter { row -> row.size() == 6 && row[1] != null }
         .map { _key, meta, fasta, busco, qv, stats ->
             def species = meta.findAll { key, _value -> key != 'candidate' }
             [groupKey(species, assemblers.size()), meta.candidate, fasta, busco ?: no_file, qv ?: no_file, stats ?: no_file]

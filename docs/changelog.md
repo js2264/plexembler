@@ -338,3 +338,8 @@ follow [semantic versioning](https://semver.org).
   now pins samtools 1.22.1, its image's, which lets the call pass (an nf-core
   patch, `modules/nf-core/pypolca/run/pypolca-run.diff`).
   ([#20](https://github.com/js2264/plexembler/pull/20))
+- **A failed run's error, alone**: a run stopped by a step's error no longer
+  adds an error of its own (`Invalid method invocation call … on _closure`):
+  where a step's outputs are joined to their species, an output whose species
+  the run stopped before is left out.
+  ([#20](https://github.com/js2264/plexembler/pull/20))
