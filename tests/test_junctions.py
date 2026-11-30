@@ -262,10 +262,16 @@ def decaying_pairs(rng, length, n):
             yield min(start, end), max(start, end)
 
 
-def two_contigs(tmp_path: Path, right: str, length: int = 60_000) -> tuple[Path, Path]:
+def two_contigs(
+    tmp_path: Path,
+    right: str,
+    length: int = 60_000,
+    hidden: tuple[int, int] | None = None,
+) -> tuple[Path, Path]:
     """A scaffold of two contigs that are one molecule, the first then the
     second, laid with the second ``right`` (+ or -); and its pairs on the
-    contigs."""
+    contigs, without those with a mate in ``hidden`` (the second contig's
+    positions, 1-based, end excluded), as in a repeat no mate maps to."""
     agp = tmp_path / "two.agp"
     rows = [
         ("scaffold_1", 1, length, 1, "W", "ctg_a", 1, length, "+"),
@@ -278,6 +284,11 @@ def two_contigs(tmp_path: Path, right: str, length: int = 60_000) -> tuple[Path,
     for i, (x, y) in enumerate(decaying_pairs(rng, 2 * length, 200_000)):
         one = ("ctg_a", x + 1) if x < length else ("ctg_b", x - length + 1)
         two = ("ctg_a", y + 1) if y < length else ("ctg_b", y - length + 1)
+        if hidden and any(
+            name == "ctg_b" and hidden[0] <= position < hidden[1]
+            for name, position in (one, two)
+        ):
+            continue
         lines.append(f"r{i}\t{one[0]}\t{one[1]}\t{two[0]}\t{two[1]}\t+\t-\tUU")
     pairs = tmp_path / "two.pairs"
     pairs.write_text("\n".join(lines) + "\n", encoding="ascii")
@@ -319,6 +330,49 @@ def test_a_true_join_fits_best_as_laid(tmp_path: Path):
     (wide,) = score(agp, pairs, window=40_000, on_contigs=True)
     assert wide.verdict == "supported"
     assert wide.flip == "" and math.isnan(wide.flip_ratio)
+
+
+@pytest.mark.parametrize(
+    ("length", "right", "verdict"),
+    [
+        (100_000, "-", "unsupported"),
+        (100_000, "+", "thin"),
+        (40_000, "+", "thin"),
+        (60_000, "-", "thin"),
+    ],
+)
+def test_a_join_whose_end_is_a_repeat(tmp_path: Path, length, right, verdict):
+    """The second contig's end at the join a repeat: none of its window's
+    mates placed, none of its bins counted, the join too thin to judge as
+    laid. Laid the wrong way round, and five windows long or more, its far
+    end fits its pairs as a neighbour's would (above 1), which a true join's
+    far end does not (0.16 at five windows): the join is unsupported (the
+    benchmark's easy set, Spar's planted inversion, its side at the join
+    chrIII's end, shared with chrVI's). A true join stays thin, and is kept,
+    its contigs however short: at two windows, its far end fits at 0.62. A
+    shorter reversed contig stays thin too: its far end alone cannot tell."""
+    hidden = (1, 20_001) if right == "+" else (length - 20_000 + 1, length + 1)
+    agp, pairs = two_contigs(tmp_path, right, length=length, hidden=hidden)
+    (join,) = score(agp, pairs, window=20_000, on_contigs=True)
+    assert join.expected == 0 and join.right_seen == 0
+    assert join.flip == "right"
+    assert (join.flip_ratio > 1) == (right == "-")
+    assert join.verdict == verdict
+
+
+def test_the_command_says_why_a_thin_join_is_unsupported(tmp_path: Path):
+    """The log of a join too thin to judge as laid, unsupported by its other
+    orientation: its pairs across reversed, as for any join judged so."""
+    agp, pairs = two_contigs(tmp_path, "-", length=100_000, hidden=(80_001, 100_001))
+    outdir = tmp_path / "out"
+    arguments = ["junctions", str(pairs), "-a", str(agp), "-p", "Scer", "-o", str(outdir), "--contigs"]  # fmt: skip
+    result = CliRunner().invoke(cli, arguments)
+    assert result.exit_code == 0, result.output
+    row = (outdir / "Scer.junctions.tsv").read_text().splitlines()[1].split("\t")
+    assert row[6] == "NA" and row[7] == "unsupported" and row[10] == "right"
+    log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
+    assert "0 pairs across, 0 expected;" in log
+    assert "are expected with ctg_b reversed" in log
 
 
 def test_too_few_pairs_to_judge(agp, tmp_path: Path):

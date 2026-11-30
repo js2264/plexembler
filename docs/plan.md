@@ -398,7 +398,11 @@ its Hi-C maps.
       written, from the pairs on the contigs placed through its AGP
       (`plexembler junctions --contigs`, `candidates/scaffold/junctions/`),
       and each join they do not support cut, its two sides two scaffolds
-      (`plexembler finalize --cut`); a join too thin to judge kept. Both
+      (`plexembler finalize --cut`); a join too thin to judge kept, unless
+      a contig five windows long or more fits it reversed (on 0.5.0rc1's
+      benchmark, Spar's planted inversion on the easy set: the coverage rule
+      counted none of chrIII's end, a repeat chrVI's end shares, and its
+      reversed fit, 0.90, was not weighed). Both
       counts on the positions whose mates' coverage is half to twice the
       genome's mean, which leaves out the repeats contigs end in. On the
       benchmark's medium set it cuts YaHS's join of Scer's chrI to its chrVI,

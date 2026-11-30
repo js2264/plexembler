@@ -1058,7 +1058,9 @@ def junctions_command(
             if junction.verdict != "unsupported":
                 continue
             flipped = ""
-            if junction.ratio >= min_ratio:
+            # Judged on another orientation: the join's own ratio passed, or
+            # was too thin to tell (NaN).
+            if junction.flip and not junction.ratio < min_ratio:
                 reversed_ = {
                     "left": junction.left.name,
                     "right": junction.right.name,
