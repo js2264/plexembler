@@ -303,11 +303,13 @@ follow [semantic versioning](https://semver.org).
 - **Release candidates**: a release can be tried first as `vX.Y.ZrcN`, which
   publishes everything a release does, as a pre-release: a GitHub release
   that is never the latest, its notes the changes to come; the image
-  `ghcr.io/js2264/plexembler:X.Y.ZrcN`, never `latest`; on PyPI, once it
-  publishes, a version that pip and uv take only when asked; and the benchmark
-  run on it. `nextflow run js2264/plexembler -r vX.Y.ZrcN` runs it. A version
-  bump-my-version cannot read (`0.5.0-rc1`) is refused: it was read as
-  `0.5.0`, a release where a candidate was meant.
+  `ghcr.io/js2264/plexembler:X.Y.ZrcN`, never `latest`; on PyPI, a
+  pre-release, which pip and uv take only when asked once a release is out
+  (before the first, a candidate is all PyPI has, and they take it); and the
+  benchmark run on it. `nextflow run js2264/plexembler -r vX.Y.ZrcN` runs it.
+  A version bump-my-version cannot read (`0.5.0-rc1`) is refused: it was read
+  as `0.5.0`, a release where a candidate was meant.
+  ([#17](https://github.com/js2264/plexembler/pull/17))
 - **The real pool on GitHub Actions**: `real-pool.yml`, run by hand at any
   branch or tag, downloads the pool of *S. pombe* and *S. cerevisiae*, runs
   the pipeline on it with the run's settings, and measures each genome
@@ -315,6 +317,7 @@ follow [semantic versioning](https://semver.org).
   which stops it at 6 hours, or on a self-hosted one, which may keep the
   reads between runs. `real_pool.config` now holds each task within 4 CPUs
   and 12 GB, as the first run was.
+  ([#17](https://github.com/js2264/plexembler/pull/17))
 - **Each species' closest known genome, on by default**: sourmash's fungal
   reference genomes of NCBI's eukaryotes (January 2025, k=51, 173 MB) and
   their lineages are the defaults of `--sourmash_db` and

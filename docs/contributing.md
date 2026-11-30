@@ -203,8 +203,9 @@ The tag starts `release.yml` and `benchmarks.yml`, as a release's does:
 - **The GitHub release** is a pre-release, never the repository's latest, its
   notes the changelog's Unreleased entries, which stay there for the release.
 - **The image** is `ghcr.io/js2264/plexembler:0.5.0rc1`, never `latest`.
-- **PyPI**, once it publishes, has a pre-release, which pip and uv take only
-  when asked: `uvx plexembler@0.5.0rc1`.
+- **PyPI** has a pre-release, which pip and uv take only when asked
+  (`uvx plexembler@0.5.0rc1`) once a release is out: before the first
+  release, a candidate is all PyPI has, and they take it.
 - **The benchmark** runs every set and every milestone on it.
 
 The candidate runs as a release does, `nextflow run js2264/plexembler -r
