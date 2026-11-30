@@ -328,3 +328,13 @@ follow [semantic versioning](https://semver.org).
   its downloads with it. A cluster whose nodes have no network runs the
   download on its login node (the usage page's *The network*).
   ([#18](https://github.com/js2264/plexembler/pull/18))
+
+### Fixed
+
+- **pypolca with conda**: under `-profile conda`, `mamba` or `micromamba`,
+  pypolca 0.4.0 (nf-core's module) took conda's newest samtools, 1.24, which
+  refuses its `samtools index -@ <file>` ("invalid thread count"): every
+  species with short reads stopped there, in 0.5.0rc1 too. Its environment
+  now pins samtools 1.22.1, its image's, which lets the call pass (an nf-core
+  patch, `modules/nf-core/pypolca/run/pypolca-run.diff`).
+  ([#20](https://github.com/js2264/plexembler/pull/20))
