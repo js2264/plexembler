@@ -118,11 +118,19 @@ def test_the_documented_commands(tmp_path):
     _run(tmp_path, "git", "init", "--quiet")
     _run(tmp_path, "git", "add", ".")
     _run(tmp_path, "git", "commit", "--quiet", "--no-verify", "-m", "the checkout")
+    # The checkout may be at any version, a candidate's among them: on the
+    # commit of v0.5.0rc1, `bump rc --new-version 0.5.0rc1` would change
+    # nothing. The scratch repository starts from a release of its own.
+    _run(tmp_path, "bump-my-version", "bump", "--new-version", "0.4.0")
     changelog = (tmp_path / "docs" / "changelog.md").read_text(encoding="utf-8")
 
+    def tags() -> list[str]:
+        return _run(tmp_path, "git", "tag", "--points-at", "HEAD").split()
+
     _run(tmp_path, "bump-my-version", "bump", "rc", "--new-version", "0.5.0rc1")
+    assert tags() == ["v0.5.0rc1"]
     _run(tmp_path, "bump-my-version", "bump", "rc")
-    assert _run(tmp_path, "git", "tag", "--list").split() == ["v0.5.0rc1", "v0.5.0rc2"]
+    assert tags() == ["v0.5.0rc2"]
     assert "plexembler@v0.5.0rc2" in (
         tmp_path / "modules" / "local" / "plexembler" / "split" / "environment.yml"
     ).read_text(encoding="utf-8")
@@ -136,6 +144,6 @@ def test_the_documented_commands(tmp_path):
         _run(tmp_path, "git", "log", "-1", "--format=%s").strip()
         == "chore(release): v0.5.0"
     )
-    assert "v0.5.0" in _run(tmp_path, "git", "tag", "--points-at", "HEAD").split()
+    assert tags() == ["v0.5.0"]
     released = (tmp_path / "docs" / "changelog.md").read_text(encoding="utf-8")
     assert "## Unreleased\n\n## [0.5.0] - " in released
