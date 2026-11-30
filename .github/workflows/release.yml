@@ -1,13 +1,16 @@
 name: Release
 
 # CONVENTIONS.md § 14, on a tag vX.Y.Z, which `uv run bump-my-version bump
-# minor` (or patch, or major) makes and `git push --follow-tags` pushes:
+# minor` (or patch) makes and `git push --follow-tags` pushes, or on a release
+# candidate's, vX.Y.ZrcN (`bump rc`, docs/contributing.md):
 #   1. CI on the tagged commit;
 #   2. the sdist and the wheel built and checked: the tag is v + the wheel's
 #      version, the changelog has its section, the wheel installs and runs;
 #   3. PyPI, by trusted publishing;
-#   4. the GitHub release, its notes the changelog's section;
-#   5. the image, built from the released wheel, tested, then pushed.
+#   4. the GitHub release, its notes the changelog's section; a release
+#      candidate's, a pre-release, its notes the Unreleased entries;
+#   5. the image, built from the released wheel, tested, then pushed: X.Y.Z
+#      and latest, a release candidate's X.Y.ZrcN alone.
 # Run by hand on an existing tag (Run workflow, then the tag), it builds and
 # checks everything again, and publishes nothing.
 on:
@@ -48,6 +51,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,7 +65,8 @@ jobs:
       - name: Their metadata
         run: uvx twine==7.0.0 check --strict dist/*
 
-      # The wheel's METADATA holds the version wherever the repository writes it.
+      # The wheel's METADATA holds the version wherever the repository writes it:
+      # X.Y.Z, or a release candidate's X.Y.ZrcN (pyproject.toml's bumpversion).
       - name: The tag is v, then the wheel's version
         id: version
         env:
@@ -73,20 +78,58 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          fi
 
-      # Appendix B.2 of the migration plan: the `## [X.Y.Z]` heading, then
-      # everything up to the next `## ` heading or a `---` line.
-      - name: The changelog's section for it
+      # A release candidate comes before its release: `bump rc` from a release,
+      # v0.5.0 to v0.5.0rc1, makes a version older than the one it follows.
+      - name: A release candidate, before its release
+        if: steps.version.outputs.prerelease == 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          awk -v ver="$VERSION" '
-            /^## / { if (found) exit; if (index($0, "## [" ver "]") == 1) found = 1; next }
+          release="v${VERSION%rc*}"
+          found=0
+          git ls-remote --exit-code --tags origin "refs/tags/$release" > /dev/null || found=$?
+          if [ "$found" = 0 ]; then
+            echo "::error::$release is released already: v$VERSION would come after it"
+            exit 1
+          elif [ "$found" != 2 ]; then
+            echo "::error::origin's tags could not be listed (git ls-remote: $found)"
+            exit 1
+          fi
+
+      # A release's notes: its `## [X.Y.Z]` section (appendix B.2 of the
+      # migration plan), up to the next `## ` heading or a `---` line. A release
+      # candidate's: the Unreleased entries, which its release will take.
+      - name: The changelog's section for it
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = true ]; then
+            heading="## Unreleased"
+            {
+              echo "A release candidate of v${VERSION%rc*}, to try before its release:"
+              echo "\`nextflow run js2264/plexembler -r v$VERSION\`. Its changes since the"
+              echo "last release, as the changelog lists them at this tag:"
+              echo
+            } > release-notes.md
+          else
+            heading="## [$VERSION]"
+            : > release-notes.md
+          fi
+          awk -v heading="$heading" '
+            /^## / { if (found) exit; if (index($0, heading) == 1) found = 1; next }
             found && /^---$/ { exit }
             found
-          ' docs/changelog.md > release-notes.md
-          grep -q '[^[:space:]]' release-notes.md ||
-            { echo "::error::docs/changelog.md has no entry for $VERSION"; exit 1; }
+          ' docs/changelog.md > "$RUNNER_TEMP/section.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/section.md" ||
+            { echo "::error::docs/changelog.md has nothing under '$heading' for $VERSION"; exit 1; }
+          cat "$RUNNER_TEMP/section.md" >> release-notes.md
 
       # Packagers run the tests from the sdist (CONVENTIONS.md § 2).
       - name: The sdist ships the test data
@@ -148,14 +191,20 @@ jobs:
         with:
           name: dist
 
+      # A release candidate's is a pre-release, never the repository's latest.
       - name: vX.Y.Z, with the changelog's section, the sdist and the wheel
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file release-notes.md --verify-tag
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
+        run: |
+          kind=()
+          if [ "$PRERELEASE" = true ]; then kind=(--prerelease); fi
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+            --notes-file release-notes.md --verify-tag "${kind[@]}"
 
   # CONVENTIONS.md § 15: the image of the wheel just published, tested before
-  # it is pushed; tags X.Y.Z and latest.
+  # it is pushed; tags X.Y.Z and latest, a release candidate's X.Y.ZrcN alone.
   image:
     name: The image
     needs: [build, publish]
@@ -198,12 +247,15 @@ jobs:
         id: meta
         with:
           images: ghcr.io/${{ github.repository_owner }}/plexembler
-          # No `latest` from the action: the tags below say which image gets it.
+          # No `latest` from the action: the tags below say which image gets it,
+          # a release's, never a release candidate's. pep440: the version as
+          # Python writes it, 0.5.0rc1, the tag the pipeline's steps ask for
+          # (manifest.version), where semver's form would be 0.5.0-rc1.
           flavor: |
             latest=false
           tags: |
-            type=semver,pattern={{version}}
-            type=raw,value=latest
+            type=pep440,pattern={{version}}
+            type=raw,value=latest,enable=${{ needs.build.outputs.prerelease == 'false' }}
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.event_name == 'push'

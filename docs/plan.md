@@ -80,6 +80,11 @@ interface, and that is the freedom kept.
 - **Runs pin their release** (`nextflow run js2264/plexembler -r v0.7.2`):
   [usage](usage.md) says so, and every report names the release it was made
   with.
+- **A release candidate first** (`v0.7.0rc1`), when a release needs trying
+  before it is out ([contributing](contributing.md#release-candidates)): a
+  pre-release of everything a release publishes, its image never `latest`,
+  the benchmark and the real pool run on it; its changes stay under
+  Unreleased until the release.
 - **nf-core releases a pipeline from 1.0.0**, so plexembler stays
   nf-core-compatible rather than becoming an nf-core pipeline (T6).
 

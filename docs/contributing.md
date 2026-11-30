@@ -151,8 +151,8 @@ git push --follow-tags
 ```
 
 bump-my-version sets the version (`pyproject.toml` and `uv.lock`, the
-pipeline's `manifest.version` in `nextflow.config`, `zensical.toml`'s
-`release`, `CITATION.cff`), turns
+pipeline's `manifest.version` in `nextflow.config`, the steps' environments,
+`zensical.toml`'s `release`, `CITATION.cff`), turns
 `## Unreleased` into the version's section, commits `chore(release): vX.Y.Z`
 and tags `vX.Y.Z`. The tag starts `release.yml`: CI and the pipeline's tests on
 the tag, the sdist and the wheel checked, PyPI, the GitHub release from the
@@ -168,6 +168,67 @@ plan's versions](plan.md#versions-0x-for-good)).
   `js2264/plexembler`'s `release.yml`, environment `pypi`, as the trusted
   publisher of `plexembler`. `uvx plexembler` takes its release from PyPI:
   until then, it has none to take.
+
+### Release candidates
+
+A release can be tried first as a release candidate, `vX.Y.ZrcN`: its tag
+publishes everything a release's does, as a pre-release, so that the pipeline
+runs from it as a user's run would, with its image, and on the benchmark,
+before the release is out. Its version is PEP 440's form, `0.5.0rc1`, the
+wheel's, the tag's and the image's, which the pipeline's steps ask for:
+bump-my-version refuses any other (`0.5.0-rc.1`).
+
+The candidates go on a branch of their own, with its pull request,
+`chore(release): v0.5.0`, labelled `no-changelog` (the changelog's check wants
+an entry beside the version's files, and the release's section only comes
+with its last commit):
+
+```bash
+git switch -c release-v0.5.0 origin/main
+uv run bump-my-version bump rc --new-version 0.5.0rc1   # commits, and tags v0.5.0rc1
+git push -u origin release-v0.5.0 --follow-tags          # the tag publishes the candidate
+```
+
+The tag starts `release.yml` and `benchmarks.yml`, as a release's does:
+
+- **The GitHub release** is a pre-release, never the repository's latest, its
+  notes the changelog's Unreleased entries, which stay there for the release.
+- **The image** is `ghcr.io/js2264/plexembler:0.5.0rc1`, never `latest`.
+- **PyPI**, once it publishes, has a pre-release, which pip and uv take only
+  when asked: `uvx plexembler@0.5.0rc1`.
+- **The benchmark** runs every set and every milestone on it.
+
+The candidate runs as a release does, `nextflow run js2264/plexembler -r
+v0.5.0rc1`, and the real pool runs on it ([Runs on real
+data](real-runs.md#on-github-actions), at the tag). A fix lands on `main`
+through its own pull request, then in the release branch, for the next
+candidate:
+
+```bash
+git merge origin/main
+uv run bump-my-version bump rc                            # v0.5.0rc2
+git push --follow-tags
+```
+
+When a candidate holds, the release is bumped on the branch without its tag,
+and tagged on `main` once the pull request is squash-merged:
+
+```bash
+uv run bump-my-version bump --new-version 0.5.0 --no-tag  # the changelog's section
+git push
+# … the pull request squash-merged, then:
+git switch main && git pull
+git tag -a v0.5.0 -m v0.5.0 && git push origin v0.5.0
+```
+
+- **A candidate after its release is refused** by `release.yml`: `bump rc` on
+  `0.5.0` makes `0.5.0rc1`, older than the release it would follow.
+- **The release's tag is pushed by hand**, or with a token of its own: a tag
+  that a workflow pushes with its `GITHUB_TOKEN` starts no other workflow, and
+  `release.yml` would not run.
+- **Without a pull request**, the candidates and the release are bumped on
+  `main`, the release with its tag (no `--no-tag`), each pushed with `git push
+  --follow-tags`, as a release is.
 
 ### bioconda
 

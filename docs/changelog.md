@@ -300,6 +300,14 @@ follow [semantic versioning](https://semver.org).
   samplesheets, the run's settings, and the comparison, with the references
   and of the split, read by read.
   ([#16](https://github.com/js2264/plexembler/pull/16))
+- **Release candidates**: a release can be tried first as `vX.Y.ZrcN`, which
+  publishes everything a release does, as a pre-release: a GitHub release
+  that is never the latest, its notes the changes to come; the image
+  `ghcr.io/js2264/plexembler:X.Y.ZrcN`, never `latest`; on PyPI, once it
+  publishes, a version that pip and uv take only when asked; and the benchmark
+  run on it. `nextflow run js2264/plexembler -r vX.Y.ZrcN` runs it. A version
+  bump-my-version cannot read (`0.5.0-rc1`) is refused: it was read as
+  `0.5.0`, a release where a candidate was meant.
 - **The real pool on GitHub Actions**: `real-pool.yml`, run by hand at any
   branch or tag, downloads the pool of *S. pombe* and *S. cerevisiae*, runs
   the pipeline on it with the run's settings, and measures each genome

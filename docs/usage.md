@@ -441,6 +441,10 @@ nextflow run js2264/plexembler -r v0.1.0 -profile docker \
 
 `plexembler run` pins it already: plexembler 0.1.0 runs `-r v0.1.0`.
 
+A release candidate, `v0.2.0rc1`, is a release published to be tried before it
+is out: GitHub and PyPI mark it a pre-release, and `latest` never names its
+image. Pin a release for a run that is to be made again.
+
 plexembler stays at 0.x ([plan](plan.md#versions-0x-for-good)): a patch
 release (0.1.1) only fixes; a minor release (0.2.0) adds steps, and may change a
 parameter, a column or an output, which its [changelog](changelog.md) says
