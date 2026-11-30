@@ -18,4 +18,4 @@ dependencies:
   - conda-forge::pyyaml=6.0.3
   - conda-forge::rich-click=1.9.9
   - pip:
-      - "plexembler @ git+https://github.com/js2264/plexembler@v0.5.0rc1"
+      - "plexembler @ git+https://github.com/js2264/plexembler@v0.5.0rc2"
