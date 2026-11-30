@@ -329,7 +329,8 @@ trace, reports and MultiQC, then `summary.md` and `summary.json`.
   x86-64, Docker for the runner's user, about 30 GB free for the run's folder
   (where the runner lives), 12 GB for the images, 17 GB for the reads while
   they download (7 GB kept), and the network the run reaches: ENA, NCBI,
-  GitHub, BUSCO's server, the container registries.
+  GitHub, BUSCO's server, sourmash's (`farm.cse.ucdavis.edu`), the container
+  registries.
 
 A self-hosted runner of a public repository runs whatever job a workflow sends
 it, a fork's pull request's included. Register it for one run, which it takes
