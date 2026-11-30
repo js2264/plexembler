@@ -300,3 +300,10 @@ follow [semantic versioning](https://semver.org).
   samplesheets, the run's settings, and the comparison, with the references
   and of the split, read by read.
   ([#16](https://github.com/js2264/plexembler/pull/16))
+- **The real pool on GitHub Actions**: `real-pool.yml`, run by hand at any
+  branch or tag, downloads the pool of *S. pombe* and *S. cerevisiae*, runs
+  the pipeline on it with the run's settings, and measures each genome
+  against its reference, the tables in the run's summary; on GitHub's runner,
+  which stops it at 6 hours, or on a self-hosted one, which may keep the
+  reads between runs. `real_pool.config` now holds each task within 4 CPUs
+  and 12 GB, as the first run was.
