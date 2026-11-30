@@ -300,3 +300,13 @@ follow [semantic versioning](https://semver.org).
   samplesheets, the run's settings, and the comparison, with the references
   and of the split, read by read.
   ([#16](https://github.com/js2264/plexembler/pull/16))
+- **Each species' closest known genome, on by default**: sourmash's fungal
+  reference genomes of NCBI's eukaryotes (January 2025, k=51, 173 MB) and
+  their lineages are the defaults of `--sourmash_db` and
+  `--sourmash_taxonomy`, downloaded once, at the start (`SOURMASH_DOWNLOAD`,
+  nf-core's aria2, patched to check the server's certificate), as BUSCO's
+  lineages are. Each takes a URL, downloaded the same way, or a file, read
+  where it is, as before; `--skip_closest_genome` leaves the step out, and
+  its downloads with it. A cluster whose nodes have no network runs the
+  download on its login node (the usage page's *The network*).
+  ([#17](https://github.com/js2264/plexembler/pull/17))

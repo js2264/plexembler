@@ -234,9 +234,10 @@ python3 -I <checkout>/benchmarks/real_pool/compare.py --data . --run . --out com
   lineages. `real_pool.config` gives each yeast its AUGUSTUS model; its
   commented blocks give Medaka's R9.4.1 model as a file, where tasks cannot
   reach GitHub, and plexembler's image, until a release publishes it.
-  `params.yaml` holds the run's parameters; at a commit with #11, its
-  commented `sourmash_db` and `sourmash_taxonomy` add each species' closest
-  known genome and its dotplot ([Usage](usage.md#the-closest-known-genome)).
+  `params.yaml` holds the run's parameters. From
+  [#17](https://github.com/js2264/plexembler/pull/17) on, each species'
+  closest known genome and its dotplot come by default, sourmash's database
+  downloaded at the start ([Usage](usage.md#the-closest-known-genome)).
 - `compare.py` needs QUAST 5.3.0 (with its minimap2), BUSCO 6.1.0 and
   samtools, each given as a command (`--quast "apptainer exec quast.sif
   quast.py"`), and `--busco-db` where BUSCO cannot download its lineages. It

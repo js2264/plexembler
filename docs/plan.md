@@ -553,7 +553,7 @@ Spearman's ρ ≥ 0.9 for every species.
       inter-chromosomal contacts of the Rabl configuration, as centurion does
       (Varoquaux et al. 2015; Marie-Nelly et al. 2014) → `centromeres.bed`.
 - [x] **Each species' closest known genome, and a dotplot against it**
-      (`--sourmash_db`): the genome's k-mers against a sourmash database of
+      (by default; `--skip_closest_genome` to go without): the genome's k-mers against a sourmash database of
       genomes (sourmash's prepared NCBI ones; `sourmash gather`), its closest
       genomes named with their ANI and lineage (the database's taxonomy, CSV
       or SQLite, by `sourmash tax annotate`; `plexembler closest`); the
@@ -561,7 +561,12 @@ Spearman's ρ ≥ 0.9 for every species.
       to it (minimap2 `-x asm20`) and drawn against it (`plexembler dotplot`,
       also in the report). Decided on 2026-11-27: the database is given
       locally, and the download never fails a run: without network, a warning
-      and no dotplot. (BUSCO's lineages and Medaka's R9 model come from the
+      and no dotplot. Decided on 2026-11-30: on by default, sourmash's
+      fungal reference genomes of NCBI's eukaryotes (k=51) and their
+      lineages downloaded once, at the start (nf-core's aria2, which checks
+      the server's certificate, patched), as BUSCO's lineages are; a file
+      given is read where it is: the real yeast run of 28 Nov had neither
+      closest genome nor dotplot. (BUSCO's lineages and Medaka's R9 model come from the
       network too: [usage](usage.md#the-network) lists each download.) To come: the
       closest genome as `--orient_reference`'s default (M3), which needs the
       search on the contigs.
@@ -877,5 +882,5 @@ All answered ([Decisions](#decisions)):
 | The Rabl configuration | Scaffolders join chromosomes at their centromeres | Each join scored against the species' P(s), and the unsupported ones cut (M3); and the same signal annotates the centromeres (M6) |
 | An MCMC run differs from the next | instaGRAAL's results change run to run | `cpu` mode by default; a seed upstream (T4) |
 | Large databases (FCS-GX, InterProScan) | Steps that cannot run on a workstation | Optional, behind their `--*_db` parameter; skipped with a note in the report |
-| No network on a cluster's nodes | BUSCO's lineages, Medaka's R9 model and the closest known genome's sequence cannot be downloaded | `--busco_db`, or BUSCO's download, once, on the login node; the sourmash database is local (`--sourmash_db`), and the closest genome's download warns and stops, never fails the run, and can run on the login node too; R9 reads polished where there is network ([usage](usage.md#the-network)) |
+| No network on a cluster's nodes | BUSCO's lineages, Medaka's R9 model and the closest known genome's sequence cannot be downloaded | `--busco_db`, or BUSCO's download, once, on the login node; the sourmash database downloaded at the start, on the login node too, or local (`--sourmash_db`), and the closest genome's download warns and stops, never fails the run, and can run on the login node too; R9 reads polished where there is network ([usage](usage.md#the-network)) |
 | nf-core's template and language move | Rewrites of the template's files | `nf-core pipelines sync`; local modules ready for records (T3) |
