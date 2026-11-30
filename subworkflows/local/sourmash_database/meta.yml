@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "sourmash_database"
+description: sourmash's database of genomes and its taxonomy, for each species' closest known genome - each a URL, downloaded once at the start, or a file, read where it is
+keywords:
+  - sourmash
+  - database
+  - download
+components:
+  - aria2
+input:
+  - sourmash_db:
+      type: string
+      description: |
+        The database (--sourmash_db): a URL, downloaded once, or a file
+  - sourmash_taxonomy:
+      type: string
+      description: |
+        Its taxonomy, sourmash's lineages (--sourmash_taxonomy): a URL, downloaded once, or a file; null for none
+output:
+  - db:
+      type: file
+      description: |
+        The database, a value channel; [] for none
+        Structure: path(file)
+  - taxonomy:
+      type: file
+      description: |
+        Its taxonomy, a value channel; [] for none
+        Structure: path(file)
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

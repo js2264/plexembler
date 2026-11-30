@@ -10,3 +10,9 @@ publish_dir_mode: link
 # Where tasks cannot reach BUSCO's server: its lineages, downloaded beforehand
 # (ascomycota_odb12 and saccharomycetes_odb12).
 # busco_db: /path/to/busco_downloads
+# Each species' closest known genome and its dotplot come by default (#18):
+# sourmash's fungal database, downloaded at the start. Where tasks cannot
+# reach it, the files downloaded beforehand (docs/usage.md, The closest
+# known genome), or skip_closest_genome: true.
+# sourmash_db: /path/to/ncbi-euks-fungi-2025.01.dna.k=51.sig.zip
+# sourmash_taxonomy: /path/to/ncbi-eukaryotes.2025.01.lineages.csv

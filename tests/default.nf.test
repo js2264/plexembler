@@ -95,8 +95,9 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                // The closest known genome's step, on: a stub reads no database.
-                sourmash_db = "${projectDir}/tests/data/truth/genes.tsv"
+                // The closest known genome's step, on, as it is by default: its
+                // database and taxonomy downloaded (stubs, so nothing is).
+                skip_closest_genome = false
             }
         }
 
@@ -108,6 +109,7 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/genome/sp1.fa.gz").exists() },
                 { assert path("$outputDir/species/sp1/annotation/sp1.gff3.gz").exists() },
                 { assert path("$outputDir/species/sp1/expression/sp1.tpm.tsv").exists() },
+                { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('SOURMASH_DOWNLOAD') },
                 { assert path("$outputDir/species/sp1/closest/sp1.closest.tsv").exists() },
                 { assert path("$outputDir/species/sp1/closest/sp1.dotplot.svg").exists() },
                 { assert !path("$outputDir/species/sp1/closest/sp1.closest.fa.gz").exists() },

@@ -315,3 +315,13 @@ follow [semantic versioning](https://semver.org).
   which stops it at 6 hours, or on a self-hosted one, which may keep the
   reads between runs. `real_pool.config` now holds each task within 4 CPUs
   and 12 GB, as the first run was.
+- **Each species' closest known genome, on by default**: sourmash's fungal
+  reference genomes of NCBI's eukaryotes (January 2025, k=51, 173 MB) and
+  their lineages are the defaults of `--sourmash_db` and
+  `--sourmash_taxonomy`, downloaded once, at the start (`SOURMASH_DOWNLOAD`,
+  nf-core's aria2, patched to check the server's certificate), as BUSCO's
+  lineages are. Each takes a URL, downloaded the same way, or a file, read
+  where it is, as before; `--skip_closest_genome` leaves the step out, and
+  its downloads with it. A cluster whose nodes have no network runs the
+  download on its login node (the usage page's *The network*).
+  ([#18](https://github.com/js2264/plexembler/pull/18))

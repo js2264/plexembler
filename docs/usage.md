@@ -311,12 +311,15 @@ species' genome is aligned to it (minimap2 `-x asm20`) and drawn against it
 make a diagonal, and an inversion, a translocation or a fusion stands out of
 it. The dotplot is in the species' report too.
 
-The step runs when `--sourmash_db` is given: one of sourmash's
-[prepared databases](https://sourmash.readthedocs.io/en/latest/databases.html),
-downloaded once, and, for the lineages, its taxonomy (`--sourmash_taxonomy`),
-which `sourmash tax annotate` reads: one of sourmash's, CSV or SQLite
-(`.sqldb`), with a column for each of its ranks. For fungi, the reference
-genomes of NCBI's eukaryotes (January 2025):
+The step runs by default, in one of sourmash's
+[prepared databases](https://sourmash.readthedocs.io/en/latest/databases.html):
+the reference genomes of NCBI's fungi (January 2025, 173 MB), and, for the
+lineages, the taxonomy of NCBI's eukaryotes (4 MB), which `sourmash tax
+annotate` reads. Both are downloaded once, at the start (`SOURMASH_DOWNLOAD`,
+[aria2](https://aria2.github.io)). `--sourmash_db` and `--sourmash_taxonomy`
+give others, each a URL, downloaded the same way, or a file, read where it is:
+sourmash's databases of other eukaryotes (plants, vertebrates, …), or the same
+ones downloaded beforehand, which a run without network needs:
 
 ```bash
 curl -LO 'https://farm.cse.ucdavis.edu/~ctbrown/sourmash-db.new/ncbi-euks-2025.01/ncbi-euks-fungi-2025.01.dna.k=51.sig.zip'
@@ -330,6 +333,11 @@ nextflow run js2264/plexembler -profile docker \
     --sourmash_taxonomy ncbi-eukaryotes.2025.01.lineages.csv
 ```
 
+A taxonomy is CSV or SQLite (`.sqldb`), with a column for each of its ranks;
+without one (`sourmash_taxonomy: null` in a params file), the closest genomes
+have no lineage. `--skip_closest_genome` leaves the step out, and its downloads
+with it.
+
 These sketches are of 51-mers (`--sourmash_ksize 51`, the default): for a
 yeast's genome, a search reaches genomes down to about 90 % identity. sourmash's
 older GenBank databases (2022.03; `genbank-2022.03-fungi-k21.zip`, `-k31.zip`,
@@ -338,8 +346,8 @@ shorter k-mers, which reach further: `--sourmash_ksize 21` finds genomes down to
 about 80 %. A species far from every genome of the database has no match, and
 no dotplot: the run says so.
 
-The database is read where it is; the closest genome's sequence is
-downloaded from NCBI, and that download never fails the run. A species whose
+A database given as a file is read where it is; the closest genome's
+sequence is downloaded from NCBI, and that download never fails the run. A species whose
 sequence cannot be downloaded (a node without network, an accession NCBI does
 not know, a database of your own genomes, whose names are not NCBI's
 accessions) gets a warning in the run's log, its table says why (`sequence`:
@@ -356,6 +364,7 @@ download:
 | Step | What it downloads | Without network |
 |---|---|---|
 | `BUSCO_DOWNLOAD` | BUSCO's lineages, once, when every species' is named | `--busco_db`, a folder of them downloaded beforehand; or the step on the login node |
+| `SOURMASH_DOWNLOAD` | sourmash's database and its taxonomy, once, when given as URLs (by default) | `--sourmash_db` and `--sourmash_taxonomy`, files downloaded beforehand; the step on the login node; or `--skip_closest_genome` |
 | `BUSCO_BUSCO`, `BUSCO_PROTEINS` | The lineages BUSCO chooses, when it is to choose (`auto_euk`) | `--busco_db`, with every lineage BUSCO may choose (`busco --download eukaryota`) |
 | `MEDAKA` | A model Medaka does not come with: R9's, `r941_min_sup_g507`, or a `--medaka_model` of its own (it comes with four of R10.4.1's, the default `r1041_e82_400bps_sup_v5.2.0` among them) | Network on the node that polishes such a species; or `--ont_polisher none` |
 | `PLEXEMBLER_CLOSEST` | The closest genome's sequence, from NCBI | A warning, and no dotplot: the run goes on |
@@ -365,7 +374,7 @@ downloads there, with a configuration of your own (`-c downloads.config`):
 
 ```groovy
 process {
-    withName: 'BUSCO_DOWNLOAD|PLEXEMBLER_CLOSEST' {
+    withName: 'BUSCO_DOWNLOAD|SOURMASH_DOWNLOAD|PLEXEMBLER_CLOSEST' {
         executor = 'local'
     }
 }
