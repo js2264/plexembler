@@ -88,7 +88,9 @@ workflow ANNOTATION {
         def ch_predict = ch_masked
             .map { meta, fasta -> [meta.id, meta, fasta] }
             .join(ch_rnaseq, remainder: true)
-            .filter { _id, meta, _fasta, _bam -> meta != null }
+            // A species' RNA-seq without its genome (its run stopped before it)
+            // comes as a shorter row, left out.
+            .filter { row -> row.size() == 4 && row[1] != null }
             .branch { _id, _meta, _fasta, bam ->
                 braker: predictor == 'braker' && (bam != null || with_proteins)
                 augustus: true

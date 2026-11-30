@@ -1,0 +1,15 @@
+Changes in component 'nf-core/pypolca/run'
+'modules/nf-core/pypolca/run/meta.yml' is unchanged
+'modules/nf-core/pypolca/run/main.nf' is unchanged
+Changes in 'pypolca/run/environment.yml':
+--- modules/nf-core/pypolca/run/environment.yml
++++ modules/nf-core/pypolca/run/environment.yml
+@@ -5,3 +5,4 @@
+   - bioconda
+ dependencies:
+   - "bioconda::pypolca=0.4.0"
++  - "bioconda::samtools=1.22.1"
+
+'modules/nf-core/pypolca/run/tests/main.nf.test' is unchanged
+'modules/nf-core/pypolca/run/tests/main.nf.test.snap' is unchanged
+************************************************************

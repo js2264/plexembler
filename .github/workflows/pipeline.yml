@@ -201,12 +201,14 @@ jobs:
           curl -fsSL https://micro.mamba.pm/api/micromamba/linux-64/2.10.0 | tar -xj -C "$RUNNER_TEMP/micromamba" bin/micromamba
           echo "$RUNNER_TEMP/micromamba/bin" >> "$GITHUB_PATH"
 
-      # split's environment holds every other's, and samtools.
+      # split's environment holds every other's, and samtools. The tag is
+      # replaced whole, up to its quote: a release candidate's too (v0.5.0rc1),
+      # whose rc1 a pattern of digits and dots left after the path.
       - name: The checkout's plexembler, for the steps that run it
         run: |
-          sed "s|plexembler @ git+https://github.com/js2264/plexembler@v[0-9.]*|plexembler @ file://$GITHUB_WORKSPACE|" \
+          sed "s|plexembler @ git+https://github.com/js2264/plexembler@v[^\"]*|plexembler @ file://$GITHUB_WORKSPACE|" \
             modules/local/plexembler/split/environment.yml > "$RUNNER_TEMP/plexembler.yml"
-          grep -q "plexembler @ file://" "$RUNNER_TEMP/plexembler.yml" ||
+          grep -qF "plexembler @ file://$GITHUB_WORKSPACE\"" "$RUNNER_TEMP/plexembler.yml" ||
             { echo "::error::split's environment.yml installs no plexembler from its tag"; exit 1; }
           printf "process {\n    withName: 'PLEXEMBLER_.*' {\n        conda = '%s'\n    }\n}\n" "$RUNNER_TEMP/plexembler.yml" > "$RUNNER_TEMP/conda.config"
 

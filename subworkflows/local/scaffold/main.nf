@@ -111,7 +111,9 @@ workflow SCAFFOLD {
     def ch_without_hic = ch_contigs
         .map { meta, fasta -> [meta.id, meta, fasta] }
         .join(ch_hic_pairs.map { meta, _reads -> [meta.id, true] }, remainder: true)
-        .filter { _id, meta, _fasta, has_hic -> meta != null && has_hic == null }
+        // A species' pairs without its contigs (its run stopped before them)
+        // come as a shorter row, left out.
+        .filter { row -> row.size() == 4 && row[1] != null && row[3] == null }
         .map { _id, meta, fasta, _has_hic -> [meta, fasta, [], []] }
     PLEXEMBLER_FINALIZE(
         YAHS_RESCAFFOLD.out.scaffolds_fasta

@@ -165,7 +165,9 @@ workflow POLISH_SR {
         .map { meta, fasta -> [[meta.id, meta.candidate], meta, fasta] }
         .join(MERQURY_POLISH.out.assembly_qv.map { meta, qv -> [[meta.id, meta.candidate], qv] }, remainder: true)
         .join(MERYL_CHANGES.out.kmers.map { meta, kmers -> [[meta.id, meta.candidate], kmers] }, remainder: true)
-        .filter { _key, meta, _fasta, _qv, _kmers -> meta != null }
+        // A check without its candidate (the run stopped before it) comes as a
+        // shorter row, left out.
+        .filter { row -> row.size() == 5 && row[1] != null }
         .map { _key, meta, fasta, qv, kmers ->
             def species = meta.findAll { key, _value -> key != 'candidate' }
             [groupKey(species, order.size()), meta.candidate, fasta, qv ?: no_file, kmers ?: no_file]
@@ -190,7 +192,9 @@ workflow POLISH_SR {
     def ch_polished = ch_contigs
         .map { meta, fasta -> [meta.id, meta, fasta] }
         .join(SELECT_POLISH.out.fasta.map { meta, fasta -> [meta.id, fasta] }, remainder: true)
-        .filter { _id, meta, _draft, _polished -> meta != null }
+        // A selection without its species' contigs (the run stopped before
+        // them) comes as a shorter row, left out.
+        .filter { row -> row.size() == 4 && row[1] != null }
         .map { _id, meta, draft, polished -> [meta, polished ?: draft] }
 
     emit:
