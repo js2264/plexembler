@@ -9,6 +9,71 @@ newest first: the commit each ran, its data, how it went, what it measured,
 and what it found in the pipeline, with what came of it. Each run's scripts
 are in the repository, to run it again at another commit.
 
+## 30 Nov 2026: the same pool, resumed at `9bc7aa0`
+
+The pool of 28 Nov run again, with `-resume`, at `9bc7aa0`: main after #12
+to #16, and each species' closest known genome on by default, its database
+downloaded at the start ([#17](https://github.com/js2264/plexembler/pull/17)).
+The run of 28 Nov's settings, results in their own folder. Everything up to
+the candidates' assemblies came from the cache, so the contigs are 28 Nov's,
+*S. cerevisiae*'s chimera included; every step after them ran again. Each
+species found its reference as its closest genome, and *S. cerevisiae*'s
+short-read polishing now helps it.
+
+### How the run went
+
+It ran in 2 h 09 min on the same 4 CPUs: 153 tasks run, 33 cached, none
+failed. Its first start stopped within a minute, at `SOURMASH_DOWNLOAD`:
+aria2 reads a proxy from `https_proxy`, not from the `HTTPS_PROXY` this
+machine sets, so it was given its proxy and that proxy's CA in the run's
+config. The task folders the rerun replaced were deleted as it went, each
+once its replacement had completed: the disk never had less than 7.6 GB free.
+
+### The closest known genome
+
+| | *S. pombe* | *S. cerevisiae* |
+|---|---|---|
+| Closest genome (sourmash's NCBI fungi, k=51) | GCF_000002945.2, ASM294v3 | GCF_000146045.2, R64 (S288C) |
+| ANI | 99.99 % | 100.00 % |
+| The species' k-mers in it, its k-mers in the species | 99.00 %, 99.66 % | 99.82 %, 99.37 % |
+| Lineage, sequence | *Schizosaccharomyces pombe*; downloaded from NCBI | *Saccharomyces cerevisiae* S288C; downloaded from NCBI |
+
+Each dotplot shows what the comparison below measures: *S. pombe*'s chr01 is
+chrI and chrII end to end, and its mitochondrion is missing; *S. cerevisiae*'s
+chromosomes are each a sequence of their own but chrIX and chrI, and chrXI
+with chrVIII (the assembly's chimera).
+
+### Against the run of 28 Nov
+
+| | *S. pombe*, 28 Nov | 30 Nov | *S. cerevisiae*, 28 Nov | 30 Nov |
+|---|---|---|---|---|
+| Sequences | 3 | 3 | 18 | 20 |
+| Misassemblies (pieces over 10 kb) | 13 | 13 | 8 | 6 |
+| Mismatches + indels per 100 kb | 5.6 + 5.8 = 11.4 | 4.8 + 5.7 = 10.5 | 11.8 + 4.4 = 16.2 | 8.6 + 4.1 = 12.7 |
+| The same, Flye and Medaka → the short reads' polishing | 38.4 → 11.4 | 38.4 → 10.5 | 14.9 → 16.0 | 14.9 → 12.7 |
+| Nuclear chromosomes in one sequence, end to end | 3 of 3 | 3 of 3 | 14 of 16 | 14 of 16 |
+| BUSCO, genome and proteins | 51.3 %, 58.7 % | 51.3 %, 58.6 % | 99.6 %, 98.7 % | 99.7 %, 99.0 % |
+| Merqury's QV (nuclear) | 46.1 | 45.9 | 34.2 (36.6) | 34.2 (36.6) |
+| The reference's nuclear CDS found | 4,735 (92.4 %) | 4,733 (92.4 %) | 5,287 (88.1 %) | 5,296 (88.2 %) |
+
+The WGS and Hi-C splits are the same, pair for pair; STAR aligned a few
+hundred more RNA-seq pairs to the new genomes. What changed:
+
+- **Polypolish `--careful` on WGS pairs**
+  ([#14](https://github.com/js2264/plexembler/pull/14)), on real data:
+  *S. cerevisiae*'s short-read polishing no longer adds substitutions to its
+  near-identical genes. Its mismatches stay at Medaka's 8.6 per 100 kb and its
+  indels go from 6.3 to 4.1, where on 28 Nov the polishing made it worse.
+- **Fewer of YaHS's joins:** *S. cerevisiae*'s chrXIII–chrXV and
+  chrI–chrVIII joins are gone. Two joins are left: chrIX to chrI end to end,
+  and chrVIII's two pieces, their 4 kb overlap held twice. Both are still
+  `thin`, no pair across them, and kept. The contigs YaHS scaffolded differ
+  (Polypolish), and so does the junctions' check (#12 as merged, which adds
+  each join's orientation): this run does not tell which made the difference.
+- **Unchanged:** *S. pombe*'s chrI and chrII end to end, its mitochondrion
+  not assembled, and `n_chromosomes` naming fragments (*S. pombe*'s chr03,
+  56 kb; *S. cerevisiae*'s chr16, 27 kb): open, as on 28 Nov.
+
 ## 28 Nov 2026: *S. pombe* and *S. cerevisiae*
 
 Two yeasts with finished references, *S. pombe* (ASM294v3) and
