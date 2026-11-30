@@ -22,7 +22,7 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   ├── hic/           (now) <species>.mcool, <species>.pairs.gz and their stats;
 │   │                  later <species>.hic, <species>.pretext, maps (PNG), contact decay
 │   ├── expression/    (now) <species>.counts.tsv, <species>.tpm.tsv: genes × RNA-seq libraries
-│   ├── closest/       (now, with --sourmash_db) its closest known genomes, and its dotplot
+│   ├── closest/       (now) its closest known genomes, and its dotplot
 │   │                  against the first: <species>.closest.tsv, <species>.dotplot.svg
 │   ├── variation/     heterozygous sites, ploidy and per-chromosome depth
 │   ├── tracks/        (now) coverage of the RNA-seq, by strand, and the nanopore reads'
@@ -299,8 +299,9 @@ by [featureCounts](https://subread.sourceforge.net) (exons, by gene,
 
 ### The closest known genome
 
-With `--sourmash_db` ([usage](usage.md#the-closest-known-genome)), each
-species' genome matched against a sourmash database of genomes, its closest
+Unless `--skip_closest_genome` ([usage](usage.md#the-closest-known-genome)),
+each species' genome matched against a sourmash database of genomes (by
+default sourmash's of NCBI's fungi, downloaded at the start), its closest
 one's sequence downloaded from NCBI, and the species' genome drawn against it.
 
 - `species/<species>/closest/<species>.closest.tsv`: its closest genomes, best

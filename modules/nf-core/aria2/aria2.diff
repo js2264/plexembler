@@ -1,0 +1,18 @@
+Changes in component 'nf-core/aria2'
+'modules/nf-core/aria2/meta.yml' is unchanged
+Changes in 'aria2/main.nf':
+--- modules/nf-core/aria2/main.nf
++++ modules/nf-core/aria2/main.nf
+@@ -26,7 +26,6 @@
+ 
+     """
+     aria2c \\
+-        --check-certificate=false \\
+         ${args} \\
+         ${source_url}
+     """
+
+'modules/nf-core/aria2/environment.yml' is unchanged
+'modules/nf-core/aria2/tests/main.nf.test' is unchanged
+'modules/nf-core/aria2/tests/main.nf.test.snap' is unchanged
+************************************************************

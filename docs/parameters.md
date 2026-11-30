@@ -82,13 +82,14 @@ Each species' report, and chromosomix's store of the results (milestone 6).
 
 ## The closest known genome
 
-Each species' closest genome in a sourmash database, and a dotplot of its genome against it (milestone 6). Off without --sourmash_db.
+Each species' closest genome in a sourmash database, and a dotplot of its genome against it (milestone 6): by default in sourmash's fungal reference genomes, downloaded at the start; off with --skip_closest_genome.
 
 | Parameter | Description | Type | Default | Required | Hidden |
 |-----------|-----------|-----------|-----------|-----------|-----------|
-| `sourmash_db` | A sourmash database of genomes, such as sourmash's fungal reference genomes (ncbi-euks-fungi-2025.01.dna.k=51.sig.zip): each species' closest genome is found there. <details><summary>Help</summary><small>The database is read where it is, without network. The closest genome's sequence, for the dotplot, is then downloaded from NCBI: a species whose sequence cannot be downloaded (no network on the node) gets a warning and no dotplot, and the run goes on (docs/usage.md, The closest known genome).</small></details>| `string` |  |  |  |
-| `sourmash_taxonomy` | The database's taxonomy, sourmash's lineages, as CSV (ncbi-eukaryotes.2025.01.lineages.csv) or SQLite (.sqldb): each match's lineage, by sourmash tax annotate. | `string` |  |  |  |
+| `sourmash_db` | A sourmash database of genomes, a URL or a file: each species' closest genome is found there. By default, sourmash's fungal reference genomes of NCBI's eukaryotes (January 2025, k=51). <details><summary>Help</summary><small>A URL is downloaded once, at the start (SOURMASH_DOWNLOAD); a file is read where it is, without network. The closest genome's sequence, for the dotplot, is then downloaded from NCBI: a species whose sequence cannot be downloaded (no network on the node) gets a warning and no dotplot, and the run goes on (docs/usage.md, The closest known genome).</small></details>| `string` | https://farm.cse.ucdavis.edu/~ctbrown/sourmash-db.new/ncbi-euks-2025.01/ncbi-euks-fungi-2025.01.dna.k=51.sig.zip |  |  |
+| `sourmash_taxonomy` | The database's taxonomy, sourmash's lineages, as CSV (ncbi-eukaryotes.2025.01.lineages.csv) or SQLite (.sqldb), a URL or a file: each match's lineage, by sourmash tax annotate. By default, the lineages of NCBI's eukaryotes (January 2025). <details><summary>Help</summary><small>A URL is downloaded once, at the start, with the database; a file is read where it is; null, in a params file, for none.</small></details>| `string` | https://farm.cse.ucdavis.edu/~ctbrown/sourmash-db.new/ncbi-euks-2025.01/ncbi-eukaryotes.2025.01.lineages.csv |  |  |
 | `sourmash_ksize` | The k-mer size of --sourmash_db's sketches, as its file's name says: 51 for sourmash's current eukaryote databases; 21, 31 or 51 for its GenBank 2022.03 ones. (accepted: `21`\|`31`\|`51`) <details><summary>Help</summary><small>The shorter the k-mers, the further the search reaches: for a yeast's genome, k=51 finds genomes down to about 90 % identity, k=21 down to about 80 %.</small></details>| `integer` | 51 |  |  |
+| `skip_closest_genome` | Leave out each species' closest known genome and its dotplot, and so the database's download and the network both need. | `boolean` |  |  |  |
 
 ## Institutional config options
 

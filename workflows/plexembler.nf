@@ -7,6 +7,7 @@ include { ONT_READS              } from '../subworkflows/local/ont_reads'
 include { FASTQC                 } from '../modules/nf-core/fastqc/main'
 include { KMERS                  } from '../subworkflows/local/kmers'
 include { BUSCO_LINEAGES         } from '../subworkflows/local/busco_lineages'
+include { SOURMASH_DATABASE      } from '../subworkflows/local/sourmash_database'
 include { CONTIGS                } from '../subworkflows/local/contigs'
 include { POOL_DECONVOLVE        } from '../subworkflows/local/pool_deconvolve'
 include { POLISH_SR              } from '../subworkflows/local/polish_sr'
@@ -82,6 +83,20 @@ workflow PLEXEMBLER {
         params.busco_db ? file(params.busco_db, checkIfExists: true) : [],
     )
     def ch_busco_db = BUSCO_LINEAGES.out.db
+
+    //
+    // SUBWORKFLOW: sourmash's database and its taxonomy, for each species'
+    // closest known genome: downloaded once, at the start, when given as URLs
+    // (sourmash's fungal reference genomes, by default)
+    //
+    def closest = params.sourmash_db && !params.skip_closest_genome
+    def ch_sourmash_db = channel.empty()
+    def ch_sourmash_taxonomy = channel.empty()
+    if (closest) {
+        SOURMASH_DATABASE(params.sourmash_db, params.sourmash_taxonomy)
+        ch_sourmash_db = SOURMASH_DATABASE.out.db
+        ch_sourmash_taxonomy = SOURMASH_DATABASE.out.taxonomy
+    }
 
     //
     // SUBWORKFLOW: each species' contigs, every assembler's a candidate, polished,
@@ -163,11 +178,12 @@ workflow PLEXEMBLER {
     // warning and no dotplot
     //
     def ch_closest_files = channel.empty()
-    if (params.sourmash_db) {
+    if (closest) {
         CLOSEST_GENOME(
             SCAFFOLD.out.genome,
-            file(params.sourmash_db, checkIfExists: true),
-            params.sourmash_taxonomy ? file(params.sourmash_taxonomy, checkIfExists: true) : [],
+            ch_sourmash_db,
+            // A channel reads as true there: [] says there is no taxonomy.
+            params.sourmash_taxonomy ? ch_sourmash_taxonomy : [],
         )
         ch_closest_files = CLOSEST_GENOME.out.table
             .mix(CLOSEST_GENOME.out.alignment)

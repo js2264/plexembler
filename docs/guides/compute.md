@@ -92,10 +92,12 @@ species and library), each task within 4 CPUs and 12 GB:
   images and 1.6 GB of BUSCO's two lineages; the results, 0.65 GB.
 - **Network**: BUSCO's lineages are downloaded unless `--busco_db` gives
   them, once at the start when every species' lineage is named
-  (`BUSCO_DOWNLOAD`), else by each BUSCO run; and Medaka downloads the model
-  of an `r9` species from GitHub (its image holds the R10.4.1 models only):
-  compute nodes without the internet need the lineages given, or their
-  download run on the login node, and stop at an `r9` species' Medaka
+  (`BUSCO_DOWNLOAD`), else by each BUSCO run; sourmash's database (177 MB)
+  is downloaded at the start (`SOURMASH_DOWNLOAD`), and each species'
+  closest genome from NCBI; and Medaka downloads the model of an `r9` species
+  from GitHub (its image holds the R10.4.1 models only): compute nodes
+  without the internet need the lineages and the database given, or their
+  downloads run on the login node, and stop at an `r9` species' Medaka
   ([usage](../usage.md#the-network)).
 
 nf-core's labels size a step for far larger genomes. On a cluster a request
