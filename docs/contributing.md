@@ -178,15 +178,24 @@ before the release is out. Its version is PEP 440's form, `0.5.0rc1`, the
 wheel's, the tag's and the image's, which the pipeline's steps ask for:
 bump-my-version refuses any other (`0.5.0-rc.1`).
 
-The candidates go on a branch of their own, with its pull request,
-`chore(release): v0.5.0`, labelled `no-changelog` (the changelog's check wants
-an entry beside the version's files, and the release's section only comes
-with its last commit):
+A candidate is bumped on a branch of its own, with its pull request,
+`chore(release): v0.5.0rc1`, labelled `no-changelog` (the changelog's check
+wants an entry beside the version's files; the release's section comes with
+the release). Its tag, on the branch's head, publishes it:
 
 ```bash
 git switch -c release-v0.5.0 origin/main
 uv run bump-my-version bump rc --new-version 0.5.0rc1   # commits, and tags v0.5.0rc1
 git push -u origin release-v0.5.0 --follow-tags          # the tag publishes the candidate
+```
+
+An agent that cannot push tags (a cloud session pushes its own branch, and
+nothing else) bumps with `--no-tag`, pushes its branch and opens the pull
+request; the tag is then pushed by hand, on the pull request's head:
+
+```bash
+git fetch origin <its branch>
+git tag -a v0.5.0rc1 -m v0.5.0rc1 FETCH_HEAD && git push origin v0.5.0rc1
 ```
 
 The tag starts `release.yml` and `benchmarks.yml`, as a release's does:
@@ -202,33 +211,30 @@ The candidate runs as a release does, `nextflow run js2264/plexembler -r
 v0.5.0rc1`, and the real pool runs on it ([Runs on real
 data](real-runs.md#on-github-actions), at the tag). A fix lands on `main`
 through its own pull request, then in the release branch, for the next
-candidate:
+candidate, tagged as the first was:
 
 ```bash
 git merge origin/main
-uv run bump-my-version bump rc                            # v0.5.0rc2
+uv run bump-my-version bump rc                            # 0.5.0rc2, and its tag
 git push --follow-tags
 ```
 
-When a candidate holds, the release is bumped on the branch without its tag,
-and tagged on `main` once the pull request is squash-merged:
+When a candidate holds, its pull request is squash-merged, and the release is
+bumped and tagged on `main`, from the candidate's version:
 
 ```bash
-uv run bump-my-version bump --new-version 0.5.0 --no-tag  # the changelog's section
-git push
-# … the pull request squash-merged, then:
 git switch main && git pull
-git tag -a v0.5.0 -m v0.5.0 && git push origin v0.5.0
+uv run bump-my-version bump --new-version 0.5.0   # not `bump minor`, which makes 0.6.0 of 0.5.0rc1
+git push --follow-tags
 ```
 
 - **A candidate after its release is refused** by `release.yml`: `bump rc` on
   `0.5.0` makes `0.5.0rc1`, older than the release it would follow.
-- **The release's tag is pushed by hand**, or with a token of its own: a tag
-  that a workflow pushes with its `GITHUB_TOKEN` starts no other workflow, and
-  `release.yml` would not run.
-- **Without a pull request**, the candidates and the release are bumped on
-  `main`, the release with its tag (no `--no-tag`), each pushed with `git push
-  --follow-tags`, as a release is.
+- **A tag that a workflow pushes with its `GITHUB_TOKEN` starts no other
+  workflow**: a tag pushed so, rather than by hand or with a token of its own,
+  would not run `release.yml`.
+- **Without a pull request**, the candidates are bumped on `main` too, each
+  pushed with `git push --follow-tags`.
 
 ### bioconda
 
