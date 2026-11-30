@@ -747,17 +747,20 @@ def milestone_3(
                 }
             )
         planted = planted_verdicts(plexembler, results, species, workdir)
-        true = [r["verdict"] for r in planted.pop("true")]
+        # Each join's numbers beside the counts: how far a true join stands
+        # from a cut, and a misjoin missed by how much, and why (thin, or its
+        # other orientation not judged).
+        true = planted.pop("true")
+        supported = sum(r["verdict"] == "supported" for r in true)
         checks.append(
             {
                 "species": species,
                 "check": "its chromosomes, cut in two, each join supported",
-                "value": f"{true.count('supported')} of {len(true)}",
-                "passed": true.count("supported") == len(true),
+                "value": f"{supported} of {len(true)}: "
+                + "; ".join(f"{r['left_contig']} {join_scores(r)}" for r in true),
+                "passed": supported == len(true),
             }
         )
-        # Each planted join's numbers beside the count: a misjoin missed says
-        # by how much, and why (thin, or its other orientation not judged).
         wrong = [(kind, r) for kind, rows in planted.items() for r in rows]
         flagged = sum(r["verdict"] == "unsupported" for _, r in wrong)
         checks.append(
