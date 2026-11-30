@@ -24,7 +24,11 @@ join of an AGP (docs/plan.md, M3):
   ``unsupported`` too: a contig laid the wrong way round, whose far end's
   pairs reach across the join, from as far as the contig is long, often
   enough to pass the ratio when the repeats at its ends leave only the
-  window's far bins to count.
+  window's far bins to count. And a join too thin to judge as laid (its
+  window at the join all repeat) when another orientation fits
+  ``FLIP_MARGIN`` times ``--min-ratio``, each contig it reverses
+  ``FLIP_ALONE`` windows long or more: far enough for a true join's far end to
+  fit its pairs far worse.
 
 The pairs are the species' deduplicated pairs on its genome (4DN pairs, from
 pairtools), and the AGP the genome's (``plexembler finalize``). Or, with
@@ -59,6 +63,13 @@ SEEN_COVERAGE = (0.5, 2.0)
 #: How many times better than the join's ratio another orientation of its
 #: contigs must fit (its own ratio) for the join to be unsupported.
 FLIP_MARGIN = 2.0
+#: How many windows long each contig another orientation reverses must be for
+#: that orientation alone to judge a join too thin to judge as laid: its far
+#: end far enough from the join that a true join's fits its pairs as a
+#: neighbour's would not. At five windows, a true join's far end fits at 0.16
+#: in a decay as slow as 1/s (0.31 at three windows, 0.62 at two), a reversed
+#: contig's above 1.
+FLIP_ALONE = 5
 
 
 @dataclass
@@ -505,7 +516,23 @@ def score(
                 junction.flip, junction.flip_observed = flip, observed
                 junction.flip_expected = expected
         if junction.expected < min_expected:
-            junction.verdict = "thin"
+            # Too thin to judge as laid: its windows at the join leave too few
+            # pairs (a repeat at a contig's end). Unless another orientation
+            # was judged, its reversed contigs FLIP_ALONE windows long or
+            # more, and fits FLIP_MARGIN times the least a join needs: a
+            # contig laid the wrong way round, its far end's contacts at the
+            # join.
+            lengths = {
+                "left": [junction.left.end - junction.left.start],
+                "right": [junction.right.end - junction.right.start],
+            }
+            lengths["both"] = lengths["left"] + lengths["right"]
+            unsupported = (
+                junction.flip
+                and min(lengths[junction.flip]) >= FLIP_ALONE * window
+                and junction.flip_ratio >= FLIP_MARGIN * min_ratio
+            )
+            junction.verdict = "unsupported" if unsupported else "thin"
         elif (
             junction.ratio < min_ratio
             or junction.flip_ratio >= FLIP_MARGIN * junction.ratio

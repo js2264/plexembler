@@ -331,6 +331,17 @@ follow [semantic versioning](https://semver.org).
 
 ### Fixed
 
+- **A contig laid the wrong way round, its end at the join a repeat**:
+  `plexembler junctions` called its join `thin` when the repeat left none of
+  its window at the join to count, though its other orientation fitted the
+  pairs as a neighbour's would; the scaffolds kept such a join. Now it is
+  `unsupported` when that orientation was judged, fits at twice
+  `--min-ratio` or more, and each contig it reverses is five windows long or
+  more (100 kb by default), far enough that a true join's far end fits far
+  worse (0.16 at five windows in a decay as slow as 1/s); a shorter one's
+  join stays `thin`. On 0.5.0rc1's benchmark, the easy set's planted
+  inversion of *S. paradoxus*'s chrIII, its side at the join chrIII's end, a
+  repeat chrVI's end shares, went unflagged so (its reversed fit 0.90).
 - **pypolca with conda**: under `-profile conda`, `mamba` or `micromamba`,
   pypolca 0.4.0 (nf-core's module) took conda's newest samtools, 1.24, which
   refuses its `samtools index -@ <file>` ("invalid thread count"): every

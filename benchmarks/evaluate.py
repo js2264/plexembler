@@ -614,9 +614,9 @@ def write_layout(
 
 def planted_verdicts(
     plexembler: list[str], results: Path, species: str, workdir: Path
-) -> dict[str, list[str]]:
-    """``plexembler junctions``'s verdicts on each planted layout of a species'
-    chromosomes, from its own pairs."""
+) -> dict[str, list[dict[str, str]]]:
+    """``plexembler junctions``'s rows on each planted layout of a species'
+    chromosomes, from its own pairs: each join's verdict, and what it rests on."""
     genome = results / "species" / species / "genome"
     with (genome / f"{species}.names.tsv").open(newline="") as handle:
         chromosomes = [
@@ -645,10 +645,21 @@ def planted_verdicts(
             check=True, stdout=subprocess.DEVNULL,
         )  # fmt: skip
         with (out / f"{species}.junctions.tsv").open(newline="") as handle:
-            verdicts[kind] = [
-                r["verdict"] for r in csv.DictReader(handle, delimiter="\t")
-            ]
+            verdicts[kind] = list(csv.DictReader(handle, delimiter="\t"))
     return verdicts
+
+
+def join_scores(row: dict[str, str]) -> str:
+    """A join's verdict and what it rests on, from junctions.tsv: the pairs
+    across it against those expected, its best other orientation's fit, and
+    the share of each side whose pairs count."""
+    flip = (
+        "" if row["flip"] == "NA" else f", {row['flip']} reversed {row['flip_ratio']}"
+    )
+    return (
+        f"{row['verdict']} ({row['observed']} of {row['expected']} pairs, "
+        f"{row['ratio']}{flip}; sides counted {row['left_seen']}, {row['right_seen']})"
+    )
 
 
 def milestone_3(
@@ -736,22 +747,29 @@ def milestone_3(
                 }
             )
         planted = planted_verdicts(plexembler, results, species, workdir)
+        # Each join's numbers beside the counts: how far a true join stands
+        # from a cut, and a misjoin missed by how much, and why (thin, or its
+        # other orientation not judged).
         true = planted.pop("true")
+        supported = sum(r["verdict"] == "supported" for r in true)
         checks.append(
             {
                 "species": species,
                 "check": "its chromosomes, cut in two, each join supported",
-                "value": f"{true.count('supported')} of {len(true)}",
-                "passed": true.count("supported") == len(true),
+                "value": f"{supported} of {len(true)}: "
+                + "; ".join(f"{r['left_contig']} {join_scores(r)}" for r in true),
+                "passed": supported == len(true),
             }
         )
-        wrong = [v for verdicts in planted.values() for v in verdicts]
+        wrong = [(kind, r) for kind, rows in planted.items() for r in rows]
+        flagged = sum(r["verdict"] == "unsupported" for _, r in wrong)
         checks.append(
             {
                 "species": species,
                 "check": f"the planted misjoins ({', '.join(planted)}) flagged",
-                "value": f"{wrong.count('unsupported')} of {len(wrong)}",
-                "passed": wrong.count("unsupported") == len(wrong),
+                "value": f"{flagged} of {len(wrong)}: "
+                + "; ".join(f"{kind} {join_scores(r)}" for kind, r in wrong),
+                "passed": flagged == len(wrong),
             }
         )
     return checks

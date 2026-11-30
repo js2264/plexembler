@@ -407,7 +407,7 @@ copies all assembled, no mate maps there uniquely, and a true join would look
 unsupported; where the assembly collapsed them, or misses a copy, another
 copy's reads map there, and their contacts can make a misjoin look supported,
 which is how a scaffolder makes one. A join with no such bin on a side is
-`thin`.
+`thin`, unless another orientation of its contigs judges it (below).
 
 Each of the join's two contigs at least two windows long is also tried the
 other way round: its far end's window, counted as though it lay at the join.
@@ -419,6 +419,15 @@ repeats at its ends leave only the window's far bins to count, those pairs
 can reach a fifth of the pairs expected and pass `--min-ratio`; reversed, the
 contig fits its pairs as a true join does. A contig shorter than two windows
 is not tried reversed.
+
+A join too thin to judge as laid, its window at the join all repeat, is
+`unsupported` all the same when another orientation was judged, each contig
+it reverses five windows long or more, and fits its pairs at twice
+`--min-ratio` or more: a contig that long, laid rightly, keeps its far end's
+pairs to those of its place (at five windows, a fit of 0.16 in a decay as slow
+as 1/s), and laid the wrong way round brings them to the join (a fit above 1).
+A shorter contig's far end lies too near the join to tell, and its join stays
+`thin`.
 
 ```bash
 plexembler junctions Scer.pairs.gz -a Scer.agp -p Scer -o Scer/

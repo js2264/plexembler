@@ -220,7 +220,8 @@ from its contigs, named the same way.
   table of names, `scaffold_1.1` and `scaffold_1.2` its `original_name`.
 
 The genome is what YaHS makes of the contigs, its unsupported joins cut and
-otherwise uncurated: a join too thin to judge stays, the chromosomes are its
+otherwise uncurated: a join too thin to judge stays (unless a contig of five
+windows or more fits it reversed), the chromosomes are its
 longest scaffolds whatever they hold. The joins' scores say where to look
 first, on the map.
 
