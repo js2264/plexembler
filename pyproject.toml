@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "plexembler"
-version = "0.0.0"
+version = "0.5.0rc1"
 description = "Reference genomes, gene annotations, Hi-C maps and expression tables for every species of a pool, from per-species nanopore reads and pooled Hi-C, WGS and RNA-seq"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -158,7 +158,7 @@ addopts = [
 omit = ["*/plexembler/_report/*"]
 
 [tool.bumpversion]
-current_version = "0.0.0"
+current_version = "0.5.0rc1"
 # X.Y.Z, or a release candidate X.Y.ZrcN: PEP 440's form, which the wheel, the
 # tag (release.yml checks them against each other) and `plexembler run`'s
 # `-r v<version>` share. Anchored, so that a version of another form (0.6.0-rc1)
