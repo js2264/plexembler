@@ -6,6 +6,8 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-01
+
 ### Added
 
 - **The repository**: the pipeline on nf-core's template (nf-core/tools 4.2.2)
