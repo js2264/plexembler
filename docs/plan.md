@@ -1,18 +1,18 @@
 # Implementation plan
 
 How plexembler gets from its scaffold to the pipeline that [concepts](concepts.md)
-describes. The work is cut into **milestones**, each a release that runs on real
-data, and **tracks** that run beside them. A box is ticked in the pull request
+describes. The work is cut into **milestones**, each a stage of the pipeline that runs
+on real data, and **tracks** that run beside them. A box is ticked in the pull request
 that delivers it; a decision taken along the way is written where it applies.
 
 ```mermaid
 flowchart LR
-  M0[M0 Foundations] --> M1[M1 Contigs<br>v0.1.0]
-  M1 --> M2[M2 The pool, split<br>v0.2.0]
-  M2 --> M3[M3 Chromosomes<br>v0.3.0]
-  M3 --> M4[M4 Annotation<br>v0.4.0]
-  M4 --> M5[M5 Expression<br>v0.5.0]
-  M3 --> M6[M6 Reports and extras<br>v0.6.0]
+  M0[M0 Foundations] --> M1[M1 Contigs]
+  M1 --> M2[M2 The pool, split]
+  M2 --> M3[M3 Chromosomes]
+  M3 --> M4[M4 Annotation]
+  M4 --> M5[M5 Expression]
+  M3 --> M6[M6 Reports and extras]
   M5 --> M6
   M6 --> C[The complete workflow<br>a 0.x release]
   T2[T2 Test data, benchmark pool] -.-> M1
@@ -71,10 +71,13 @@ plexembler stays at 0.x, the complete workflow included: there is no 1.0.0 in
 this plan. CONVENTIONS.md § 18 allows a minor release before 1.0 to break the
 interface, and that is the freedom kept.
 
-- **A milestone is a minor release** (v0.1.0 for M1, … v0.6.0 for M6), and so
-  is every feature after them: the minor number has no ceiling (v0.10.0 follows
-  v0.9.0). `uv run bump-my-version bump minor` or `bump patch`, never `bump
-  major`.
+- **A milestone is not a release.** The first release, 0.5.0 (2026-12-01),
+  holds M1 to M5 as they stood, each one's "Done when" passing on the easy
+  set, M2 to M5 with boxes still open, and M6's first steps: there was no
+  v0.1.0 to v0.4.0. A minor release is cut when its changes are ready (a
+  milestone's open boxes, a step), however many there are: the minor number
+  has no ceiling (v0.10.0 follows v0.9.0). `uv run bump-my-version bump
+  minor` or `bump patch`, never `bump major`.
 - **The complete workflow** is the first release in which every box of M1 to M6
   is ticked and `test_full` is green: a 0.x release like the others, named so
   in its changelog section and in the README.
@@ -142,7 +145,8 @@ Every box below is done when all of this is:
 
 ## M0 · Foundations
 
-The repository, and what every later step relies on. Not released.
+The repository, and what every later step relies on. Released in 0.5.0,
+with M1 to M5.
 
 - [x] The pipeline on nf-core's template (nf-core/tools 4.2.2, strict syntax,
       topic channels, nf-schema 3, Nextflow ≥ 26.04.0), the package on
@@ -162,7 +166,7 @@ The repository, and what every later step relies on. Not released.
 - [x] The benchmark pool (T2): its three sets, `benchmark-data-v4`, released by `benchmarks.yml` (v1 never was; v2 was, by the workflow's first run).
 - [x] The package's container, which M1's local modules need (T1).
 
-## M1 · Contigs, per species · v0.1.0
+## M1 · Contigs, per species
 
 **Goal:** for each species, its nanopore contigs, polished, with their checks;
 usable as a draft genome on its own.
@@ -224,7 +228,7 @@ of its reference's; QV ≥ 40 after polishing; QUAST against the T2T references
 finds no misassembly over 10 kb in the kept candidate (a misjoin between two
 pieces over 10 kb each: Decisions, "Benchmark checks").
 
-## M2 · The pool, split · v0.2.0
+## M2 · The pool, split { #m2-the-pool-split-v020 }
 
 **Goal:** the pooled libraries split between the species; the contigs polished
 with their own species' short reads (WGS, or Hi-C cut at its junctions), and
@@ -372,7 +376,7 @@ alone, the fallback of a pool without WGS, never leaves a species with more
 errors, and is kept when it fixes some, species by species (its gain against
 WGS's reported, 80 % its aim: Decisions, "Hi-C polishing").
 
-## M3 · Chromosomes · v0.3.0
+## M3 · Chromosomes { #m3-chromosomes-v030 }
 
 **Goal:** each species' genome, scaffolded with its Hi-C pairs and finished, and
 its Hi-C maps.
@@ -469,7 +473,7 @@ T2T in the kept candidate; no misjoin against the T2T references (between two
 pieces over 10 kb each: Decisions, "Benchmark checks"); the
 benchmark's planted misjoins are flagged by `plexembler junctions`.
 
-## M4 · Annotation · v0.4.0
+## M4 · Annotation
 
 **Goal:** each species' genes (GTF, GFF3, proteins), repeats, non-coding RNAs and
 mitochondrial genes.
@@ -523,7 +527,7 @@ the characterized reference genes found, the uncharacterized ORFs left out
 the genome's coordinates are not the reference's, which gffcompare would need);
 BUSCO's proteins within 2 points of BUSCO's genome.
 
-## M5 · Expression and tracks · v0.5.0
+## M5 · Expression and tracks
 
 **Goal:** each species' expression tables, counts and TPM, and its coverage
 tracks. Differential expression is out of scope (Decisions).
@@ -547,7 +551,7 @@ tracks. Differential expression is out of scope (Decisions).
 **Done when**, on the benchmark pool's simulated RNA-seq (known TPMs):
 Spearman's ρ ≥ 0.9 for every species.
 
-## M6 · Reports and extras · v0.6.0
+## M6 · Reports and extras
 
 - [x] **`plexembler report`**, on chromokit's report kit (CONVENTIONS.md § 12):
       per species, `report.txt`, its MultiQC row and its page: the summary;
