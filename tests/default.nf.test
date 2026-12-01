@@ -65,6 +65,11 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/genome/sp1.fa.gz.fai").exists() },
                 { assert path("$outputDir/species/sp1/candidates/scaffold/junctions/sp1.junctions.tsv").readLines()[0].split('\t')[7] == 'verdict' },
                 { assert path("$outputDir/species/sp1/genome/qc/junctions/sp1.junctions.tsv").exists() },
+                // Each species' telomeres: its contigs', weighed against YaHS's joins, and its genome's.
+                { assert path("$outputDir/species/sp1/candidates/scaffold/junctions/sp1.junctions.tsv").readLines()[0].endsWith('\tleft_telomere\tright_telomere') },
+                { assert path("$outputDir/species/sp1/candidates/scaffold/telomeres/sp1.telomere_repeat.tsv").readLines()[0].startsWith('repeat\tsource') },
+                { assert path("$outputDir/species/sp1/genome/qc/telomeres/sp1.telomeres.tsv").readLines()[0].startsWith('sequence\tlength_bp') },
+                { assert path("$outputDir/species/sp2/genome/qc/telomeres/sp2.telomeres.bed").exists() },
                 { assert path("$outputDir/species/sp1/hic/sp1.mcool").exists() },
                 // Its map's report, by chromosomix, in its image; its MultiQC sections.
                 { assert path("$outputDir/species/sp1/hic/qc/sp1_1000.mapreport.report.html").exists() },

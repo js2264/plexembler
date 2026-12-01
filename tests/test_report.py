@@ -60,6 +60,12 @@ def files(tmp_path: Path) -> list[Path]:
         ),
         write(tmp_path / "short_summary.specific.saccharomycetes_odb12.Scer.proteins.faa.txt", BUSCO.replace("95.5", "93.0")),
         write(tmp_path / "Scer.counts.tsv", "gene\tlength_bp\tYPD_1\tGAL_1\nScer_000010\t1000\t10\t20\nScer_000020\t500\t5\t0\n"),
+        write(
+            tmp_path / "Scer.telomeres.tsv",
+            "sequence\tlength_bp\tleft_bp\tright_bp\ttelomeres\tinternal\tfusions\n"
+            "Scer_chr01\t1500000\t310\t280\tboth\t2\t0\nScer_chr02\t1000000\t0\t300\tright\t1\t1\n"
+            "Scer_chrM\t85000\t0\t0\tnone\t0\t0\nScer_unplaced_01\t15000\t0\t0\tnone\t0\t0\n",
+        ),
         write(tmp_path / "unknown.txt", "nothing\n"),
     ]  # fmt: skip
 
@@ -83,6 +89,14 @@ def test_the_report(files):
         "organelle": 1,
     }
     assert report.sections["genome"]["chromosomes"] == 2
+    assert report.sections["genome"]["t2t"] == 1
+    assert report.sections["telomeres"] == {
+        "both_ends": 1,
+        "one_end": 1,
+        "internal": 3,
+        "ends_joined": 1,
+    }
+    assert report.tables["chromosomes"].rows[1][4:] == (0, 300, 1)
     assert report.sections["genome"]["length_mb"] == 2.6
     assert report.sections["quality"]["busco_complete"] == 95.5
     assert report.sections["quality"]["qv"] == 48.12
@@ -103,6 +117,9 @@ def test_a_species_with_its_genome_alone(tmp_path: Path, files):
     names = next(f for f in files if f.name == "Scer.names.tsv")
     report = build("Scer", None, [names])
     assert report.sections["quality"] == {"busco_complete": None, "qv": None}
+    assert report.sections["genome"]["t2t"] is None
+    assert "telomeres" not in report.sections
+    assert report.tables["chromosomes"].rows[0][4:] == (None, None, None)
     assert "expression" not in report.sections
 
 

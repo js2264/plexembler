@@ -163,11 +163,11 @@ X.Y.Z runs. A minor release that breaks something says so under *Breaking
 changes* in its changelog section, and comes with `docs/upgrading.md` ([the
 plan's versions](plan.md#versions-0x-for-good)).
 
-- **PyPI's trusted publishing** waits for the repository variable
-  `PUBLISH_PYPI` to be `true` (docs/plan.md, T1, T8), once PyPI has
+- **PyPI's trusted publishing** runs when the repository variable
+  `PUBLISH_PYPI` is `true` (docs/plan.md, T1, T8), PyPI having
   `js2264/plexembler`'s `release.yml`, environment `pypi`, as the trusted
-  publisher of `plexembler`. `uvx plexembler` takes its release from PyPI:
-  until then, it has none to take.
+  publisher of `plexembler`: it published 0.5.0rc1, 0.5.0rc2 and 0.5.0.
+  `uvx plexembler` takes its release from PyPI.
 
 ### Release candidates
 

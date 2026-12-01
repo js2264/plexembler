@@ -5,7 +5,9 @@
 // from the library's enzymes (none for Micro-C), then YaHS again on its own
 // scaffolds (-a), which joins what its first pass left apart; YaHS's joins
 // scored by the same pairs, parsed and deduplicated on the contigs and placed
-// on the scaffolds through YaHS's AGP (plexembler junctions --contigs); the
+// on the scaffolds through YaHS's AGP, a join of two contig ends that each hold
+// a telomere unsupported whatever its pairs (plexembler junctions --contigs,
+// the contigs' telomeres from TELOMERES); the
 // scaffolds named, chromosomes first, once the joins the pairs do not support
 // are cut (plexembler finalize --cut).
 //
@@ -27,6 +29,7 @@ workflow SCAFFOLD {
     take:
     ch_contigs // channel: [ val(meta), path(fasta) ], each species' screened contigs
     ch_reads   // channel: [ val(meta), [ path(R1), path(R2) ] ], each species' split reads (POOL_DECONVOLVE.out.reads)
+    ch_telomeres // channel: [ val(meta), path(tsv) ], each species' contigs' telomeres (TELOMERES.out.table)
 
     main:
 
@@ -101,6 +104,12 @@ workflow SCAFFOLD {
     JUNCTIONS_SCAFFOLDS(
         PAIRTOOLS_DEDUP_CONTIGS.out.pairs
             .join(YAHS_RESCAFFOLD.out.scaffolds_agp)
+            .map { meta, pairs, agp -> [meta.id, meta, pairs, agp] }
+            .join(ch_telomeres.map { meta, table -> [meta.id, table] }, remainder: true)
+            // A species' telomeres without its pairs (no Hi-C) come as a
+            // shorter row, left out; its pairs without telomeres, scored alone.
+            .filter { row -> row.size() == 5 && row[1] != null }
+            .map { _id, meta, pairs, agp, table -> [meta, pairs, agp, table ?: []] }
     )
 
     //

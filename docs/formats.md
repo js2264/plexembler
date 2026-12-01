@@ -151,11 +151,14 @@ MultiQC column changes or goes.
 | `genome` | `length_bp` | bp |  |
 | `genome` | `length_mb` | Mb | Genome (Mb) |
 | `genome` | `chromosomes` |  | Chromosomes |
+| `genome` | `t2t` | chromosomes | T2T |
 | `genome` | `chromosomes_bp`, `organelles`, `unplaced` | bp; sequences |  |
 | `quality` | `busco_complete` | % | BUSCO (%) |
 | `quality` | `busco_single`, `busco_duplicated`, `busco_fragmented`, `busco_missing`, `busco_n` | %; genes |  |
 | `quality` | `qv` | Phred | QV |
 | `scaffolding` | `joins`, `supported`, `unsupported`, `thin` | joins |  |
+| `telomeres` | `both_ends`, `one_end` | sequences |  |
+| `telomeres` | `internal`, `ends_joined` | tracts; pairs of tracts |  |
 | `annotation` | `genes` |  | Genes |
 | `annotation` | `transcripts`, `genes_with_introns` |  |  |
 | `annotation` | `proteins_busco_complete` | % | BUSCO, proteins (%) |
@@ -167,12 +170,16 @@ MultiQC column changes or goes.
 And its tables: `candidates` (each assembly candidate's `candidate`, `kept`,
 `busco_complete`, `qv`, `contigs`, `contig_n50`, `total_length`), `libraries`
 (the species' `pairs` and `share` of each pooled library), `chromosomes` (each
-sequence's `name`, `length_bp`, `role`, `original_name`), `expression` (each
+sequence's `name`, `length_bp`, `role`, `original_name`, and its telomeres:
+`left_telomere_bp`, `right_telomere_bp`, 0 for none, and
+`internal_telomeres`), `expression` (each
 library's `pairs_on_genes`), `closest_genomes` (each match's `rank`,
 `accession`, `name`, `ani`, `species_containment`, `match_containment`,
 `lineage`) and `alignment_to_closest` (the dotplot's table: each sequence's
 `genome`, `sequence`, `label`, `length_bp`, `aligned_pct`, `identity`,
-`best_match`, `best_match_share`, `strand`). The `closest_genome` section's
+`best_match`, `best_match_share`, `strand`). The genome's `t2t` counts its
+chromosomes with a telomere at each end; the `telomeres` section counts every
+sequence's ([`plexembler telomeres`](cli.md#telomeres)). The `closest_genome` section's
 `species_aligned` and `reference_aligned` are the shares of each genome aligned
 to the other, and its `identity` the species' sequences' identity, weighed by
 their aligned bases.

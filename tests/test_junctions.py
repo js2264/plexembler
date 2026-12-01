@@ -407,8 +407,12 @@ def test_the_command(agp, tmp_path: Path, plain):
         "right_seen",
         "flip",
         "flip_ratio",
+        "left_telomere",
+        "right_telomere",
     ]
-    assert table[2].split("\t")[7:] == ["unsupported", "1.00", "1.00", "left", "0.000"]
+    assert table[2].split("\t")[7:] == [
+        "unsupported", "1.00", "1.00", "left", "0.000", "NA", "NA"
+    ]  # fmt: skip
     multiqc = (outdir / "Scer.junctions_mqc.tsv").read_text()
     assert "Scer\t2\t1\t1\t0" in multiqc
     log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
@@ -427,3 +431,85 @@ def test_the_command(agp, tmp_path: Path, plain):
     )
     assert lifted.exit_code == 0, lifted.output
     assert (outdir / "Scer.junctions.tsv").read_text().splitlines() == table
+
+
+def telomere_table(path: Path, rows: list[tuple[str, int, int, int]]) -> Path:
+    """A table of ``plexembler telomeres``: each contig's length and its
+    telomeres at its start and at its end."""
+    lines = ["sequence\tlength_bp\tleft_bp\tright_bp\ttelomeres\tinternal\tfusions"]
+    lines += [
+        f"{name}\t{length}\t{left}\t{right}\tNA\t0\t0"
+        for name, length, left, right in rows
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="ascii")
+    return path
+
+
+def test_a_join_of_two_telomeres_is_unsupported(agp, tmp_path: Path):
+    """A and B, truly neighbours by their pairs, each with a telomere at the end
+    the join meets: two chromosome ends, joined, whatever the pairs. C is laid
+    reversed: its start meets B's end, and its own start's telomere counts."""
+    pairs = pairs_file(tmp_path / "Scer.pairs")
+    table = telomere_table(
+        tmp_path / "Scer.telomeres.tsv",
+        [
+            ("Scer_a", LENGTH, 300, 250),
+            ("Scer_b", LENGTH, 280, 0),
+            ("Scer_c", LENGTH, 0, 0),
+        ],
+    )
+    from plexembler.telomeres import read_table
+
+    found = score(agp, pairs, window=10_000, telomeres=read_table(table))
+    first, second = found
+    assert (first.left_telomere, first.right_telomere) == (250, 280)
+    assert first.telomeres and first.verdict == "unsupported"
+    assert (second.left_telomere, second.right_telomere) == (0, 0)
+    assert not second.telomeres
+    # A telomere on one side alone does not tell: the pairs do.
+    one = telomere_table(tmp_path / "one.tsv", [("Scer_a", LENGTH, 0, 250)])
+    found = score(agp, pairs, window=10_000, telomeres=read_table(one))
+    assert found[0].verdict == "supported" and found[0].left_telomere == 250
+
+
+def test_a_telomere_at_the_far_end_or_of_a_part_does_not_count(tmp_path: Path):
+    """A contig laid reversed brings its start to the join; a part of a contig
+    that stops short of its end has none of its telomere at the join."""
+    from plexembler.junctions import Component, telomere_at
+
+    ends = {"ctg": (1_000, 120, 90)}
+    whole = Component(0, 1_000, "ctg", 0, 1_000, "+")
+    assert telomere_at(whole, "right", ends) == 90
+    assert telomere_at(whole, "left", ends) == 120
+    reversed_ = Component(0, 1_000, "ctg", 0, 1_000, "-")
+    assert telomere_at(reversed_, "right", ends) == 120
+    assert telomere_at(reversed_, "left", ends) == 90
+    part = Component(0, 600, "ctg", 0, 600, "+")
+    assert telomere_at(part, "right", ends) == 0
+    assert telomere_at(part, "left", ends) == 120
+    assert telomere_at(Component(0, 10, "other"), "left", ends) == 0
+
+
+def test_the_command_with_telomeres(agp, tmp_path: Path, plain):
+    pairs = pairs_file(tmp_path / "Scer.pairs")
+    table = telomere_table(
+        tmp_path / "Scer.telomeres.tsv",
+        [("Scer_a", LENGTH, 0, 250), ("Scer_b", LENGTH, 280, 0)],
+    )
+    outdir = tmp_path / "out"
+    arguments = ["junctions", str(pairs), "-a", str(agp), "-p", "Scer", "-o", str(outdir), "-w", "10000", "-t", str(table)]  # fmt: skip
+    result = CliRunner().invoke(cli, arguments)
+    assert result.exit_code == 0, result.output
+    rows = [
+        r.split("\t") for r in (outdir / "Scer.junctions.tsv").read_text().splitlines()
+    ]
+    assert rows[1][7] == "unsupported" and rows[1][12:] == ["250", "280"]
+    assert rows[2][12:] == ["0", "0"]
+    log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
+    assert (
+        "joins two chromosome ends, a telomere on each side (250 and 280 bases)" in log
+    )
+    bad = tmp_path / "bad.tsv"
+    bad.write_text("sequence\tlength_bp\n", encoding="ascii")
+    result = CliRunner().invoke(cli, [*arguments[:-1], str(bad), "--force"])
+    assert result.exit_code == 1 and "no column left_bp" in plain(result.output)

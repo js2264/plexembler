@@ -1,0 +1,93 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "plexembler_telomeres"
+description: Finds a species' telomeric repeat and its tracts, at each sequence's ends and inside it
+keywords:
+  - telomere
+  - t2t
+  - genome
+tools:
+  - "plexembler":
+      description: "The companion package of js2264/plexembler"
+      homepage: "https://js2264.github.io/plexembler/"
+      documentation: "https://js2264.github.io/plexembler/cli/#telomeres"
+      tool_dev_url: "https://github.com/js2264/plexembler"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The species' meta map; its telomere_repeat, when the samplesheet gives one
+    - fasta:
+        type: file
+        description: The species' contigs or genome
+        pattern: "*.{fa,fasta,fna}{,.gz}"
+    - candidates:
+        type: file
+        description: tidk explore's table of candidate repeats, or a telomere_repeat.tsv of plexembler telomeres; optional
+        pattern: "*.tsv"
+output:
+  table:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.telomeres.tsv:
+          type: file
+          description: Each sequence's telomeres at its start and at its end, and its internal tracts
+          pattern: "*.telomeres.tsv"
+  bed:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.telomeres.bed:
+          type: file
+          description: Every tract of the repeat, at the ends and inside
+          pattern: "*.telomeres.bed"
+  repeat:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.telomere_repeat.tsv:
+          type: file
+          description: The candidate repeats, the ends where each points outwards and inwards, and the one chosen
+          pattern: "*.telomere_repeat.tsv"
+  multiqc:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.telomeres_mqc.tsv:
+          type: file
+          description: The telomeres, for MultiQC
+          pattern: "*_mqc.tsv"
+  log:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - "*.log":
+          type: file
+          description: The command's log
+          pattern: "*.log"
+  versions_plexembler:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: The tool's version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: The tool's version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

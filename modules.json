@@ -248,6 +248,11 @@
             "git_sha": "f72135da1c6152ac6826c8048259eda4bde5b538",
             "installed_by": ["modules"]
           },
+          "tidk/explore": {
+            "branch": "master",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+            "installed_by": ["modules"]
+          },
           "trnascanse": {
             "branch": "master",
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
