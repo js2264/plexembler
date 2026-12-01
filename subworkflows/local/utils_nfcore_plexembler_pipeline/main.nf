@@ -34,6 +34,8 @@ workflow PIPELINE_INITIALISATION {
     gene_predictor    //  string: What predicts the genes (--gene_predictor)
     ont_polisher      //  string: What polishes the contigs with nanopore reads (--ont_polisher)
     skip_map_checks   // boolean: Leave out the maps' checks by chromosomix (--skip_map_checks)
+    mito_annotator    //  string: The mitochondrial genes' annotator (--mito_annotator)
+    codetta_db        //  string: Codetta's profile HMMs, or null (--codetta_db)
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
@@ -94,7 +96,7 @@ workflow PIPELINE_INITIALISATION {
     validateAssemblers(species_rows, assemblers.tokenize(','))
     // The steps' environments are conda's (micromamba's), not a container's.
     if (workflow.profile.tokenize(',').intersect(['conda', 'mamba', 'micromamba']).size() >= 1) {
-        validateCondaSteps(gene_predictor, ont_polisher, skip_map_checks)
+        validateCondaSteps(gene_predictor, ont_polisher, skip_map_checks, mito_annotator, codetta_db)
     }
 
     emit:
@@ -219,11 +221,12 @@ def validateScaffolders(species, libraries) {
 //
 // The steps that have no conda environment, refused with conda (-profile conda,
 // mamba, micromamba): BRAKER3, whose authors support it in their container
-// alone, and Dorado and chromosomix, which have no conda package. conda's
-// profiles leave chromosomix's map checks out (nextflow.config): only
-// --skip_map_checks false asks for them.
+// alone, Dorado, chromosomix and MFannot, which have no conda package, and
+// Codetta, which plexembler's image holds. conda's profiles leave
+// chromosomix's map checks and MFannot out (nextflow.config): only
+// --skip_map_checks false and --mito_annotator mfannot ask for them.
 //
-def validateCondaSteps(gene_predictor, ont_polisher, skip_map_checks) {
+def validateCondaSteps(gene_predictor, ont_polisher, skip_map_checks, mito_annotator, codetta_db) {
     if (gene_predictor == 'braker') {
         error("--gene_predictor braker: BRAKER3 runs in a container alone, and conda's profiles run none: choose --gene_predictor augustus, or a container engine (docs/usage.md)")
     }
@@ -232,6 +235,12 @@ def validateCondaSteps(gene_predictor, ont_polisher, skip_map_checks) {
     }
     if (!skip_map_checks) {
         error("--skip_map_checks false: chromosomix, which checks the maps, has no conda package: leave the maps' checks out, as conda's profiles do, or use a container engine (docs/usage.md)")
+    }
+    if (mito_annotator == 'mfannot') {
+        error("--mito_annotator mfannot: MFannot, which annotates the mitochondrion, has no conda package: choose --mito_annotator none, as conda's profiles do, or a container engine (docs/usage.md)")
+    }
+    if (codetta_db) {
+        error("--codetta_db: Codetta, which infers the genetic code, runs in plexembler's image only: leave --codetta_db out, or use a container engine (docs/usage.md)")
     }
 }
 
@@ -344,6 +353,16 @@ def toolCitationText() {
             "AUGUSTUS (Stanke et al. 2008),",
             "tRNAscan-SE (Chan et al. 2021),",
             "barrnap (Seemann),",
+            "Codetta (Shulgina et al. 2021),",
+            "HMMER (Eddy 2011),",
+            "AGAT (Dainat),",
+            "OMArk (Nevers et al. 2025),",
+            "OMAmer (Rossier et al. 2021),",
+            "eggNOG-mapper (Cantalapiedra et al. 2021),",
+            "InterProScan (Jones et al. 2014),",
+            "Infernal (Nawrocki and Eddy 2013),",
+            "Rfam (Kalvari et al. 2021),",
+            "MFannot (Lang et al. 2023),",
             "featureCounts (Liao et al. 2014),",
             "deepTools (Ramírez et al. 2016),",
             "aria2 (Tsujikawa),",
@@ -390,6 +409,16 @@ def toolBibliographyText() {
             "<li>Stanke, M., Diekhans, M., Baertsch, R., & Haussler, D. (2008). Using native and syntenically mapped cDNA alignments to improve de novo gene finding. Bioinformatics, 24(5), 637-644. doi: 10.1093/bioinformatics/btn013</li>",
             "<li>Chan, P. P., Lin, B. Y., Mak, A. J., & Lowe, T. M. (2021). tRNAscan-SE 2.0: improved detection and functional classification of transfer RNA genes. Nucleic Acids Research, 49(16), 9077-9096. doi: 10.1093/nar/gkab688</li>",
             "<li>Seemann, T. barrnap: BAsic Rapid Ribosomal RNA Predictor. URL: https://github.com/tseemann/barrnap</li>",
+            "<li>Shulgina, Y., & Eddy, S. R. (2021). A computational screen for alternative genetic codes in over 250,000 genomes. eLife, 10, e71402. doi: 10.7554/eLife.71402</li>",
+            "<li>Eddy, S. R. (2011). Accelerated Profile HMM Searches. PLoS Computational Biology, 7(10), e1002195. doi: 10.1371/journal.pcbi.1002195</li>",
+            "<li>Dainat, J. AGAT: Another Gff Analysis Toolkit to handle annotations in any GTF/GFF format. Zenodo. doi: 10.5281/zenodo.3552717</li>",
+            "<li>Nevers, Y., Warwick Vesztrocy, A., Rossier, V., Train, C. M., Altenhoff, A., Dessimoz, C., & Glover, N. M. (2025). Quality assessment of gene repertoire annotations with OMArk. Nature Biotechnology, 43(1), 124-133. doi: 10.1038/s41587-024-02147-w</li>",
+            "<li>Rossier, V., Warwick Vesztrocy, A., Robinson-Rechavi, M., & Dessimoz, C. (2021). OMAmer: tree-driven and alignment-free protein assignment to subfamilies outperforms closest sequence approaches. Bioinformatics, 37(18), 2866-2873. doi: 10.1093/bioinformatics/btab219</li>",
+            "<li>Cantalapiedra, C. P., Hernández-Plaza, A., Letunic, I., Bork, P., & Huerta-Cepas, J. (2021). eggNOG-mapper v2: Functional Annotation, Orthology Assignments, and Domain Prediction at the Metagenomic Scale. Molecular Biology and Evolution, 38(12), 5825-5829. doi: 10.1093/molbev/msab293</li>",
+            "<li>Jones, P., Binns, D., Chang, H. Y., Fraser, M., Li, W., McAnulla, C., ... & Hunter, S. (2014). InterProScan 5: genome-scale protein function classification. Bioinformatics, 30(9), 1236-1240. doi: 10.1093/bioinformatics/btu031</li>",
+            "<li>Nawrocki, E. P., & Eddy, S. R. (2013). Infernal 1.1: 100-fold faster RNA homology searches. Bioinformatics, 29(22), 2933-2935. doi: 10.1093/bioinformatics/btt509</li>",
+            "<li>Kalvari, I., Nawrocki, E. P., Ontiveros-Palacios, N., Argasinska, J., Lamkiewicz, K., Marz, M., ... & Petrov, A. I. (2021). Rfam 14: expanded coverage of metagenomic, viral and microRNA families. Nucleic Acids Research, 49(D1), D192-D200. doi: 10.1093/nar/gkaa1047</li>",
+            "<li>Lang, B. F., Beck, N., Prince, S., Sarrasin, M., Rioux, P., & Burger, G. (2023). Mitochondrial genome annotation with MFannot: a critical analysis of gene identification and gene model prediction. Frontiers in Plant Science, 14, 1222186. doi: 10.3389/fpls.2023.1222186</li>",
             "<li>Liao, Y., Smyth, G. K., & Shi, W. (2014). featureCounts: an efficient general purpose program for assigning sequence reads to genomic features. Bioinformatics, 30(7), 923-930. doi: 10.1093/bioinformatics/btt656</li>",
             "<li>Ramírez, F., et al. (2016). deepTools2: a next generation web server for deep-sequencing data analysis. Nucleic Acids Research, 44(W1), W160-W165. doi: 10.1093/nar/gkw257</li>",
             "<li>Tsujikawa, T. aria2. URL: https://github.com/aria2/aria2</li>",

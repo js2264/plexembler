@@ -139,6 +139,60 @@ in its order. The numbers are those of minimap2's primary alignments.
 | `best_match_share` | The share of its aligned bases that align to that one, in percent: under 100, it aligns to several (a translocation, a fusion) |
 | `strand` | `+` when most of what aligns to `best_match` is on the same strand, `-` on the other |
 
+## The genetic code { #genetic-code }
+
+What [`plexembler code`](cli.md#code) writes from Codetta's inference,
+`<species>.genetic_code.tsv`: tab-separated, with a header and one row.
+
+| Column | Description |
+|---|---|
+| `species` | The species |
+| `inferred` | Codetta's inference: an amino acid for each of the 64 codons, in TCAG order (`TTT`, `TTC`, `TTA`, `TTG`, `TCT`, …), `?` for a codon it could not tell (the stop codons among them) |
+| `table` | NCBI's translation table the inference fits: the one with the fewest disagreements; on a tie, the one given when it is among them, else the lowest number |
+| `disagreements` | The codons the table translates otherwise than Codetta inferred, as `CTG:L>S` (the table's amino acid, then Codetta's; `*` a stop), joined by `,`; `none` |
+| `given` | The samplesheet's `genetic_code`; `NA` when it gives none |
+| `verdict` | `inferred` (none given), `agrees` (the table is the one given) or `differs` (it is not: the log warns) |
+| `used` | The code the species' genes are translated with: the one given, or else the table inferred |
+
+## The genes' functions { #functions-table }
+
+What [`plexembler functions`](cli.md#functions) writes from eggNOG-mapper's
+annotations and InterProScan's matches, either or both,
+`<species>.functions.tsv`: tab-separated, with a header, a row per gene that
+either found something for, sorted. A list's items are sorted, without
+repeats, joined by `,`; `NA` for none.
+
+| Column | Description |
+|---|---|
+| `gene` | The gene: its protein's name less `-T<n>`, its proteins' findings together |
+| `name` | eggNOG-mapper's preferred name |
+| `description` | eggNOG-mapper's description, or else InterPro's first entry's |
+| `cog` | eggNOG-mapper's COG categories (letters) |
+| `go` | The GO terms of both |
+| `ec` | eggNOG-mapper's EC numbers |
+| `kegg_ko` | eggNOG-mapper's KEGG orthologues (`K02263`) |
+| `pfam` | Pfam's domains: eggNOG-mapper's names, InterProScan's accessions |
+| `interpro` | InterPro's entries (`IPR004203`) |
+
+## The mitochondrion's genes { #mito-table }
+
+What [`plexembler mito`](cli.md#mito) writes from MFannot's masterfile:
+`<species>.mito.gff3`, a `gene` per gene and under it its exons (`CDS` for a
+protein, `tRNA`, `rRNA` or `ncRNA` for an RNA), and `<species>.mito.tsv`,
+tab-separated, with a header, a row per gene in the sequence's order. An open
+reading frame in an intron (`cox1-I1-orf777`) is a gene of its own; introns
+are left out.
+
+| Column | Description |
+|---|---|
+| `gene` | Its ID: `<species>_mt_<name>` |
+| `name` | MFannot's name (`cox1`, `rns`, `trnA(ugc)`) |
+| `kind` | `protein`, `rRNA` (`rns`, `rnl`, `rrn5`), `tRNA` (`trn…`) or `ncRNA` (`rnp…`, RNase P's RNA) |
+| `sequence` | The mitochondrion's name in the genome (`<species>_chrM`) |
+| `start`, `end` | Its first and last bases, 1-based, as MFannot placed it |
+| `strand` | `+` or `-` |
+| `exons` | Its exons; 1 for a gene without introns |
+
 ## The report of a species
 
 `plexembler report` (milestone 6 of the [plan](plan.md)) writes the report of
@@ -177,6 +231,11 @@ MultiQC column changes or goes.
 | `annotation` | `genes` |  | Genes |
 | `annotation` | `transcripts`, `genes_with_introns` |  |  |
 | `annotation` | `proteins_busco_complete` | % | BUSCO, proteins (%) |
+| `annotation` | `genetic_code`, `genetic_code_inferred`, `genetic_code_verdict`, `genetic_code_disagreements` | NCBI's tables ([the genetic code](#genetic-code)) |  |
+| `annotation` | `omark_single`, `omark_duplicated`, `omark_missing` | % of OMArk's conserved HOGs |  |
+| `annotation` | `omark_consistent`, `omark_inconsistent`, `omark_contaminants`, `omark_unknown` | % of the proteins |  |
+| `annotation` | `genes_with_function`, `genes_named`, `genes_with_go` | genes |  |
+| `mitochondrion` | `sequence`, `genes`, `proteins`, `rrnas`, `trnas`, `other_rnas` | genes |  |
 | `expression` | `libraries`, `pairs_on_genes` | pairs |  |
 | `closest_genome` | `matches`, `accession`, `name`, `lineage`, `sequence` |  |  |
 | `closest_genome` | `ani`, `species_containment`, `match_containment` | % |  |
@@ -189,7 +248,8 @@ sequence's `name`, `length_bp`, `role`, `original_name`, and its telomeres:
 `left_telomere_bp`, `right_telomere_bp`, 0 for none, and
 `internal_telomeres`), `scaffold_candidates` (each scaffolding candidate's
 `candidate`, `kept`, `long_scaffolds`, `t2t`, `joins`, `thin_joins`,
-`scaffold_n50`), `expression` (each
+`scaffold_n50`), `mitochondrion` (each of its genes' `gene`, `kind`,
+`start`, `end`, `strand`, `exons`), `expression` (each
 library's `pairs_on_genes`), `closest_genomes` (each match's `rank`,
 `accession`, `name`, `ani`, `species_containment`, `match_containment`,
 `lineage`) and `alignment_to_closest` (the dotplot's table: each sequence's

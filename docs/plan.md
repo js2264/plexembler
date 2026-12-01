@@ -50,7 +50,7 @@ fixed.) A pull request that ticks a box, or adds one, updates these tables
 | M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | 0.5.0: done |
 | M2 · The pool, split | 7 of 11 | passes | passes | 0.5.0, in part |
 | M3 · Chromosomes | 6 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
-| M4 · Annotation | 4 of 9 | passes | passes | 0.5.0, in part |
+| M4 · Annotation | 9 of 9 | passes | passes | 0.5.0, in part; the rest unreleased |
 | M5 · Expression and tracks | 1 of 3 | passes | passes | 0.5.0, in part |
 | M6 · Reports and extras | 3 of 9 | (none) | (none) | 0.5.0, in part |
 
@@ -545,22 +545,33 @@ mitochondrial genes.
       `genetic_code`, any of NCBI's tables (CUG is a sense codon in tables 1,
       12 and 26 alike: gene structures do not change, proteins do; a protein
       with a stop inside is warned of), CDS, a table of the genes. AGAT's
-      statistics, to come with the checks.
-- [ ] **The genetic code, checked:** Codetta (Shulgina and Eddy 2021) infers each
-      species' nuclear code from its genome: it is the code used when the
-      samplesheet says `NA`, and a warning when it differs from the one given.
-- [ ] **Non-coding RNAs:** tRNAscan-SE (`-E`), barrnap (`--kingdom euk`: the rDNA
-      locus), Infernal with Rfam. tRNAscan-SE and barrnap done; Infernal, to
-      come (`--rfam_cm`).
-- [ ] **Functions:** eggNOG-mapper (orthologue names, GO, KEGG, EC, Pfam) →
-      `functions.tsv`; InterProScan with `--interproscan_db`.
-- [ ] **The mitochondrial genome's genes,** with the yeast mitochondrial code
-      (table 3): MitoHiFi in its contig mode, or MFannot; the one that annotates
-      the benchmark's mitochondria best.
-- [ ] **Annotation checks:** BUSCO's proteins, OMArk (local), AGAT's statistics,
-      the RNA-seq reads in genes. BUSCO's proteins done, and the RNA-seq reads
-      in genes, featureCounts' summary in MultiQC (M5's counts); OMArk and
-      AGAT's statistics, to come.
+      statistics with the checks.
+- [x] **The genetic code, checked:** Codetta (Shulgina and Eddy 2021) infers each
+      species' nuclear code from its genome, the organelles left out: it is
+      the code used when the samplesheet says `NA`, and a warning when it
+      differs from the one given (`plexembler code`: the table with the
+      fewest disagreements, on a tie the one given). With `--codetta_db`
+      (Codetta's Pfam), a large database: off by default (Decisions). Codetta
+      has no package: plexembler's image holds it, at v2.0's commit, with
+      HMMER 3.4 (bioconda has Codetta's 3.3.2 for amd64 alone).
+- [x] **Non-coding RNAs:** tRNAscan-SE (`-E`), barrnap (`--kingdom euk`: the rDNA
+      locus), Infernal with Rfam (`--rfam_cm`, `cmscan --cut_ga --rfam`).
+- [x] **Functions:** eggNOG-mapper (orthologue names, GO, KEGG, EC, Pfam) and
+      InterProScan, each with its data (`--eggnog_db`, `--interproscan_db`),
+      either or both → `functions.tsv` (`plexembler functions`).
+- [x] **The mitochondrial genome's genes,** with the yeast mitochondrial code
+      (table 3): MFannot, then `plexembler mito` (GFF3, a table). On the
+      benchmark's mitochondria, MFannot finds the 8 proteins of each yeast's,
+      their introns' ORFs, RNase P's RNA and most tRNAs (S. cerevisiae's 25,
+      S. paradoxus' 23, C. glabrata's 23), and misses three rRNAs of six
+      (S. cerevisiae's rnl, S. paradoxus' rns and rnl). MitoHiFi was not
+      measured: its contig mode needs a related mitogenome, downloaded from
+      NCBI per species, which a pool's run does not have, and it has no conda
+      package either.
+- [x] **Annotation checks:** BUSCO's proteins, OMArk (local, with
+      `--omamer_db`), AGAT's statistics, the RNA-seq reads in genes
+      (featureCounts' summary in MultiQC, M5's counts); OMArk's completeness
+      and consistency in the species' report.
 
 **Done when**, on the benchmark species with reference annotations: ≥ 90 % of
 the characterized reference genes found, the uncharacterized ORFs left out

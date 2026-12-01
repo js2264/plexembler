@@ -260,6 +260,13 @@ workflow PLEXEMBLER {
         params.orthodb_proteins ? file(params.orthodb_proteins, checkIfExists: true) : [],
         params.busco_lineage,
         ch_busco_db,
+        SCAFFOLD.out.names,
+        params.codetta_db ? files("${params.codetta_db}*", checkIfExists: true) : [],
+        params.omamer_db ? file(params.omamer_db, checkIfExists: true) : [],
+        params.eggnog_db ? file(params.eggnog_db, checkIfExists: true) : [],
+        params.interproscan_db ? file(params.interproscan_db, checkIfExists: true) : [],
+        params.rfam_cm ? file(params.rfam_cm, checkIfExists: true) : [],
+        params.mito_annotator,
     )
     ch_multiqc_files = ch_multiqc_files.mix(ANNOTATION.out.multiqc_files)
 
@@ -293,6 +300,10 @@ workflow PLEXEMBLER {
         .mix(TELOMERES_GENOME.out.table.map { meta, table -> [meta.id, table] })
         .mix(ANNOTATION.out.genes.map { meta, table -> [meta.id, table] })
         .mix(ANNOTATION.out.proteins_busco.map { meta, summary -> [meta.id, summary] })
+        .mix(ANNOTATION.out.functions.map { meta, table -> [meta.id, table] })
+        .mix(ANNOTATION.out.mito_genes.map { meta, table -> [meta.id, table] })
+        .mix(ANNOTATION.out.codes.map { meta, table -> [meta.id, table] })
+        .mix(ANNOTATION.out.omark.map { meta, summary -> [meta.id, summary] })
         .mix(EXPRESSION.out.counts.map { meta, table -> [meta.id, table] })
         .mix(ch_closest_files.map { meta, file -> [meta.id, file] })
     def ch_pool_files = POOL_DECONVOLVE_SCREENED.out.table.map { meta, table -> [meta.pool, table] }

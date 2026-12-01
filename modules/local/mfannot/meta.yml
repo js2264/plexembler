@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mfannot"
+description: Annotates a species' mitochondrion with MFannot
+keywords:
+  - mitochondrion
+  - organelle
+  - annotation
+tools:
+  - "mfannot":
+      description: "Annotation of mitochondrial and plastid genomes"
+      homepage: "https://github.com/BFL-lab/Mfannot"
+      documentation: "https://github.com/BFL-lab/Mfannot"
+      tool_dev_url: "https://github.com/BFL-lab/Mfannot"
+      licence: ["GPL-3.0"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The species' meta map
+    - genome:
+        type: file
+        description: The species' genome
+        pattern: "*.{fa,fasta,fna}{,.gz}"
+    - mitochondrion:
+        type: string
+        description: The mitochondrion's name in the genome (<species>_chrM)
+output:
+  masterfile:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.mfannot.new:
+          type: file
+          description: "MFannot's masterfile: the sequence, its features' ends as comments"
+          pattern: "*.mfannot.new"
+  log:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.mfannot.log:
+          type: file
+          description: MFannot's log
+          pattern: "*.mfannot.log"
+  versions_mfannot:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - mfannot:
+          type: string
+          description: The tool
+      - "mfannot -h 2>&1 | sed -n 's/.*mfannot version \\([0-9.]*\\).*/\\1/p' | head -n 1":
+          type: eval
+          description: The tool's version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - mfannot:
+          type: string
+          description: The tool
+      - "mfannot -h 2>&1 | sed -n 's/.*mfannot version \\([0-9.]*\\).*/\\1/p' | head -n 1":
+          type: eval
+          description: The tool's version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

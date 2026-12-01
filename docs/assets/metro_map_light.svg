@@ -51,7 +51,7 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <rect class="card" x="664.0" y="30.0" width="550.0" height="346.0" rx="16"/>
 <rect class="card" x="726.0" y="390.0" width="624.0" height="208.0" rx="16"/>
 <rect class="card" x="232.0" y="390.0" width="480.0" height="208.0" rx="16"/>
-<rect class="card" x="196.0" y="612.0" width="759.0" height="244.0" rx="16"/>
+<rect class="card" x="196.0" y="612.0" width="759.0" height="264.0" rx="16"/>
 <rect class="card" x="967.0" y="612.0" width="485.0" height="152.0" rx="16"/>
 </g>
 <circle class="chip" cx="134.0" cy="52.0" r="11.5"/>
@@ -78,12 +78,12 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <path class="lane-edge" stroke="#4C1D95" d="M 92.0 296.0 L 1320.0 296.0 A 72.0 72.0 0 0 1 1392.0 368.0 L 1392.0 436.0 A 72.0 72.0 0 0 1 1320.0 508.0 L 144.0 508.0 A 72.0 72.0 0 0 0 72.0 580.0 L 72.0 658.0 A 72.0 72.0 0 0 0 144.0 730.0 L 1400.0 730.0"/>
 <path class="lane-edge" stroke="#1E3A8A" d="M 92.0 141.0 L 97.2 141.0 A 26.0 26.0 0 0 1 115.6 148.6 L 165.4 198.4 A 26.0 26.0 0 0 0 183.8 206.0 L 1225.0 206.0 A 26.0 26.0 0 0 1 1243.7 213.9 L 1294.3 266.1 A 26.0 26.0 0 0 0 1313.0 274.0 L 1358.0 274.0 A 56.0 56.0 0 0 1 1414.0 330.0 L 1414.0 436.0 A 94.0 94.0 0 0 1 1320.0 530.0 L 768.0 530.0"/>
 <path class="lane-edge" stroke="#7C2D12" d="M 92.0 141.0 L 1191.1 141.0 A 26.0 26.0 0 0 1 1209.6 148.8 L 1303.4 244.2 A 26.0 26.0 0 0 0 1321.9 252.0 L 1373.5 252.0 A 62.5 62.5 0 0 1 1436.0 314.5 L 1436.0 436.0 A 116.0 116.0 0 0 1 1320.0 552.0 L 758.3 552.0 A 20.0 20.0 0 0 1 744.1 546.1 L 733.9 535.9 A 20.0 20.0 0 0 0 719.7 530.0 L 296.0 530.0"/>
-<path class="lane-edge" stroke="#064E3B" d="M 92.0 141.0 L 97.2 141.0 A 26.0 26.0 0 0 0 115.6 133.4 L 165.4 83.6 A 26.0 26.0 0 0 1 183.8 76.0 L 1412.0 76.0 A 56.0 56.0 0 0 1 1468.0 132.0 L 1468.0 852.0 A 56.0 56.0 0 0 1 1412.0 908.0 L 202.0 908.0 A 40.0 40.0 0 0 1 162.0 868.0 L 162.0 792.0 A 40.0 40.0 0 0 1 202.0 752.0 L 499.2 752.0 A 26.0 26.0 0 0 1 517.6 759.6 L 560.4 802.4 A 26.0 26.0 0 0 0 578.8 810.0 L 900.0 810.0"/>
+<path class="lane-edge" stroke="#064E3B" d="M 92.0 141.0 L 97.2 141.0 A 26.0 26.0 0 0 0 115.6 133.4 L 165.4 83.6 A 26.0 26.0 0 0 1 183.8 76.0 L 1412.0 76.0 A 56.0 56.0 0 0 1 1468.0 132.0 L 1468.0 852.0 A 56.0 56.0 0 0 1 1412.0 908.0 L 202.0 908.0 A 40.0 40.0 0 0 1 162.0 868.0 L 162.0 792.0 A 40.0 40.0 0 0 1 202.0 752.0 L 496.9 752.0 A 26.0 26.0 0 0 1 517.8 762.5 L 560.2 819.5 A 26.0 26.0 0 0 0 581.1 830.0 L 900.0 830.0"/>
 </g>
 <path class="lane" id="ont" stroke="#7C3AED" d="M 92.0 296.0 L 1320.0 296.0 A 72.0 72.0 0 0 1 1392.0 368.0 L 1392.0 436.0 A 72.0 72.0 0 0 1 1320.0 508.0 L 144.0 508.0 A 72.0 72.0 0 0 0 72.0 580.0 L 72.0 658.0 A 72.0 72.0 0 0 0 144.0 730.0 L 1400.0 730.0"/>
 <path class="lane" id="wgs" stroke="#2563EB" d="M 92.0 141.0 L 97.2 141.0 A 26.0 26.0 0 0 1 115.6 148.6 L 165.4 198.4 A 26.0 26.0 0 0 0 183.8 206.0 L 1225.0 206.0 A 26.0 26.0 0 0 1 1243.7 213.9 L 1294.3 266.1 A 26.0 26.0 0 0 0 1313.0 274.0 L 1358.0 274.0 A 56.0 56.0 0 0 1 1414.0 330.0 L 1414.0 436.0 A 94.0 94.0 0 0 1 1320.0 530.0 L 768.0 530.0"/>
 <path class="lane" id="hic" stroke="#EA580C" d="M 92.0 141.0 L 1191.1 141.0 A 26.0 26.0 0 0 1 1209.6 148.8 L 1303.4 244.2 A 26.0 26.0 0 0 0 1321.9 252.0 L 1373.5 252.0 A 62.5 62.5 0 0 1 1436.0 314.5 L 1436.0 436.0 A 116.0 116.0 0 0 1 1320.0 552.0 L 758.3 552.0 A 20.0 20.0 0 0 1 744.1 546.1 L 733.9 535.9 A 20.0 20.0 0 0 0 719.7 530.0 L 296.0 530.0"/>
-<path class="lane" id="rnaseq" stroke="#059669" d="M 92.0 141.0 L 97.2 141.0 A 26.0 26.0 0 0 0 115.6 133.4 L 165.4 83.6 A 26.0 26.0 0 0 1 183.8 76.0 L 1412.0 76.0 A 56.0 56.0 0 0 1 1468.0 132.0 L 1468.0 852.0 A 56.0 56.0 0 0 1 1412.0 908.0 L 202.0 908.0 A 40.0 40.0 0 0 1 162.0 868.0 L 162.0 792.0 A 40.0 40.0 0 0 1 202.0 752.0 L 499.2 752.0 A 26.0 26.0 0 0 1 517.6 759.6 L 560.4 802.4 A 26.0 26.0 0 0 0 578.8 810.0 L 900.0 810.0"/>
+<path class="lane" id="rnaseq" stroke="#059669" d="M 92.0 141.0 L 97.2 141.0 A 26.0 26.0 0 0 0 115.6 133.4 L 165.4 83.6 A 26.0 26.0 0 0 1 183.8 76.0 L 1412.0 76.0 A 56.0 56.0 0 0 1 1468.0 132.0 L 1468.0 852.0 A 56.0 56.0 0 0 1 1412.0 908.0 L 202.0 908.0 A 40.0 40.0 0 0 1 162.0 868.0 L 162.0 792.0 A 40.0 40.0 0 0 1 202.0 752.0 L 496.9 752.0 A 26.0 26.0 0 0 1 517.8 762.5 L 560.2 819.5 A 26.0 26.0 0 0 0 581.1 830.0 L 900.0 830.0"/>
 </g>
 <g id="stations" filter="url(#lift-small)">
 <rect class="station" x="211.0" y="65.0" width="22" height="152.0" rx="11"/>
@@ -115,15 +115,17 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <circle class="station" cx="538.0" cy="530.0" r="9"/>
 <circle class="station" cx="444.0" cy="530.0" r="9" stroke-dasharray="4 3.2"/>
 <circle class="station" cx="336.0" cy="530.0" r="9"/>
-<rect class="station" x="239.0" y="719.0" width="22" height="44.0" rx="11"/>
-<circle class="station" cx="365.0" cy="730.0" r="9"/>
-<rect class="station" x="469.0" y="719.0" width="22" height="44.0" rx="11"/>
-<circle class="station" cx="590.0" cy="730.0" r="9"/>
-<circle class="station" cx="695.0" cy="730.0" r="9"/>
-<circle class="station" cx="800.0" cy="730.0" r="9"/>
-<circle class="station" cx="625.0" cy="810.0" r="9"/>
-<circle class="station" cx="740.0" cy="810.0" r="9"/>
-<circle class="station" cx="855.0" cy="810.0" r="9"/>
+<rect class="station" x="221.0" y="719.0" width="22" height="44.0" rx="11"/>
+<circle class="station" cx="328.0" cy="730.0" r="9"/>
+<rect class="station" x="435.0" y="719.0" width="22" height="44.0" rx="11"/>
+<circle class="station" cx="540.0" cy="730.0" r="9"/>
+<circle class="station" cx="615.0" cy="730.0" r="9"/>
+<circle class="station" cx="705.0" cy="730.0" r="9"/>
+<circle class="station" cx="805.0" cy="730.0" r="9" stroke-dasharray="4 3.2"/>
+<circle class="station" cx="905.0" cy="730.0" r="9"/>
+<circle class="station" cx="625.0" cy="830.0" r="9"/>
+<circle class="station" cx="740.0" cy="830.0" r="9"/>
+<circle class="station" cx="855.0" cy="830.0" r="9"/>
 <circle class="station" cx="1075.0" cy="730.0" r="9"/>
 <circle class="station" cx="1170.0" cy="730.0" r="9"/>
 <circle class="station" cx="1268.0" cy="730.0" r="9"/>
@@ -177,19 +179,29 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <text class="label" x="538.0" y="558.0"><tspan>cooler</tspan></text>
 <text class="label muted" x="444.0" y="558.0"><tspan>chromosomix</tspan></text>
 <text class="label" x="336.0" y="558.0"><tspan class="own">junctions</tspan></text>
-<text class="label" x="250.0" y="692.5"><tspan>STAR</tspan></text>
-<text class="label" x="250.0" y="712.0"><tspan class="own">split</tspan></text>
-<text class="label" x="365.0" y="692.5"><tspan>RepeatModeler</tspan></text>
-<text class="label" x="365.0" y="712.0"><tspan>RepeatMasker</tspan></text>
-<text class="label" x="480.0" y="692.5"><tspan>BRAKER3</tspan></text>
-<text class="label" x="480.0" y="712.0"><tspan class="muted">AUGUSTUS</tspan></text>
-<text class="label" x="590.0" y="712.0"><tspan class="own">genes</tspan></text>
-<text class="label" x="695.0" y="712.0"><tspan>BUSCO</tspan></text>
-<text class="label" x="800.0" y="692.5"><tspan>tRNAscan-SE</tspan></text>
-<text class="label" x="800.0" y="712.0"><tspan>barrnap</tspan></text>
-<text class="label" x="625.0" y="838.0"><tspan>featureCounts</tspan></text>
-<text class="label" x="740.0" y="838.0"><tspan class="own">expression</tspan></text>
-<text class="label" x="855.0" y="838.0"><tspan>deepTools</tspan></text>
+<text class="label" x="232.0" y="692.5"><tspan>STAR</tspan></text>
+<text class="label" x="232.0" y="712.0"><tspan class="own">split</tspan></text>
+<text class="label" x="328.0" y="692.5"><tspan>RepeatModeler</tspan></text>
+<text class="label" x="328.0" y="712.0"><tspan>RepeatMasker</tspan></text>
+<text class="label" x="446.0" y="692.5"><tspan>BRAKER3</tspan></text>
+<text class="label" x="446.0" y="712.0"><tspan class="muted">AUGUSTUS</tspan></text>
+<text class="label" x="540.0" y="673.0"><tspan class="muted">Codetta</tspan></text>
+<text class="label" x="540.0" y="692.5"><tspan class="own">code</tspan></text>
+<text class="label" x="540.0" y="712.0"><tspan class="own">genes</tspan></text>
+<text class="label" x="615.0" y="673.0"><tspan>BUSCO</tspan></text>
+<text class="label" x="615.0" y="692.5"><tspan>AGAT</tspan></text>
+<text class="label" x="615.0" y="712.0"><tspan class="muted">OMArk</tspan></text>
+<text class="label" x="705.0" y="673.0"><tspan>tRNAscan-SE</tspan></text>
+<text class="label" x="705.0" y="692.5"><tspan>barrnap</tspan></text>
+<text class="label" x="705.0" y="712.0"><tspan class="muted">Infernal</tspan></text>
+<text class="label muted" x="805.0" y="758.0"><tspan class="muted">eggNOG-mapper</tspan></text>
+<text class="label muted" x="805.0" y="777.5"><tspan class="muted">InterProScan</tspan></text>
+<text class="label muted" x="805.0" y="797.0"><tspan class="own">functions</tspan></text>
+<text class="label" x="905.0" y="692.5"><tspan>MFannot</tspan></text>
+<text class="label" x="905.0" y="712.0"><tspan class="own">mito</tspan></text>
+<text class="label" x="625.0" y="858.0"><tspan>featureCounts</tspan></text>
+<text class="label" x="740.0" y="858.0"><tspan class="own">expression</tspan></text>
+<text class="label" x="855.0" y="858.0"><tspan>deepTools</tspan></text>
 <text class="label" x="1075.0" y="673.0"><tspan>sourmash</tspan></text>
 <text class="label" x="1075.0" y="692.5"><tspan class="own">closest</tspan></text>
 <text class="label" x="1075.0" y="712.0"><tspan class="own">dotplot</tspan></text>
@@ -221,7 +233,7 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <rect x="-6" y="22" width="44" height="14" rx="4" fill="#EA580C" stroke="#7C2D12" stroke-width="1"/>
 <text class="icon" x="16" y="32.6">MCOOL</text>
 </g>
-<g transform="translate(912.0 789.0)">
+<g transform="translate(912.0 809.0)">
 <path d="M 2 0 H 22 L 32 10 V 40 Q 32 42 30 42 H 2 Q 0 42 0 40 V 2 Q 0 0 2 0 Z" fill="#FFFFFF" stroke="#059669" stroke-width="2.5" stroke-linejoin="round"/>
 <path d="M 22 0 V 8 Q 22 10 24 10 H 32" fill="none" stroke="#059669" stroke-width="2.5" stroke-linejoin="round"/>
 <rect x="-6" y="22" width="44" height="14" rx="4" fill="#059669" stroke="#064E3B" stroke-width="1"/>

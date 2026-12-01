@@ -140,6 +140,46 @@ Every tool a step of the pipeline runs, added with its step ([docs/plan.md](docs
 
   > Seemann T. barrnap: BAsic Rapid Ribosomal RNA Predictor.
 
+- [Codetta](https://doi.org/10.7554/eLife.71402)
+
+  > Shulgina Y, Eddy SR. A computational screen for alternative genetic codes in over 250,000 genomes. eLife. 2021 Nov 9;10:e71402. doi: 10.7554/eLife.71402.
+
+- [HMMER](https://doi.org/10.1371/journal.pcbi.1002195)
+
+  > Eddy SR. Accelerated Profile HMM Searches. PLoS Comput Biol. 2011 Oct;7(10):e1002195. doi: 10.1371/journal.pcbi.1002195.
+
+- [AGAT](https://doi.org/10.5281/zenodo.3552717)
+
+  > Dainat J. AGAT: Another Gff Analysis Toolkit to handle annotations in any GTF/GFF format. Zenodo. doi: 10.5281/zenodo.3552717.
+
+- [OMArk](https://doi.org/10.1038/s41587-024-02147-w)
+
+  > Nevers Y, Warwick Vesztrocy A, Rossier V, Train CM, Altenhoff A, Dessimoz C, Glover NM. Quality assessment of gene repertoire annotations with OMArk. Nat Biotechnol. 2025 Jan;43(1):124-133. doi: 10.1038/s41587-024-02147-w.
+
+- [OMAmer](https://doi.org/10.1093/bioinformatics/btab219)
+
+  > Rossier V, Warwick Vesztrocy A, Robinson-Rechavi M, Dessimoz C. OMAmer: tree-driven and alignment-free protein assignment to subfamilies outperforms closest sequence approaches. Bioinformatics. 2021 Sep 15;37(18):2866-2873. doi: 10.1093/bioinformatics/btab219.
+
+- [eggNOG-mapper](https://doi.org/10.1093/molbev/msab293)
+
+  > Cantalapiedra CP, Hernández-Plaza A, Letunic I, Bork P, Huerta-Cepas J. eggNOG-mapper v2: Functional Annotation, Orthology Assignments, and Domain Prediction at the Metagenomic Scale. Mol Biol Evol. 2021 Dec 9;38(12):5825-5829. doi: 10.1093/molbev/msab293.
+
+- [InterProScan](https://doi.org/10.1093/bioinformatics/btu031)
+
+  > Jones P, Binns D, Chang HY, Fraser M, Li W, McAnulla C, McWilliam H, Maslen J, Mitchell A, Nuka G, Pesseat S, Quinn AF, Sangrador-Vegas A, Scheremetjew M, Yong SY, Lopez R, Hunter S. InterProScan 5: genome-scale protein function classification. Bioinformatics. 2014 May 1;30(9):1236-40. doi: 10.1093/bioinformatics/btu031.
+
+- [Infernal](https://doi.org/10.1093/bioinformatics/btt509)
+
+  > Nawrocki EP, Eddy SR. Infernal 1.1: 100-fold faster RNA homology searches. Bioinformatics. 2013 Nov 15;29(22):2933-5. doi: 10.1093/bioinformatics/btt509.
+
+- [Rfam](https://doi.org/10.1093/nar/gkaa1047)
+
+  > Kalvari I, Nawrocki EP, Ontiveros-Palacios N, Argasinska J, Lamkiewicz K, Marz M, Griffiths-Jones S, Toffano-Nioche C, Gautheret D, Weinberg Z, Rivas E, Eddy SR, Finn RD, Bateman A, Petrov AI. Rfam 14: expanded coverage of metagenomic, viral and microRNA families. Nucleic Acids Res. 2021 Jan 8;49(D1):D192-D200. doi: 10.1093/nar/gkaa1047.
+
+- [MFannot](https://doi.org/10.3389/fpls.2023.1222186)
+
+  > Lang BF, Beck N, Prince S, Sarrasin M, Rioux P, Burger G. Mitochondrial genome annotation with MFannot: a critical analysis of gene identification and gene model prediction. Front Plant Sci. 2023 Jun 30;14:1222186. doi: 10.3389/fpls.2023.1222186.
+
 - [featureCounts](https://doi.org/10.1093/bioinformatics/btt656)
 
   > Liao Y, Smyth GK, Shi W. featureCounts: an efficient general purpose program for assigning sequence reads to genomic features. Bioinformatics. 2014 Apr 1;30(7):923-30. doi: 10.1093/bioinformatics/btt656.

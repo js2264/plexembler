@@ -67,7 +67,7 @@ Huva,poolA,ont/Huva.fastq.gz,NA,NA,NA,NA
 | `ploidy` | no | The expected ploidy. A haploid species' assemblies keep no other haplotype's contigs (Flye's `--no-alt-contigs`, hifiasm's `-l0`). | haploid; GenomeScope2's fit of the nanopore k-mers hints at heterozygosity (nanopore errors inflate it), the species' own short reads tell it (milestone 2), and allele balance (milestone 6) |
 | `n_chromosomes` | no | The expected number of nuclear chromosomes: the genome's longest scaffolds, that many, are named its chromosomes ([`plexembler finalize`](cli.md#finalize)); HapHiC's input (to come). | every scaffold of `--min_chromosome` bases (100 kb) or more is a chromosome |
 | `busco_lineage` | no | A BUSCO lineage (`busco --list-datasets`), such as `saccharomycetes_odb12`. | `--busco_lineage`: `auto_euk` by default, BUSCO's choice |
-| `genetic_code` | no | The NCBI translation table of the nuclear genes, any of them: `1`, `12` for the CUG-Ser clade, `26` for the CUG-Ala clade, `6` for most ciliates. The proteins are translated with it ([`plexembler genes`](cli.md#genes)). | `1`; to be inferred from the genome (Codetta, to come) |
+| `genetic_code` | no | The NCBI translation table of the nuclear genes, any of them: `1`, `12` for the CUG-Ser clade, `26` for the CUG-Ala clade, `6` for most ciliates. The proteins are translated with it ([`plexembler genes`](cli.md#genes)). | `1`; with `--codetta_db`, the code Codetta infers from the genome ([annotation](#annotation)) |
 | `telomere_repeat` | no | The telomeric repeat unit (`TGTGGG`), on either strand. | chosen among tidk explore's candidates at the contigs' ends |
 | `assembler` | no | The assembler whose contigs to keep (`flye`, `hifiasm`), whatever the checks say: one of `--assemblers`. | the candidate the checks prefer ([`plexembler select`](cli.md#select)) |
 | `scaffolder` | no | The scaffolding to keep, whatever the checks say: `yahs`, which needs the pool's Hi-C, or `contigs`, the species left unscaffolded. | the candidate the checks prefer ([`plexembler select --step scaffold`](cli.md#select)) |
@@ -297,6 +297,53 @@ CUG is a sense codon in tables 1, 12 and 26 alike, so the gene structures do
 not change, the proteins do. A wrong code shows as proteins with a stop codon
 inside, which the run warns of.
 
+**The genetic code.** With `--codetta_db`, Codetta
+([Shulgina and Eddy 2021](https://doi.org/10.7554/eLife.71402)) infers each
+species' nuclear code from its genome, the organelles left out: it aligns the
+genome's six frames to a database of protein profiles and reads, for each
+codon, the amino acid its aligned positions are.
+[`plexembler code`](cli.md#code) names NCBI's table that fits it. A species
+whose `genetic_code` is `NA` is translated with that table; for one that gives
+its code, the run checks it, and warns when the genome fits another (the code
+given is kept). The database is Codetta's Pfam (`Pfam-A_enone.tar.gz`, as
+[Codetta's README](https://github.com/kshulgina/codetta) says), pressed with
+`hmmpress` or not: `--codetta_db Pfam-A_enone.hmm`, its `.h3*` files beside
+it. Codetta aligns every frame of the genome to every profile: count hours per
+species.
+
+**The annotation's checks.** BUSCO on each species' proteins; AGAT's
+statistics of its genes (`agat_sp_statistics.pl`: genes, exons, introns,
+lengths); and, with `--omamer_db` (OMAmer's `LUCA.h5`, from
+[OMA's downloads](https://omabrowser.org/oma/current/)), OMArk: the share of
+its clade's conserved gene families found (single, duplicated, missing) and of
+its proteins that belong to its lineage, to another (contamination), or to
+none. They are in the species' report.
+
+**The genes' functions.** With `--eggnog_db` (eggNOG-mapper's data, a folder that
+`download_eggnog_data.py` fills), eggNOG-mapper gives each gene its
+orthologues' name, GO terms, KEGG orthologues, EC numbers and Pfam domains;
+with `--interproscan_db` (InterProScan's data, its member databases),
+InterProScan its
+InterPro entries, Pfam domains and GO terms. Either or both are gathered in
+one table per species ([`plexembler functions`](cli.md#functions)).
+
+**The non-coding RNAs.** tRNAscan-SE finds the tRNAs, barrnap the rDNA
+locus's rRNAs; with `--rfam_cm` (a folder holding Rfam's `Rfam.cm`, pressed
+with `cmpress`, and `Rfam.clanin`, from
+[Rfam's FTP](https://ftp.ebi.ac.uk/pub/databases/Rfam/CURRENT/)),
+Infernal searches the genome for Rfam's families (`cmscan --cut_ga --rfam`):
+snRNAs, snoRNAs, RNase P's and MRP's RNAs, the telomerase's.
+
+**The mitochondrion's genes.** MFannot (`--mito_annotator mfannot`, the
+default) annotates each species' mitochondrion, `<species>_chrM`, with the
+yeast mitochondrial code (table 3): its proteins, their exons and introns, the
+introns' ORFs, its rRNAs and tRNAs, as GFF3 and a table
+([`plexembler mito`](cli.md#mito)). On the benchmark's yeasts, it finds the 8
+proteins of S. cerevisiae's, S. paradoxus's and C. glabrata's mitochondria,
+their RNase P RNA and most of their tRNAs; it misses some of the rRNAs (the
+large one of S. cerevisiae and S. paradoxus, the small one of S. paradoxus).
+`--mito_annotator none` leaves it out.
+
 ## Expression
 
 Each species' read pairs of each pooled RNA-seq library (milestone 5 of the
@@ -392,6 +439,7 @@ download:
 | `BUSCO_BUSCO`, `BUSCO_PROTEINS` | The lineages BUSCO chooses, when it is to choose (`auto_euk`) | `--busco_db`, with every lineage BUSCO may choose (`busco --download eukaryota`) |
 | `MEDAKA` | A model Medaka does not come with: R9's, `r941_min_sup_g507`, or a `--medaka_model` of its own (it comes with four of R10.4.1's, the default `r1041_e82_400bps_sup_v5.2.0` among them) | Network on the node that polishes such a species; or `--ont_polisher none` |
 | `PLEXEMBLER_CLOSEST` | The closest genome's sequence, from NCBI | A warning, and no dotplot: the run goes on |
+| `OMARK` | NCBI's taxonomy (ete3's `taxa.sqlite`), at each run, with `--omamer_db` | Network on the node that runs it; or no `--omamer_db` |
 
 On a cluster whose nodes have no network but whose login node does, run the
 downloads there, with a configuration of your own (`-c downloads.config`):
@@ -446,12 +494,14 @@ The first line puts micromamba in `~/.local/bin`, which uv's installer puts on
 `PATH` ([installation](installation.md#with-uv)); `osx-arm64` for an Apple
 silicon Mac.
 
-- **Three steps have no conda environment.** The pipeline refuses two of them
-  with conda at its start: BRAKER3, `--gene_predictor braker`, the default,
-  which its authors support in their container alone (choose `augustus`); and
-  `dorado polish`, `--ont_polisher dorado` (choose `medaka`). The third, each
-  map's report by chromosomix, conda's profiles leave out
-  (`--skip_map_checks` is on), and they refuse `--skip_map_checks false`.
+- **Five steps have no conda environment.** The pipeline refuses three of
+  them with conda at its start: BRAKER3, `--gene_predictor braker`, the
+  default, which its authors support in their container alone (choose
+  `augustus`); `dorado polish`, `--ont_polisher dorado` (choose `medaka`); and
+  Codetta, which plexembler's image holds, `--codetta_db` (leave it out). The
+  other two, each map's report by chromosomix and MFannot, conda's profiles
+  leave out (`--skip_map_checks` is on, `--mito_annotator` is `none`), and
+  they refuse `--skip_map_checks false` and `--mito_annotator mfannot`.
 - **The first run makes the environments**, some 35 and 12 GB for the test
   profile, which takes a while; the next runs reuse them. On a cluster, keep them on shared
   storage (`export NXF_CONDA_CACHEDIR=/shared/conda`), made where there is

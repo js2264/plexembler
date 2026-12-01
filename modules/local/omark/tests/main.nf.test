@@ -1,0 +1,34 @@
+nextflow_process {
+
+    name "Test process OMARK"
+    script "../main.nf"
+    process "OMARK"
+
+    tag "modules"
+    tag "modules_local"
+    tag "omark"
+
+    // OMArk's real run needs OMAmer's database (LUCA.h5, gigabytes): only its
+    // stub here.
+    test("a species' proteins and OMAmer's database - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id: 'sp1' ], file('${moduleDir}/main.nf') ]
+                input[1] = file('${moduleDir}/main.nf')
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.summary.size() == 1 },
+                { assert process.out.results.size() == 1 },
+            )
+        }
+    }
+}

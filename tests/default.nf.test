@@ -84,6 +84,7 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/rnaseq/sp1.rna-ypd-1.bam").exists() },
                 { assert path("$outputDir/species/sp1/annotation/sp1.genes.tsv").readLines().size() > 5 },
                 { assert path("$outputDir/species/sp2/annotation/sp2.proteins.faa.gz").exists() },
+                { assert path("$outputDir/species/sp1/annotation/qc/agat/sp1.agat.stats.txt").exists() },
                 // Its expression and tracks (M5).
                 { assert path("$outputDir/species/sp1/expression/sp1.counts.tsv").readLines()[0] == 'gene\tlength_bp\tYPD_1' },
                 { assert path("$outputDir/species/sp1/tracks/sp1.ont.bigWig").exists() },

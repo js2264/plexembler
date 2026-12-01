@@ -64,6 +64,12 @@ Each species' repeats, genes and non-coding RNAs, and each pooled RNA-seq librar
 | `augustus_species` | AUGUSTUS's model the genes are predicted with: a species it was trained on (augustus --species=help), as close as can be. | `string` | saccharomyces_cerevisiae_S288C |  |  |
 | `braker_train` | BRAKER3 trains its own model on each species (GeneMark-ET/EP/ETP, then AUGUSTUS), instead of predicting with --augustus_species. <details><summary>Help</summary><small>For a species far from any model AUGUSTUS knows, and with enough introns for GeneMark-ET to train on: it fails on a few dozen, as in a yeast's few chromosomes.</small></details>| `boolean` |  |  |  |
 | `orthodb_proteins` | Proteins of related species for BRAKER3, such as OrthoDB's partition of the fungi (Fungi.fa.gz). | `string` |  |  |  |
+| `codetta_db` | Codetta's profile HMMs: a database, pressed or not (Pfam-A_enone.hmm, from eddylab.org, with its .h3f, .h3i, .h3m and .h3p beside it). Each species' genetic code is then inferred from its genome. <details><summary>Help</summary><small>The code inferred is the one a species' genes are translated with when the samplesheet's genetic_code is NA, and a warning when it differs from the one given (docs/usage.md). Codetta runs in plexembler's image: under conda's profiles, the run refuses it. Without it, a species without genetic_code is translated with table 1.</small></details>| `string` |  |  |  |
+| `omamer_db` | OMAmer's database (LUCA.h5, from omabrowser.org): each species' proteins are then checked by OMArk. | `string` |  |  |  |
+| `eggnog_db` | eggNOG-mapper's data: a folder holding eggnog.db and eggnog_proteins.dmnd (download_eggnog_data.py). Each species' genes then get eggNOG's names, GO terms, KEGG orthologues and EC numbers. | `string` |  |  |  |
+| `interproscan_db` | InterProScan's data: a folder holding its member databases. Each species' proteins are then searched for InterPro's entries and GO terms. | `string` |  |  |  |
+| `rfam_cm` | Rfam's covariance models: a folder holding Rfam.cm, pressed (cmpress), and Rfam.clanin. Each species' genome is then searched for Rfam's non-coding RNAs (Infernal's cmscan). | `string` |  |  |  |
+| `mito_annotator` | Each species' mitochondrial genes, with the yeast mitochondrial code: MFannot, or none. (accepted: `mfannot`\|`none`) <details><summary>Help</summary><small>MFannot runs in its image: conda's profiles set none, and the run refuses mfannot under them.</small></details>| `string` | mfannot |  |  |
 
 ## Expression and tracks
 

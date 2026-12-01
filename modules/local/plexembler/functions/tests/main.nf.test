@@ -1,0 +1,67 @@
+nextflow_process {
+
+    name "Test process PLEXEMBLER_FUNCTIONS"
+    script "../main.nf"
+    process "PLEXEMBLER_FUNCTIONS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "plexembler"
+    tag "plexembler/functions"
+
+    test("eggNOG-mapper's annotations and InterProScan's matches") {
+
+        when {
+            process {
+                """
+                def eggnog = file("\${launchDir}/sp1.emapper.annotations")
+                eggnog.text = [
+                    '## emapper-2.1.12',
+                    ['#query', 'seed_ortholog', 'evalue', 'score', 'eggNOG_OGs', 'max_annot_lvl', 'COG_category', 'Description', 'Preferred_name', 'GOs', 'EC', 'KEGG_ko', 'PFAMs'].join('\\t'),
+                    ['sp1_000010-T1', '4932.Q0045', '0', '900', 'KOG1', 'Fungi', 'C', 'cytochrome c oxidase', 'COX1', 'GO:0004129', '7.1.1.9', 'ko:K02256', 'COX1'].join('\\t'),
+                    '',
+                ].join('\\n')
+                def interproscan = file("\${launchDir}/sp1.tsv")
+                interproscan.text = [
+                    ['sp1_000010-T1', 'abc', '500', 'Pfam', 'PF00115', 'COX1', '10', '400', '1e-80', 'T', '01-12-2026', 'IPR000883', 'Cytochrome c oxidase subunit I', 'GO:0004129(InterPro)|GO:0009060(PANTHER)', '-'].join('\\t'),
+                    ['sp1_000020-T1', 'def', '120', 'SMART', 'SM00001', 'kringle', '1', '100', '1e-5', 'T', '01-12-2026', 'IPR000001', 'Kringle', '-', '-'].join('\\t'),
+                    '',
+                ].join('\\n')
+                input[0] = [ [ id: 'sp1' ], eggnog, interproscan ]
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.table[0][1]).readLines().collect { line -> line.split('\t') as List }
+            assertAll(
+                { assert process.success },
+                { assert rows.size() == 3 },
+                { assert rows[1][0..1] == ['sp1_000010', 'COX1'] },
+                { assert rows[1][4] == 'GO:0004129,GO:0009060' },
+                { assert rows[2][0] == 'sp1_000020' },
+                { assert rows[2][2] == 'Kringle' },
+            )
+        }
+    }
+
+    test("eggNOG-mapper's annotations alone - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id: 'sp1' ], file('${moduleDir}/main.nf'), [] ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.table.size() == 1 },
+            )
+        }
+    }
+}

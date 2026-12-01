@@ -1,0 +1,78 @@
+nextflow_process {
+
+    name "Test process PLEXEMBLER_MITO"
+    script "../main.nf"
+    process "PLEXEMBLER_MITO"
+
+    tag "modules"
+    tag "modules_local"
+    tag "plexembler"
+    tag "plexembler/mito"
+
+    test("a masterfile: a tRNA, a gene on the reverse strand, a gene of two exons") {
+
+        when {
+            process {
+                """
+                // As MFannot writes one: each sequence line its first base's
+                // position, the features' ends as comments.
+                def masterfile = file("\${launchDir}/sp1.mfannot.new")
+                masterfile.text = [
+                    '>sp1_chrM',
+                    '     1  AAAAAAAAAA',
+                    ';     G-trnA(ugc) ==> start',
+                    '    11  GGGTGCGGGG',
+                    ';     G-trnA(ugc) ==> end',
+                    ';     G-atp9 <== end',
+                    '    21  CCCCCCCCCC',
+                    ';     G-atp9 <== start',
+                    ';     G-cox1 ==> start',
+                    ';     G-cox1-E1 ==> start',
+                    '    31  ATGATGATGA',
+                    ';     G-cox1-E1 ==> end',
+                    '    41  GTAAGTAAGT',
+                    ';     G-cox1-E2 ==> start',
+                    '    51  TTTTTTTTAA',
+                    ';     G-cox1-E2 ==> end',
+                    ';     G-cox1 ==> end',
+                    '',
+                ].join('\\n')
+                input[0] = [ [ id: 'sp1' ], masterfile ]
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.table[0][1]).readLines().collect { line -> line.split('\t') as List }
+            assertAll(
+                { assert process.success },
+                { assert rows.size() == 4 },
+                { assert rows[1][0..2] == ['sp1_mt_trnA(ugc)', 'trnA(ugc)', 'tRNA'] },
+                { assert rows[2][6] == '-' },
+                { assert rows[3][4..7] == ['31', '60', '+', '2'] },
+                { assert path(process.out.gff3[0][1]).readLines().count { line -> line.contains('\tCDS\t') } == 3 },
+            )
+        }
+    }
+
+    test("a masterfile - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id: 'sp1' ], file('${moduleDir}/main.nf') ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.gff3.size() == 1 },
+                { assert process.out.table.size() == 1 },
+            )
+        }
+    }
+}

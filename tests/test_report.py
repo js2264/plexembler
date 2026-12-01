@@ -130,6 +130,11 @@ def test_the_report(files):
         "proteins_busco_complete": 93.0,
         "transcripts": 3,
         "genes_with_introns": 1,
+        # Steps behind a database that did not run.
+        "genetic_code": None,
+        "omark_single": None,
+        "omark_consistent": None,
+        "genes_with_function": None,
     }
     assert report.sections["expression"] == {"libraries": 2, "pairs_on_genes": 35}
     assert report.tables["libraries"].rows == [("poolA-wgs", 9000, 0.6)]
@@ -242,3 +247,77 @@ def test_a_species_without_a_closest_genome(tmp_path: Path):
     assert section["species_aligned"] is None
     assert report.tables["closest_genomes"].rows == []
     assert report.plots == {}
+
+
+OMARK = """#The selected clade was Saccharomycetaceae
+#Number of conserved HOGs is: 4012
+#Results on conserved HOGs is:
+#S:Single:S, D:Duplicated[U:Unexpected,E:Expected],M:Missing
+3825\t91\t30\t61\t96
+#S:95.34%,D:2.27%[U:0.75%,E:1.52%],M:2.39%
+#On the whole proteome, there are 5806 proteins
+#Of which:
+#A:Consistent (taxonomically)[P:Partial hits,F:Fragmented], I: Inconsistent
+5302\t188\t83\t104\t14\t16\t0\t0\t0\t390
+#A:91.32%[P:3.24%,F:1.43%],I:1.79%[P:0.24%,F:0.28%],C:0.00%[P:0.00%,F:0.00%],U:6.72%
+"""
+
+
+def test_the_annotation_its_code_checks_functions_and_mitochondrion(tmp_path: Path):
+    files = [
+        write(
+            tmp_path / "Scer.genetic_code.tsv",
+            "species\tinferred\ttable\tdisagreements\tgiven\tverdict\tused\n"
+            f"Scer\t{'?' * 64}\t1\tnone\tNA\tinferred\t1\n",
+        ),
+        write(tmp_path / "Scer.omark.sum", OMARK),
+        write(
+            tmp_path / "Scer.functions.tsv",
+            "gene\tname\tdescription\tcog\tgo\tec\tkegg_ko\tpfam\tinterpro\n"
+            "Scer_000010\tCOX4\tcytochrome c oxidase\tC\tGO:0004129\tNA\tK02263\tCOX4\tIPR004203\n"
+            "Scer_000020\tNA\tNA\tNA\tNA\tNA\tNA\tPF00001\tNA\n",
+        ),
+        write(
+            tmp_path / "Scer.mito.tsv",
+            "gene\tname\tkind\tsequence\tstart\tend\tstrand\texons\n"
+            "Scer_mt_cox1\tcox1\tprotein\tScer_chrM\t13818\t26701\t+\t8\n"
+            "Scer_mt_rns\trns\trRNA\tScer_chrM\t6546\t8194\t+\t1\n"
+            "Scer_mt_trnP(ugg)\ttrnP(ugg)\ttRNA\tScer_chrM\t731\t802\t+\t1\n",
+        ),
+    ]
+    found = sort_files(files, "Scer")
+    assert found.genetic_code and found.omark and found.functions and found.mito
+    report = build("Scer", None, files)
+    annotation = report.sections["annotation"]
+    assert annotation["genetic_code"] == 1
+    assert annotation["genetic_code_verdict"] == "inferred"
+    assert annotation["omark_single"] == 95.34
+    assert annotation["omark_missing"] == 2.39
+    assert annotation["omark_consistent"] == 91.32
+    assert annotation["omark_unknown"] == 6.72
+    assert annotation["genes_with_function"] == 2
+    assert annotation["genes_named"] == 1
+    assert annotation["genes_with_go"] == 1
+    assert report.sections["mitochondrion"] == {
+        "sequence": "Scer_chrM",
+        "genes": 3,
+        "proteins": 1,
+        "rrnas": 1,
+        "trnas": 1,
+        "other_rnas": 0,
+    }
+    assert report.tables["mitochondrion"].rows[0] == (
+        "cox1",
+        "protein",
+        13818,
+        26701,
+        "+",
+        8,
+    )
+
+
+def test_an_omark_summary_without_numbers(tmp_path: Path, caplog):
+    files = [write(tmp_path / "Scer.omark.sum", "#nothing here\n")]
+    report = build("Scer", None, files)
+    assert report.sections["annotation"]["omark_single"] is None
+    assert "no OMArk summary" in caplog.text

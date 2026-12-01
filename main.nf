@@ -112,6 +112,8 @@ workflow {
         params.gene_predictor,
         params.ont_polisher,
         params.skip_map_checks,
+        params.mito_annotator,
+        params.codetta_db,
         params.help,
         params.help_full,
         params.show_hidden
