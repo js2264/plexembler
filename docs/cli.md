@@ -54,7 +54,7 @@ plexembler run -profile docker \
 
 ```console
 $ plexembler run --dry-run -profile docker --input species.csv --outdir results
-/usr/local/bin/nextflow run js2264/plexembler -r v0.1.0 -profile docker --input species.csv --outdir results
+/usr/local/bin/nextflow run js2264/plexembler -r v0.5.0 -profile docker --input species.csv --outdir results
 ```
 
 | Option | Default | Description |

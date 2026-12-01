@@ -23,29 +23,36 @@ flowchart LR
 
 ## Progress
 
-Where the plan stands on 2026-11-29: each milestone's boxes, its "Done when"
+Where the plan stands on 2026-12-01: each milestone's boxes, its "Done when"
 on the benchmark, and its release. A milestone is done when every box of it
 is ticked and its "Done when" passes on the benchmark's easy set, which gates
 the benchmarks; the medium and hard sets are reported (T2), the medium set
-the gate once the pipeline passes it. Nothing is released yet: the package
-and the pipeline are at 0.0.0. The benchmark's last complete run
-([2026-11-29](https://github.com/js2264/plexembler/actions/runs/46209064412))
-checked the code `main` merged as js2264/plexembler#12: the checks of
-milestones 1 to 5 read nothing that #11 and #13 changed (the closest genome,
-the report's split). Two changes since bear on milestones 1 and 2's polishing
-and are not benchmarked yet: #14's Polypolish `--careful` on the WGS pairs
-too, and #15's pypolca, nf-core's module (0.4.0). A pull request that ticks a
-box, or adds one, updates these tables (`tests/test_plan.py` checks them).
+the gate once the pipeline passes it. The first release, 0.5.0, is out
+(2026-12-01): on PyPI, as the GitHub release `v0.5.0` and as the image
+`ghcr.io/js2264/plexembler:0.5.0`. It holds milestones 1 to 5 as they stand,
+their open boxes to come, and M6's first steps
+([Versions](#versions-0x-for-good)). Its code was benchmarked as its second
+release candidate: 0.5.0rc2's run
+([2026-11-30](https://github.com/js2264/plexembler/actions/runs/46533342165))
+passed every check of the easy set, and 0.5.0 changes nothing but the
+version (its own run, [46606204241](https://github.com/js2264/plexembler/actions/runs/46606204241),
+runs the same code). The two changes to the polishing that the run of 29
+November had not seen are benchmarked with it: #14's Polypolish `--careful`
+on the WGS pairs too, and #15's pypolca, nf-core's module (0.4.0); milestones
+1 and 2 pass on the easy and medium sets with them. (0.5.0rc1's run failed one
+check of the easy set, one of Spar's planted misjoins unflagged, which #21
+fixed.) A pull request that ticks a box, or adds one, updates these tables
+(`tests/test_plan.py` checks them).
 
 | Milestone | Boxes ticked | "Done when", on the easy set | On the medium set | Release |
 |---|---|---|---|---|
-| M0 · Foundations | 8 of 9 | (none) | (none) | (none) |
-| M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | v0.1.0, to come |
-| M2 · The pool, split | 7 of 11 | passes | passes | |
-| M3 · Chromosomes | 4 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | |
-| M4 · Annotation | 4 of 9 | passes | passes | |
-| M5 · Expression and tracks | 1 of 3 | passes | passes | |
-| M6 · Reports and extras | 3 of 9 | (none) | (none) | |
+| M0 · Foundations | 8 of 9 | (none) | (none) | 0.5.0 |
+| M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | 0.5.0: done |
+| M2 · The pool, split | 7 of 11 | passes | passes | 0.5.0, in part |
+| M3 · Chromosomes | 4 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
+| M4 · Annotation | 4 of 9 | passes | passes | 0.5.0, in part |
+| M5 · Expression and tracks | 1 of 3 | passes | passes | 0.5.0, in part |
+| M6 · Reports and extras | 3 of 9 | (none) | (none) | 0.5.0, in part |
 
 | Track | Boxes ticked |
 |---|---|
@@ -56,7 +63,7 @@ box, or adds one, updates these tables (`tests/test_plan.py` checks them).
 | T5 · GitHub and the infrastructure | 2 of 4 |
 | T6 · nf-core | 1 of 3 |
 | T7 · chromosomix and metacooler | 0 of 3 |
-| T8 · plexembler run, and uv | 3 of 5 |
+| T8 · plexembler run, and uv | 4 of 5 |
 
 ## Versions: 0.x, for good
 
@@ -108,7 +115,7 @@ it applies.
 | Benchmark checks | A misassembly is a misjoin between two pieces over 10 kb each, QUAST's translocations included (a subtelomere's copy at a contig's end is not one); epsilon is judged on the screened contigs, the first split's, before the screen, reported (2026-11-27) |
 | Hi-C polishing | The fallback of a pool without WGS, never a rival to WGS's (2026-11-27): a pool with WGS polishes with it. Milestone 2 asks that it never leave a genome with more errors and be kept when it fixes some; its gain against WGS's is reported, 80 % its aim |
 | Upstream | hicstuff, instaGRAAL, chromosomix and metacooler are attached: their changes are prepared there (T4, T7), and worked around here until they are released |
-| The package's container | An image on GHCR per release, `ghcr.io/js2264/plexembler:X.Y.Z`, built from the released wheel; PyPI later (T1) |
+| The package's container | An image on GHCR per release, `ghcr.io/js2264/plexembler:X.Y.Z`, built from the released wheel; PyPI later (T1), from 0.5.0 on (T8) |
 
 ## How a step is built
 
@@ -720,20 +727,30 @@ pipeline's own steps need a container before the package is anywhere else.
       1, which alone held chrI's left 6 kb), and Spar's chrIII lacks its left
       28 kb.
 - [ ] **What the hard set found** (benchmark run 46047521383, at
-      js2264/plexembler#8's head), beyond the medium set's:
-      - Two of Spar's screened contigs are not its DNA (`Spar_contig_16`,
-        `Spar_contig_20`): bleed-through the screen kept (M2, "Done when").
-      - Spar's WGS pairs of the first split are 99.48 % its own, under the
-        99.5 % (on the screened contigs, 100.00 %).
-      - Scer's and Spar's genomes have 4 misassemblies each that their
-        assemblies do not have (Cgla's, 1), and `plexembler junctions` flags
-        none of their 11 joins: misjoins it cannot see, or overlaps at true
-        joins, which QUAST counts too, to be told apart.
-      - One of Cgla's two planted misjoins goes unflagged, and one of Spar's
-        three true joins (its chromosomes cut in two and laid back) is not
-        scored supported.
-      - The QV after polishing is under 40 for every species (32.1, 38.5 and
-        39.3, against the references).
+      js2264/plexembler#8's head; again in 0.5.0rc2's run, 46533342165, whose
+      numbers these are, #8's in brackets), beyond the medium set's:
+      - One of Spar's screened contigs is not its DNA (`Spar_contig_23`; two,
+        `Spar_contig_16` and `Spar_contig_20`): bleed-through the screen kept
+        (M2, "Done when"), a different contig from run to run.
+      - Spar's WGS pairs of the first split are 99.71 % its own (99.48 %,
+        under the 99.5 %); on the screened contigs, 100.00 %.
+      - Scer's genome has 2 misassemblies that its assembly does not have,
+        Spar's and Cgla's 1 each (4, 4 and 1), and `plexembler junctions`
+        flags none of their 10 joins: misjoins it cannot see, or overlaps at
+        true joins, which QUAST counts too, to be told apart.
+      - Every planted misjoin is flagged, 2 of 2 in each species, and every
+        true join (the chromosomes cut in two and laid back) scored
+        supported, 3, 3 and 2 of them (one of Cgla's planted misjoins
+        unflagged, one of Spar's true joins not supported). Cgla's planted
+        inversion, which the coverage rule leaves no pair to count at the
+        join (0 expected), fits reversed at 1.14, and is unsupported since
+        js2264/plexembler#21.
+      - The QV after polishing is under 40 for every species: 30.9, 36.6 and
+        38.8 against the references, Scer's, Spar's and Cgla's (32.1, 38.5
+        and 39.3).
+      - Few chromosomes are whole: 1 of Scer's 3 is 90 % in one sequence, 2
+        of Spar's 3, 1 of Cgla's 2; none of Scer's is end to end, 2 of
+        Spar's and 1 of Cgla's are.
 - [ ] **What the hard set found, with the cut** (a local run of
       js2264/plexembler#12), the next pull requests:
       - YaHS lays two of Scer's chrI contigs of 20 kb the wrong way round, and
@@ -755,7 +772,8 @@ pipeline's own steps need a container before the package is anywhere else.
       - Spar, on CI with each contig tried reversed (benchmark run
         46209064412): 3 joins in its genome where the two runs before had 4,
         2 of its chromosomes 90 % in one where they had 3, and 2
-        misassemblies where they had 3. Whether the cut took one more of
+        misassemblies where they had 3 (0.5.0rc2's run: 3 joins, 2
+        chromosomes in one, 1 misassembly). Whether the cut took one more of
         YaHS's joins, and for a contig that fits reversed, the scaffold-stage
         table says (`candidates/scaffold/junctions/`), which the benchmark's
         artifact does not keep: report YaHS's joins cut in M3's table. A
@@ -859,9 +877,10 @@ brings Nextflow's launcher with it, and Java with its `java` extra.
 - [x] **Java from PyPI**, the `java` extra (jdk4py), which `plexembler run`
       gives Nextflow: with micromamba for the steps' environments, a machine
       needs uv and micromamba alone (`pipeline.yml`'s `conda` job).
-- [ ] **PyPI's publishing turned on** (T1): PyPI's trusted publisher for
+- [x] **PyPI's publishing turned on** (T1): PyPI's trusted publisher for
       `release.yml`, then the repository variable `PUBLISH_PYPI`. `uvx
-      plexembler` runs from the first release published.
+      plexembler` runs from the first release published. Done: 0.5.0rc1,
+      0.5.0rc2 and 0.5.0 were published by trusted publishing.
 - [ ] **bioconda's recipe**, optional (docs/contributing.md, CONVENTIONS.md
       § 0), from PyPI's sdist: `conda install plexembler`, its BioContainers
       image, and `pixi exec` or `pixi global install` of the package; then

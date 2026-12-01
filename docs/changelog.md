@@ -344,6 +344,7 @@ follow [semantic versioning](https://semver.org).
   join stays `thin`. On 0.5.0rc1's benchmark, the easy set's planted
   inversion of *S. paradoxus*'s chrIII, its side at the join chrIII's end, a
   repeat chrVI's end shares, went unflagged so (its reversed fit 0.90).
+  ([#21](https://github.com/js2264/plexembler/pull/21))
 - **pypolca with conda**: under `-profile conda`, `mamba` or `micromamba`,
   pypolca 0.4.0 (nf-core's module) took conda's newest samtools, 1.24, which
   refuses its `samtools index -@ <file>` ("invalid thread count"): every
