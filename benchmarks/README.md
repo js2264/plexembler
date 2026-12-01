@@ -141,10 +141,21 @@ milestone's for every release tag (`v*`), and by hand (Actions, Benchmarks,
 Run workflow: a branch, one set or all, one milestone or all, and whether to
 publish a set the run had to make). The easy set must pass; the medium and
 hard sets measure how far the pipeline gets, their failures reported, not the
-run's, until the pipeline passes the medium set too (docs/plan.md, T2). Each
+run's, whatever they pass (docs/plan.md, Decisions, "Benchmark gate"). Each
 milestone's table lands in the run's summary, its report in the run's
 artifact. A run takes hours, so a pull request has the pipeline's
 nf-tests instead (`pipeline.yml`).
+
+A run is the same as the last on the same code: the sets' reads are fixed,
+and each step makes the same results from the same input. chopper, which
+filters the nanopore reads, runs on one CPU: on several, it wrote each run's
+reads in another order, and Flye, given the same reads in another order,
+assembled them otherwise. On the easy set, *S. paradoxus*' chrIII ended 7 kb
+short of its right end in one run of four (`90 % of its chromosomes end to
+end`, run 46512791091), and its contigs' errors went from 1.94 to 4.17 per 100
+kb between two releases' candidates; locally, one of two orders of the same
+reads gave a chrIII 356,816 bp long, the other 363,601. Flye itself, given the
+same file, gives the same contigs on one thread and on four.
 
 ## Real pools
 

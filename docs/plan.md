@@ -26,8 +26,8 @@ flowchart LR
 Where the plan stands on 2026-12-01: each milestone's boxes, its "Done when"
 on the benchmark, and its release. A milestone is done when every box of it
 is ticked and its "Done when" passes on the benchmark's easy set, which gates
-the benchmarks; the medium and hard sets are reported (T2), the medium set
-the gate once the pipeline passes it. The first release, 0.5.0, is out
+the benchmarks; the medium and hard sets are reported (T2), whatever they
+pass (Decisions, "Benchmark gate"). The first release, 0.5.0, is out
 (2026-12-01): on PyPI, as the GitHub release `v0.5.0` and as the image
 `ghcr.io/js2264/plexembler:0.5.0`. It holds milestones 1 to 5 as they stand,
 their open boxes to come, and M6's first steps
@@ -116,6 +116,8 @@ it applies.
 | Benchmark | Public data of yeasts with T2T references, mixed in silico (T2) |
 | Benchmark sets | Three, from the easiest to the hardest (2026-11-27): each plants more of the repeats yeast genomes hold and gives worse long reads and Hi-C, R10 in all three. Milestone 4 counts the characterized genes, not the uncharacterized ORFs (T2) |
 | Benchmark checks | A misassembly is a misjoin between two pieces over 10 kb each, QUAST's translocations included (a subtelomere's copy at a contig's end is not one); epsilon is judged on the screened contigs, the first split's, before the screen, reported (2026-11-27) |
+| Benchmark gate | The easy set gates the benchmarks; the medium and hard sets are reported, and the medium set does not become the gate when the pipeline passes it (2026-12-01) |
+| Telomeres at a join | A join is cut for its telomeres only when both of its sides hold one; a telomere on one side alone is not enough (2026-12-01) |
 | Hi-C polishing | The fallback of a pool without WGS, never a rival to WGS's (2026-11-27): a pool with WGS polishes with it. Milestone 2 asks that it never leave a genome with more errors and be kept when it fixes some; its gain against WGS's is reported, 80 % its aim |
 | Upstream | hicstuff, instaGRAAL, chromosomix and metacooler are attached: their changes are prepared there (T4, T7), and worked around here until they are released |
 | The package's container | An image on GHCR per release, `ghcr.io/js2264/plexembler:X.Y.Z`, built from the released wheel; PyPI later (T1), from 0.5.0 on (T8) |
