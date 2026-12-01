@@ -19,7 +19,7 @@ nextflow_process {
             process {
                 """
                 input[0] = [ [ id: 'sp1', genetic_code: 12 ], file('${moduleDir}/main.nf') ]
-                input[1] = [ file('${moduleDir}/main.nf') ]
+                input[1] = [ file('${moduleDir}/meta.yml') ]
                 """
             }
         }
