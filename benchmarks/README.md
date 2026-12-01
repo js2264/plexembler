@@ -141,7 +141,7 @@ milestone's for every release tag (`v*`), and by hand (Actions, Benchmarks,
 Run workflow: a branch, one set or all, one milestone or all, and whether to
 publish a set the run had to make). The easy set must pass; the medium and
 hard sets measure how far the pipeline gets, their failures reported, not the
-run's, until the pipeline passes the medium set too (docs/plan.md, T2). Each
+run's, whatever they pass (docs/plan.md, Decisions, "Benchmark gate"). Each
 milestone's table lands in the run's summary, its report in the run's
 artifact. A run takes hours, so a pull request has the pipeline's
 nf-tests instead (`pipeline.yml`).
