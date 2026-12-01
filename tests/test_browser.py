@@ -20,6 +20,7 @@ FILES = [
     ("Scer", "species/Scer/hic/Scer.mcool"),
     ("Scer", "species/Scer/tracks/Scer.rna-ypd-1.forward.bigWig"),
     ("Scer", "species/Scer/annotation/Scer.gff3.gz"),
+    ("Scer", "species/Scer/genome/qc/telomeres/Scer.telomeres.bed"),
     ("Cgla", "species/Cgla/genome/Cgla.fa.gz"),
 ]
 
@@ -27,6 +28,7 @@ FILES = [
 def test_labels_and_rows():
     assert track_label("a/Scer.gff3.gz", "Scer") == "genes"
     assert track_label("a/Scer.rna-ypd-1.forward.bigWig", "Scer") == "rna-ypd-1 forward"
+    assert track_label("a/Scer.telomeres.bed", "Scer") == "telomeres"
     species = gather({"Scer": "poolA", "Cgla": "poolA"}, FILES)
     assert [s.name for s in species] == ["Cgla", "Scer"]
     # The genes first, then the coverage.
@@ -38,10 +40,16 @@ def test_labels_and_rows():
         ("Scer genome", "genome"),
         ("Scer hi-c map", "map"),
     ]
-    assert document["entries"][2]["tracks"][1] == {
-        "label": "rna-ypd-1 forward",
-        "url": "species/Scer/tracks/Scer.rna-ypd-1.forward.bigWig",
-    }
+    assert document["entries"][2]["tracks"][1:] == [
+        {
+            "label": "telomeres",
+            "url": "species/Scer/genome/qc/telomeres/Scer.telomeres.bed",
+        },
+        {
+            "label": "rna-ypd-1 forward",
+            "url": "species/Scer/tracks/Scer.rna-ypd-1.forward.bigWig",
+        },
+    ]
     assert document["layout"] == "cards" and document["group"] == "species"
 
 

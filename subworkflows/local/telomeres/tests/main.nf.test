@@ -1,0 +1,59 @@
+nextflow_workflow {
+
+    name "Test subworkflow TELOMERES"
+    script "../main.nf"
+    workflow "TELOMERES"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "telomeres"
+
+    test("a species whose repeat is given, and one whose repeat tidk explores") {
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [ [ id: 'sp1', telomere_repeat: 'TTAGGG' ], file('${moduleDir}/../../../tests/data/truth/sp1.fa', checkIfExists: true) ],
+                    [ [ id: 'sp2', telomere_repeat: null ], file('${moduleDir}/../../../tests/data/truth/sp2.fa', checkIfExists: true) ],
+                )
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                // tidk explores sp2's contigs alone; both get their telomeres.
+                { assert workflow.trace.tasks().count { task -> task.name.contains(':TIDK_EXPLORE (') } == 1 },
+                { assert workflow.out.table.size() == 2 },
+                { assert workflow.out.repeat.collect { meta, table -> meta.id }.sort() == ['sp1', 'sp2'] },
+                { assert path(workflow.out.repeat.find { meta, _table -> meta.id == 'sp1' }[1]).readLines()[1].startsWith('TTAGGG\tgiven') },
+            )
+        }
+    }
+
+    test("a species whose repeat is given, and one whose repeat tidk explores - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [ [ id: 'sp1', telomere_repeat: 'TTAGGG' ], file('${moduleDir}/../../../tests/data/truth/sp1.fa', checkIfExists: true) ],
+                    [ [ id: 'sp2', telomere_repeat: null ], file('${moduleDir}/../../../tests/data/truth/sp2.fa', checkIfExists: true) ],
+                )
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.table.size() == 2 },
+                { assert workflow.out.repeat.size() == 2 },
+            )
+        }
+    }
+}

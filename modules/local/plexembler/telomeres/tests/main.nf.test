@@ -1,0 +1,57 @@
+nextflow_process {
+
+    name "Test process PLEXEMBLER_TELOMERES"
+    script "../main.nf"
+    process "PLEXEMBLER_TELOMERES"
+
+    tag "modules"
+    tag "modules_local"
+    tag "plexembler"
+    tag "plexembler/telomeres"
+
+    test("a chromosome with a telomere at each end, its repeat given") {
+
+        when {
+            process {
+                """
+                // TTAGGG's C-rich strand at its start, its G-rich strand at its end.
+                def random = new Random(1)
+                def middle = (1..5000).collect { 'ACGT'[random.nextInt(4)] }.join('')
+                def fasta = file("\${launchDir}/sp1.fa")
+                fasta.text = '>sp1_chr01\\n' + 'CCCTAA' * 40 + middle + 'TTAGGG' * 40 + '\\n'
+                input[0] = [ [ id: 'sp1', telomere_repeat: 'TTAGGG' ], fasta, [] ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.table[0][1]).readLines()[1].split('\t')[4] == 'both' },
+                { assert path(process.out.repeat[0][1]).readLines()[1].split('\t')[4] == 'yes' },
+                { assert path(process.out.bed[0][1]).readLines().size() == 2 },
+            )
+        }
+    }
+
+    test("a chromosome with a telomere at each end, its repeat given - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id: 'sp1', telomere_repeat: 'TTAGGG' ], file('${moduleDir}/main.nf'), [] ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.table.size() == 1 },
+                { assert process.out.multiqc.size() == 1 },
+            )
+        }
+    }
+}

@@ -49,7 +49,7 @@ fixed.) A pull request that ticks a box, or adds one, updates these tables
 | M0 · Foundations | 8 of 9 | (none) | (none) | 0.5.0 |
 | M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | 0.5.0: done |
 | M2 · The pool, split | 7 of 11 | passes | passes | 0.5.0, in part |
-| M3 · Chromosomes | 4 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
+| M3 · Chromosomes | 5 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
 | M4 · Annotation | 4 of 9 | passes | passes | 0.5.0, in part |
 | M5 · Expression and tracks | 1 of 3 | passes | passes | 0.5.0, in part |
 | M6 · Reports and extras | 3 of 9 | (none) | (none) | 0.5.0, in part |
@@ -431,10 +431,33 @@ its Hi-C maps.
       the ratio alone passed (1 of Spar's 2 planted misjoins flagged, on CI
       and locally). With the right side reversed they fit at 0.85, and the
       join is unsupported; the true joins' best other orientations fit at
-      0.07 to 0.23, theirs 0.84 to 1.25.
-- [ ] **Telomeres:** `tidk explore` finds the repeat when the samplesheet has
-      none, `tidk search` counts the chromosomes with telomeres at both ends
-      (nf-core's subworkflow `fasta_explore_search_plot_tidk`).
+      0.07 to 0.23, theirs 0.84 to 1.25. And a join between two contig ends
+      that each hold a telomere is unsupported, whatever its pairs
+      (`plexembler junctions --telomeres`): on a real pool, YaHS joined
+      *S. pombe*'s chrI to its chrII end to end, and *S. cerevisiae*'s chrIX
+      to its chrI, each join `thin`, the coverage rule trusting next to no bin
+      near a chromosome's end (docs/real-runs.md).
+- [x] **Telomeres:** `tidk explore` (nf-core's module) finds candidate
+      repeats at the contigs' ends when the samplesheet has none, and
+      `plexembler telomeres` chooses, among them and a few known repeats, the
+      one whose tracts point outwards at the most ends (tidk's first is often
+      a subtelomeric repeat, which points both ways: `AATAGAT` on
+      *S. paradoxus*' reference, `AAATAAT` on the medium set's
+      *S. cerevisiae* contigs; and its exact runs rank *S. pombe*'s irregular
+      units 180th and lower on its reads' ends), then finds each sequence's
+      telomeres, at its ends and inside it, on the contigs and on the genome,
+      and counts the chromosomes with telomeres at both ends. Not `tidk
+      search`, nor nf-core's subworkflow `fasta_explore_search_plot_tidk`
+      around it: its count of one exact unit, `TGTGGG`, found 0 to 17 in R64's
+      terminal windows of 200 bp and up to 16 in its internal ones, budding
+      yeast's TG1-3 being irregular; a tract is scored on the repeat's 3-mers
+      instead, and counts as a telomere only at an end, pointing outwards (on
+      nanopore reads of *S. cerevisiae* and *S. pombe*, 447 and 156 read ends
+      with a tract pointing outwards, 4 and 0 inwards). Internal tracts are as
+      long as telomeres in yeasts (up to 323 bases in *S. paradoxus*'
+      reference, between subtelomeric repeats); a G-rich tract followed by a
+      C-rich one is two ends joined. The contigs' telomeres tell YaHS's joins
+      of two chromosome ends (below).
 - [ ] **One candidate kept:** `plexembler select --step scaffold`: no unsupported
       join (unless every candidate has some), then the most T2T chromosomes,
       then the number of scaffolds nearest `n_chromosomes` (a term left out when
@@ -563,7 +586,8 @@ Spearman's ρ ≥ 0.9 for every species.
       chromosomes, BUSCO and QV, the joins, the genes and BUSCO on the
       proteins, the expression, the closest known genome and its dotplot.
       To come: its own template and plots, the
-      telomeres, centromeres and rDNA in the karyotype, the pool's report.
+      centromeres and rDNA in the karyotype (each chromosome's telomeres are
+      in its table of chromosomes), the pool's report.
 - [ ] **Contamination, further:** EukCC; a GC × depth plot of the contigs,
       labelled by Tiara, FCS-GX and the screen.
 - [ ] **Ploidy, heterozygosity, aneuploidy:** Clair3 (nanopore) and bcftools (WGS)

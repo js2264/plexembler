@@ -25,6 +25,10 @@ input:
         type: file
         description: The genome's AGP, in the same names
         pattern: "*.agp"
+    - telomeres:
+        type: file
+        description: The AGP's contigs' telomeres (plexembler telomeres' table), a join of two telomeres unsupported; optional
+        pattern: "*.telomeres.tsv"
 output:
   table:
     - - meta:

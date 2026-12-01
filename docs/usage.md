@@ -68,7 +68,7 @@ Huva,poolA,ont/Huva.fastq.gz,NA,NA,NA,NA
 | `n_chromosomes` | no | The expected number of nuclear chromosomes: the genome's longest scaffolds, that many, are named its chromosomes ([`plexembler finalize`](cli.md#finalize)); HapHiC's input (to come). | every scaffold of `--min_chromosome` bases (100 kb) or more is a chromosome |
 | `busco_lineage` | no | A BUSCO lineage (`busco --list-datasets`), such as `saccharomycetes_odb12`. | `--busco_lineage`: `auto_euk` by default, BUSCO's choice |
 | `genetic_code` | no | The NCBI translation table of the nuclear genes, any of them: `1`, `12` for the CUG-Ser clade, `26` for the CUG-Ala clade, `6` for most ciliates. The proteins are translated with it ([`plexembler genes`](cli.md#genes)). | `1`; to be inferred from the genome (Codetta, to come) |
-| `telomere_repeat` | no | The telomeric repeat unit (`TGTGGG`). | found from the reads (milestone 3) |
+| `telomere_repeat` | no | The telomeric repeat unit (`TGTGGG`), on either strand. | chosen among tidk explore's candidates at the contigs' ends |
 | `assembler` | no | The assembler whose contigs to keep (`flye`, `hifiasm`), whatever the checks say: one of `--assemblers`. | the candidate the checks prefer ([`plexembler select`](cli.md#select)) |
 
 ## Pooled libraries
@@ -229,7 +229,10 @@ again on them, each species scaffolded with its own Hi-C pairs (YaHS, told the
 restriction motifs of the library's `enzymes`, from 1 kb up, then again on its
 own scaffolds from 5 kb up, which joins what the first pass left apart),
 each of YaHS's joins that its Hi-C pairs do not support cut
-([`plexembler junctions --contigs`](cli.md#junctions)), the scaffolds named, the
+([`plexembler junctions --contigs`](cli.md#junctions)), and each join of two
+contig ends that both hold a telomere ([`plexembler telomeres`](cli.md#telomeres),
+the species' `telomere_repeat`, or the one found at its contigs' ends where it
+is NA), the scaffolds named, the
 chromosomes first ([`plexembler finalize`](cli.md#finalize)), and its Hi-C map
 made on the genome (pairtools, cooler; its finest bin `--map_resolution`,
 1 kb). A Micro-C library (`enzymes` `none`) scaffolds too, without motifs. A
@@ -239,9 +242,14 @@ contigs, named the same way.
 The scaffolds are YaHS's, less the joins their pairs do not support: such a
 join, a misjoin likely (two chromosomes joined through a repeat the assembly
 collapsed), is cut, and its two sides are named as any other scaffold. A join
-too thin to judge, where the pairs are too few to tell, is kept. The other
-steps that check and correct them (the telomeres, a second scaffolder) are to
-come; until then, look at each species' map before trusting its chromosomes.
+too thin to judge, where the pairs are too few to tell, is kept, unless it
+joins two telomeres: near a chromosome's end, the pairs are too few to judge
+a join, and YaHS, drawn by the contacts between telomeres (the Rabl
+configuration), can join whole chromosomes end to end. The genome's telomeres
+are reported, its chromosomes telomere to telomere among them, and any
+telomeres left inside a sequence. A second scaffolder, to check the first, is
+to come; until then, look at each species' map before trusting its
+chromosomes.
 
 ## Annotation
 

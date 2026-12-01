@@ -13,10 +13,11 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   │                  the table of candidates
 │   ├── genome/        (now) <species>.fa.gz (+ .fai, .gzi), <species>.agp,
 │   │                  <species>.chrom.sizes, <species>.names.tsv,
-│   │                  <species>.softmasked.fa, qc/; later <species>.chrM.fa.gz
+│   │                  <species>.softmasked.fa, qc/ (its telomeres among its checks);
+│   │                  later <species>.chrM.fa.gz
 │   ├── annotation/    (now) <species>.gtf.gz, <species>.gff3.gz, <species>.proteins.faa.gz,
 │   │                  <species>.cds.fna.gz, <species>.genes.tsv, repeats/, ncrna/, qc/;
-│   │                  later <species>.functions.tsv, telomeres.bed, centromeres.bed, chrM.gff3
+│   │                  later <species>.functions.tsv, centromeres.bed, chrM.gff3
 │   ├── rnaseq/        (now) <species>.<library>.bam (+ .bai): its pairs of each pooled
 │   │                  RNA-seq library, on its genome
 │   ├── hic/           (now) <species>.mcool, <species>.pairs.gz and their stats;
@@ -193,8 +194,14 @@ mate on its own), then [YaHS](https://github.com/c-zhou/yahs), told the
 library's restriction motifs, twice: the second pass on the first's scaffolds,
 which joins what the first left apart. Each of YaHS's joins is scored by the
 same pairs, on the contigs, against the species' contact decay
-([`plexembler junctions --contigs`](cli.md#junctions)), and each join they do not
-support is cut: its scaffold's two sides become two scaffolds. [`plexembler finalize`](cli.md#finalize) names
+([`plexembler junctions --contigs`](cli.md#junctions)), a join of two contig
+ends that each hold a telomere unsupported whatever its pairs, and each join
+they do not support is cut: its scaffold's two sides become two scaffolds.
+The telomeres are found before: the species' telomeric repeat, the
+samplesheet's `telomere_repeat` or, where it is NA, chosen among the
+candidates [tidk](https://github.com/tolkit/telomeric-identifier) `explore`
+finds near the contigs' ends, then its tracts at each contig's ends and inside
+([`plexembler telomeres`](cli.md#telomeres)). [`plexembler finalize`](cli.md#finalize) names
 the scaffolds: the chromosomes, longest first, the samplesheet's
 `n_chromosomes` of them, or every scaffold of `--min_chromosome` bases or more;
 the mitochondrion; the unplaced. A species of a pool without Hi-C is finished
@@ -208,7 +215,21 @@ from its contigs, named the same way.
   candidate above; and `junctions/`, each join of the scaffolds scored by its
   Hi-C pairs against the species' contact decay
   ([`plexembler junctions`](cli.md#junctions): `<species>.junctions.tsv`, a
-  row per join, `supported`, `unsupported` or `thin`).
+  row per join, `supported`, `unsupported` or `thin`); and `telomeres/`, its
+  telomeres, found with the repeat its contigs' were
+  ([`plexembler telomeres`](cli.md#telomeres)): `<species>.telomeres.tsv`, each
+  sequence's telomere at its start and at its end and its internal tracts, its
+  chromosomes telomere to telomere where it has both;
+  `<species>.telomeres.bed`, every tract, a track of the browser's; and
+  `<species>.telomere_repeat.tsv`, the repeat. A G-rich tract followed by a
+  C-rich one inside a sequence is two chromosome ends joined, which its log
+  warns of.
+- `species/<species>/candidates/scaffold/telomeres/`: the contigs'
+  telomeres, which the joins are weighed against (`<species>.telomeres.tsv`,
+  as the genome's), tidk explore's candidate repeats
+  (`<species>.tidk.explore.tsv`, where the samplesheet gives none), and the
+  repeat chosen among them (`<species>.telomere_repeat.tsv`: each candidate's
+  ends where its tracts point outwards and inwards).
 - `species/<species>/candidates/scaffold/yahs/`: YaHS's scaffolds and AGP of
   each pass, in its names (the first's, `<species>.yahs_scaffolds_final.fa` and
   `.agp`; the second's, the genome's before its cuts,
@@ -221,7 +242,7 @@ from its contigs, named the same way.
 
 The genome is what YaHS makes of the contigs, its unsupported joins cut and
 otherwise uncurated: a join too thin to judge stays (unless a contig of five
-windows or more fits it reversed), the chromosomes are its
+windows or more fits it reversed, or it joins two telomeres), the chromosomes are its
 longest scaffolds whatever they hold. The joins' scores say where to look
 first, on the map.
 
