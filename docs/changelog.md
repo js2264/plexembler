@@ -24,9 +24,6 @@ follow [semantic versioning](https://semver.org).
   `species/<species>/genome/<species>.scaffold.selection.tsv`; the report
   gives the candidates, the one kept and why, and its karyotype against
   `n_chromosomes`, and the log warns when they differ.
-
-### Added
-
 - **Each species' telomeres** (milestone 3): its telomeric repeat, the
   samplesheet's `telomere_repeat`, or, where it is NA, chosen among the
   candidates [tidk](https://github.com/tolkit/telomeric-identifier) `explore`
@@ -65,6 +62,14 @@ follow [semantic versioning](https://semver.org).
   junctions --telomeres`, from the contigs' telomeres), and is cut. The table
   of joins has two more columns, `left_telomere` and `right_telomere`, the
   telomere at the join on each side.
+- **The same reads, the same contigs, run after run**: chopper, which filters
+  each species' nanopore reads, runs on one CPU. On several, it wrote each
+  run's reads in another order, which Filtlong keeps, and Flye, given the same
+  reads in another order, assembled them otherwise: on the benchmark's easy
+  set, *S. paradoxus*' chrIII ended 7 kb short of its right end in one run of
+  four, which failed the benchmark's gate, and the species' errors before
+  polishing went from 1.94 to 4.17 per 100 kb between two runs of the same
+  reads. One thread filters 56 Mb of reads in a second.
 
 ## [0.5.0] - 2026-12-01
 
