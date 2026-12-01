@@ -27,6 +27,13 @@ follow [semantic versioning](https://semver.org).
   GGTTACA(C)G1-8, are found whole, where a count of one exact unit (tidk
   search) finds a few units in a telomere and as many between subtelomeric
   Y′ elements.
+- **Each species' map report, by chromosomix**: `chromosomix mapreport` on
+  each species' `.mcool`, read at `--map_resolution`, in chromosomix's image
+  (`ghcr.io/js2264/chromosomix:0.21.0`): its P(s), coverage, cis and trans
+  contacts and the contacts each bin size holds, as one page and its tables
+  in `species/<species>/hic/qc/`, and as sections of MultiQC's report.
+  `--skip_map_checks` leaves it out. chromosomix has no conda package: conda's
+  profiles leave it out, and refuse `--skip_map_checks false` at the start.
 
 ### Fixed
 

@@ -239,6 +239,16 @@ made on the genome (pairtools, cooler; its finest bin `--map_resolution`,
 species whose pool has no Hi-C library is not scaffolded: its genome is its
 contigs, named the same way.
 
+Each species' map then has its report, by
+[chromosomix](https://chromosomix.app)'s command line (`chromosomix
+mapreport`): its P(s), its coverage, its cis and trans contacts and the
+contacts each bin size holds, read at `--map_resolution`, as one page beside
+the map and as sections of MultiQC's report. chromosomix runs in its image
+(`ghcr.io/js2264/chromosomix`) alone, having no conda package: conda's
+profiles leave the report out ([Without a container
+engine](#without-a-container-engine)), and `--skip_map_checks` leaves it out
+anywhere.
+
 The scaffolds are YaHS's, less the joins their pairs do not support: such a
 join, a misjoin likely (two chromosomes joined through a repeat the assembly
 collapsed), is cut, and its two sides are named as any other scaffold. A join
@@ -430,10 +440,12 @@ The first line puts micromamba in `~/.local/bin`, which uv's installer puts on
 `PATH` ([installation](installation.md#with-uv)); `osx-arm64` for an Apple
 silicon Mac.
 
-- **Two steps have no conda environment**, and the pipeline refuses them with
-  conda at its start: BRAKER3, `--gene_predictor braker`, the default, which
-  its authors support in their container alone (choose `augustus`); and
-  `dorado polish`, `--ont_polisher dorado` (choose `medaka`).
+- **Three steps have no conda environment.** The pipeline refuses two of them
+  with conda at its start: BRAKER3, `--gene_predictor braker`, the default,
+  which its authors support in their container alone (choose `augustus`); and
+  `dorado polish`, `--ont_polisher dorado` (choose `medaka`). The third, each
+  map's report by chromosomix, conda's profiles leave out
+  (`--skip_map_checks` is on), and they refuse `--skip_map_checks false`.
 - **The first run makes the environments**, some 35 and 12 GB for the test
   profile, which takes a while; the next runs reuse them. On a cluster, keep them on shared
   storage (`export NXF_CONDA_CACHEDIR=/shared/conda`), made where there is

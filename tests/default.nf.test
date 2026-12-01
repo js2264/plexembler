@@ -71,6 +71,10 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/genome/qc/telomeres/sp1.telomeres.tsv").readLines()[0].startsWith('sequence\tlength_bp') },
                 { assert path("$outputDir/species/sp2/genome/qc/telomeres/sp2.telomeres.bed").exists() },
                 { assert path("$outputDir/species/sp1/hic/sp1.mcool").exists() },
+                // Its map's report, by chromosomix, in its image; its MultiQC sections.
+                { assert path("$outputDir/species/sp1/hic/qc/sp1_1000.mapreport.report.html").exists() },
+                { assert path("$outputDir/species/sp1/hic/qc/sp1_1000.mapreport.report-summary.tsv").readLines()[0].startsWith('# chromosomix ') },
+                { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('CHROMOSOMIX_MAPREPORT') },
                 // Its RNA-seq, split, and its genes: the test data plants six in each (M4).
                 { assert path("$outputDir/species/sp1/rnaseq/sp1.rna-ypd-1.bam").exists() },
                 { assert path("$outputDir/species/sp1/annotation/sp1.genes.tsv").readLines().size() > 5 },
@@ -112,6 +116,7 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/assembly/sp1.assembly.fa.gz").exists() },
                 { assert path("$outputDir/pools/pool/ani/pool.ani.tsv").exists() },
                 { assert path("$outputDir/species/sp1/genome/sp1.fa.gz").exists() },
+                { assert path("$outputDir/species/sp1/hic/qc/sp1_1000.mapreport.report.html").exists() },
                 { assert path("$outputDir/species/sp1/annotation/sp1.gff3.gz").exists() },
                 { assert path("$outputDir/species/sp1/expression/sp1.tpm.tsv").exists() },
                 { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('SOURMASH_DOWNLOAD') },

@@ -43,6 +43,7 @@ params {
     // Chromosomes
     min_chromosome: Integer
     map_resolution: Integer
+    skip_map_checks: Boolean
     // Annotation
     braker_train: Boolean
     // The closest known genome
@@ -110,6 +111,7 @@ workflow {
         params.assemblers,
         params.gene_predictor,
         params.ont_polisher,
+        params.skip_map_checks,
         params.help,
         params.help_full,
         params.show_hidden

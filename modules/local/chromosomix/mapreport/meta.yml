@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "chromosomix_mapreport"
+description: A Hi-C map's report, by chromosomix's command line - its P(s), coverage, cis and trans, and the contacts each bin size holds - with its MultiQC sections
+keywords:
+  - hi-c
+  - contact map
+  - quality control
+  - multiqc
+tools:
+  - "chromosomix":
+      description: "A genome browser for contact maps, genome tracks and 3D models, and the command line that runs its analyses"
+      homepage: "https://chromosomix.app/"
+      documentation: "https://doc.chromosomix.app/analyses/mapreport/"
+      tool_dev_url: "https://github.com/js2264/chromosomix"
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The species' meta map
+    - mcool:
+        type: file
+        description: The species' Hi-C map, at every resolution
+        pattern: "*.mcool"
+  - resolution:
+      type: integer
+      description: The bin size P(s), coverage and cis and trans are read at, one of the map's resolutions
+output:
+  html:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - "*.mapreport.report.html":
+          type: file
+          description: The map's report, one page
+          pattern: "*.mapreport.report.html"
+  tables:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - "*.mapreport.report-*.tsv":
+          type: file
+          description: The report's tables - its summary, P(s) and its slope, coverage, cis and trans, the resolutions
+          pattern: "*.mapreport.report-*.tsv"
+  multiqc:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - "*_mqc.{tsv,json}":
+          type: file
+          description: The report's MultiQC sections, named after the map and the resolution read
+          pattern: "*_mqc.{tsv,json}"
+  versions_chromosomix:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - chromosomix:
+          type: string
+          description: The tool
+      - "chromosomix --version | head -n 1 | cut -d ' ' -f 2":
+          type: eval
+          description: Its version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - chromosomix:
+          type: string
+          description: The tool
+      - "chromosomix --version | head -n 1 | cut -d ' ' -f 2":
+          type: eval
+          description: Its version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

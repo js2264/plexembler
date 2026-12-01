@@ -62,7 +62,7 @@ fixed.) A pull request that ticks a box, or adds one, updates these tables
 | T4 · instaGRAAL and hicstuff, upstream | 0 of 5 |
 | T5 · GitHub and the infrastructure | 2 of 4 |
 | T6 · nf-core | 1 of 3 |
-| T7 · chromosomix and metacooler | 0 of 3 |
+| T7 · chromosomix and metacooler | 1 of 3 |
 | T8 · plexembler run, and uv | 4 of 5 |
 
 ## Versions: 0.x, for good
@@ -484,12 +484,14 @@ its Hi-C maps.
       (hictk, local); `.pretext` and PNG (`pretextmap`, `pretextsnapshot`); the
       pool's map on the final genomes, a `.metacool` again, where the blocks
       between species show the noise.
-- [ ] **The maps' checks, by chromosomix's command line:** `chromosomix
-      pairsqc` per species (pair classes against the library's enzymes, distance
-      to the cut, the four orientations' P(s)), `chromosomix stats` (pairtools'
-      counts, for MultiQC), `chromosomix mapreport` (the map's report, its
-      MultiQC sections), `chromosomix expected` (the P(s) that
-      `plexembler junctions` scores joins against).
+- [ ] **The maps' checks, by chromosomix's command line**, in its image (T7),
+      which conda's profiles leave out (`--skip_map_checks`): `chromosomix
+      mapreport` (the map's report, its MultiQC sections; done:
+      `species/<species>/hic/qc/`); to come, `chromosomix pairsqc` per species
+      (pair classes against the library's enzymes, distance to the cut, the
+      four orientations' P(s)), `chromosomix stats` (pairtools' counts, for
+      MultiQC), `chromosomix expected` (the P(s) that `plexembler junctions`
+      scores joins against).
 
 **Done when**, on the benchmark pool: ≥ 90 % of the reference chromosomes are
 T2T in the kept candidate; no misjoin against the T2T references (between two
@@ -843,12 +845,14 @@ from M2 on.
 
 - [ ] **metacooler** in a container: its bioconda recipe (metacooler's item 1.1),
       or the Seqera Containers image of its PyPI release until then.
-- [ ] **chromosomix's command line** in a container: its npm package needs Node
+- [x] **chromosomix's command line** in a container: its npm package needs Node
       22.12 or newer, which neither bioconda nor Seqera Containers' pip path
-      gives. An image published by chromosomix's release
-      (`ghcr.io/js2264/chromosomix:<version>`, CONVENTIONS.md § 15) is the clean
-      way; a local module that installs a pinned version from npm at run time
-      is not, since a cluster's nodes may have no network.
+      gives. Done: chromosomix's release publishes its image
+      (`ghcr.io/js2264/chromosomix:<version>`, for linux/amd64 and arm64, from
+      0.21.0), which `CHROMOSOMIX_MAPREPORT` runs in, pinned to a version.
+      Without a conda package, conda's profiles leave chromosomix's steps out;
+      a bioconda recipe would bring them back there, and is what nf-core's
+      modules need (T6).
 - [ ] **The workspace and store formats** pinned to a chromosomix version, and
       checked in plexembler's tests with that version's `make_store.py check`.
 
