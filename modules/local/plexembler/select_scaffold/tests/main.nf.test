@@ -1,0 +1,77 @@
+nextflow_process {
+
+    name "Test process PLEXEMBLER_SELECT_SCAFFOLD"
+    script "../main.nf"
+    process "PLEXEMBLER_SELECT_SCAFFOLD"
+
+    tag "modules"
+    tag "modules_local"
+    tag "plexembler"
+    tag "plexembler/select_scaffold"
+
+    test("YaHS's chromosomes joined end to end, and the contigs") {
+
+        when {
+            process {
+                """
+                def dir = file("\${launchDir}/candidates")
+                dir.mkdirs()
+                def header = 'name\\toriginal_name\\tlength_bp\\trole\\n'
+                def yahs = file("\${dir}/yahs.names.tsv")
+                yahs.text = header + 'sp1_chr01\\tscaffold_1\\t400000\\tchromosome\\n'
+                def agp = file("\${dir}/yahs.agp")
+                agp.text = 'sp1_chr01\\t1\\t200000\\t1\\tW\\tc1\\t1\\t200000\\t+\\nsp1_chr01\\t200001\\t200100\\t2\\tN\\t100\\tscaffold\\tyes\\tproximity_ligation\\nsp1_chr01\\t200101\\t400100\\t3\\tW\\tc2\\t1\\t200000\\t+\\n'
+                def contigs = file("\${dir}/contigs.names.tsv")
+                contigs.text = header + 'sp1_chr01\\tc1\\t200000\\tchromosome\\nsp1_chr02\\tc2\\t200000\\tchromosome\\n'
+                def ends = 'sequence\\tlength_bp\\tleft_bp\\tright_bp\\ttelomeres\\tinternal\\tfusions\\n'
+                def yahs_telomeres = file("\${dir}/yahs.telomeres.tsv")
+                yahs_telomeres.text = ends + 'sp1_chr01\\t400100\\t300\\t300\\tboth\\t0\\t0\\n'
+                def contigs_telomeres = file("\${dir}/contigs.telomeres.tsv")
+                contigs_telomeres.text = ends + 'sp1_chr01\\t200000\\t300\\t0\\tleft\\t0\\t0\\nsp1_chr02\\t200000\\t0\\t300\\tright\\t0\\t0\\n'
+                def joins = file("\${dir}/sp1.junctions.tsv")
+                joins.text = 'scaffold\\tposition\\tleft_contig\\tright_contig\\tobserved\\texpected\\tratio\\tverdict\\nscaffold_1\\t200000\\tc1\\tc2\\t0\\t0.0\\tNA\\tthin\\n'
+                def no_file = file('${moduleDir}/../../../../assets/NO_FILE', checkIfExists: true)
+                input[0] = [
+                    [ id: 'sp1', keep: null, n_chromosomes: 2 ],
+                    ['yahs', 'contigs'],
+                    [yahs, contigs],
+                    [agp, no_file],
+                    [yahs_telomeres, contigs_telomeres],
+                    [joins, no_file],
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                // YaHS's fused scaffold is no T2T chromosome, its join thin:
+                // the contigs, two chromosomes as n_chromosomes says, are kept.
+                { assert path(process.out.selection[0][1]).readLines()[2].startsWith('contigs\tyes') },
+                { assert process.out.multiqc.size() == 1 },
+            )
+        }
+    }
+
+    test("YaHS's chromosomes joined end to end, and the contigs - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                def no_file = file('${moduleDir}/../../../../assets/NO_FILE', checkIfExists: true)
+                input[0] = [ [ id: 'sp1', keep: null, n_chromosomes: null ], ['contigs'], [no_file], [no_file], [no_file], [no_file] ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.selection[0][1]).readLines()[1].startsWith('contigs\tyes') },
+            )
+        }
+    }
+}

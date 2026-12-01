@@ -132,16 +132,41 @@ that a k-mer the held-out reads miss by chance, where no polishing touched the
 draft, cannot decide. Without `kmers` for every polishing, one is kept when its
 QV beats the draft's by more than `--qv-tolerance`.
 
+The scaffolding step's candidates are genomes, each as [`finalize`](#finalize)
+wrote it: YaHS's scaffolds, once the joins their pairs do not support are cut,
+and the contigs as they are, which a species whose contigs already are its
+chromosomes keeps. Its rules, in order:
+
+1. no unsupported join left in it (the AGP's joins, scored by
+   [`junctions`](#junctions)), unless every candidate has some;
+2. the most chromosomes telomere to telomere ([`telomeres`](#telomeres)), each
+   of whose joins is supported. A join too thin to judge cannot vouch for a
+   chromosome, and two chromosomes that each kept one telomere, joined end to
+   end, would count as one: on a real *S. pombe* assembly, chrI kept its left
+   telomere alone and chrII its right, and YaHS's chrII+chrI would have won;
+3. the number of its scaffolds of `--min-chromosome` bases or more nearest
+   `--n-chromosomes`, the samplesheet's `n_chromosomes` (a rule left out
+   without it);
+4. the longest scaffold N50, the organelles left out.
+
+A tie on every rule keeps the first candidate. Its sequence is not copied: the
+pipeline finishes the kept candidate again as the species' genome. The log
+warns when the kept genome's scaffolds of `--min-chromosome` bases or more are
+not `--n-chromosomes`.
+
 ```bash
 plexembler select candidates.tsv -p Scer -o Scer/
+plexembler select scaffolds.tsv -s scaffold --n-chromosomes 16 -p Scer -o Scer/
 ```
 
 `candidates.tsv` has a row per candidate: its name (`candidate`), its sequence
 (`fasta`), and its BUSCO summary (`busco`: BUSCO's short summary, `.txt` or
 `.json`, or compleasm's `summary.txt`), its Merqury QV (`qv`) and its gfastats
 summary (`stats`), and, for a polishing, the k-mers it changed (`kmers`); a
-check may be empty or `NA`, and a relative path is read from the table's folder
-([format](formats.md#candidates-table)).
+scaffolding candidate, its genome's table of names (`names`), AGP (`agp`),
+telomeres (`telomeres`) and the scaffolder's joins scored (`joins`), its
+sequence left out. A check may be empty or `NA`, and a relative path is read
+from the table's folder ([format](formats.md#candidates-table)).
 
 It writes the kept sequence (`Scer.assembly.fa.gz`), the table of candidates
 (`Scer.assembly.selection.tsv`: [format](formats.md#selection-table)), its
@@ -156,6 +181,8 @@ MultiQC table (`Scer.assembly_selection_mqc.tsv`) and its log.
 | `-k, --keep` | | A candidate to keep whatever its numbers: the samplesheet's choice. |
 | `--busco-tolerance` | `0.5` | Single-copy BUSCOs within this many points of the best are a tie. |
 | `--qv-tolerance` | `1.0` | QVs within this many units of the best are a tie; a polishing without k-mer counts must beat the draft's QV by more. |
+| `--n-chromosomes` | | The scaffolding step: the species' chromosomes, as the samplesheet gives them; without it, the rule they set is left out. |
+| `--min-chromosome` | `100000` | The scaffolding step: the shortest scaffold that counts as a chromosome's length, in bases. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |

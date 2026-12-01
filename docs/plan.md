@@ -49,7 +49,7 @@ fixed.) A pull request that ticks a box, or adds one, updates these tables
 | M0 · Foundations | 8 of 9 | (none) | (none) | 0.5.0 |
 | M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | 0.5.0: done |
 | M2 · The pool, split | 7 of 11 | passes | passes | 0.5.0, in part |
-| M3 · Chromosomes | 5 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
+| M3 · Chromosomes | 6 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
 | M4 · Annotation | 4 of 9 | passes | passes | 0.5.0, in part |
 | M5 · Expression and tracks | 1 of 3 | passes | passes | 0.5.0, in part |
 | M6 · Reports and extras | 3 of 9 | (none) | (none) | 0.5.0, in part |
@@ -387,8 +387,9 @@ its Hi-C maps.
       from YaHS's alignments, to score its joins before the cut (below); for
       instaGRAAL, to come with it.
 - [ ] **Scaffolders, as candidates** (`--scaffolders yahs,instagraal,haphic`):
-      YaHS done, the only one for now (its candidate in
-      `candidates/scaffold/yahs/`); instaGRAAL waits for its CPU image (T4):
+      YaHS done, the only scaffolder for now (its candidate in
+      `candidates/scaffold/yahs/`), beside the contigs as they are (below);
+      instaGRAAL waits for its CPU image (T4):
       - YaHS (nf-core `yahs`), its motifs from the library's `enzymes` (none for
         Micro-C), in two passes, the second (`-a`) on the first's scaffolds;
       - instaGRAAL, a local module `INSTAGRAAL_ENDTOEND`:
@@ -458,12 +459,25 @@ its Hi-C maps.
       reference, between subtelomeric repeats); a G-rich tract followed by a
       C-rich one is two ends joined. The contigs' telomeres tell YaHS's joins
       of two chromosome ends (below).
-- [ ] **One candidate kept:** `plexembler select --step scaffold`: no unsupported
+- [x] **One candidate kept:** `plexembler select --step scaffold`: no unsupported
       join (unless every candidate has some), then the most T2T chromosomes,
       then the number of scaffolds nearest `n_chromosomes` (a term left out when
       it is `NA`, and HapHiC, which needs it, skipped), then N50; a samplesheet
       column `scaffolder` names one instead. The karyotype found, T2T
-      chromosomes first, is reported against the one given.
+      chromosomes first, is reported against the one given. Done, each
+      candidate finished as a genome (`candidates/scaffold/<candidate>/`) and
+      its telomeres found, the kept one finished again as the species'
+      genome. The candidates are YaHS's scaffolds, its unsupported joins cut,
+      and the contigs as they are (decided on 2026-12-01), so that a species
+      whose contigs already are its chromosomes stays unscaffolded (the
+      samplesheet's `scaffolder`: `yahs` or `contigs`). A chromosome counts
+      as T2T only when each join in it is supported (decided on 2026-12-01):
+      on a real *S. pombe* assembly, chrI kept its left telomere alone and
+      chrII its right, and YaHS's chrII+chrI, a `thin` join, would have been
+      one T2T chromosome. "The number of scaffolds" counts those of
+      `--min_chromosome` bases or more. `finalize`'s naming is unchanged
+      (decided on 2026-12-01): with `n_chromosomes` given, the longest that
+      many are the chromosomes, fragments too.
 - [ ] **Curation:** a samplesheet column `curated_agp` replaces the kept layout
       with a curated one, checked against the contigs; each candidate's `.pretext`
       and `.hic` with its AGP are written for PretextView and Juicebox.

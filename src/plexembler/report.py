@@ -11,6 +11,7 @@ File                                      What the report takes from it
 ========================================  =====================================
 ``<species>.assembly.selection.tsv``      the assembly's candidates and choice
 ``<species>.polish.selection.tsv``        the short-read polishing's choice
+``<species>.scaffold.selection.tsv``      the scaffolding's candidates and choice
 ``<pool>.<library>.split.tsv``            the species' share of each library
 ``<pool>.screen.tsv``                     the screen's verdicts on its contigs
 ``<species>.names.tsv``                   its chromosomes, organelle, unplaced
@@ -106,6 +107,7 @@ class Inputs:
 
     assembly: Path | None = None
     polish: Path | None = None
+    scaffold: Path | None = None
     splits: list[Path] = field(default_factory=list)
     screen: Path | None = None
     names: Path | None = None
@@ -131,6 +133,8 @@ def sort_files(files: list[Path], species: str) -> Inputs:
             found.assembly = path
         elif name == f"{species}.polish.selection.tsv":
             found.polish = path
+        elif name == f"{species}.scaffold.selection.tsv":
+            found.scaffold = path
         elif name.endswith(".split.tsv"):
             found.splits.append(path)
         elif name.endswith(".screen.tsv"):
@@ -321,6 +325,9 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
         quality["qv"] = finite(read_qv(inputs.qv))
     report.sections["quality"] = quality
 
+    if inputs.scaffold is not None:
+        scaffold_candidates(report, read_tsv(inputs.scaffold))
+
     if inputs.junctions is not None:
         joins = [r["verdict"] for r in read_tsv(inputs.junctions)]
         report.sections["scaffolding"] = {
@@ -364,6 +371,43 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
             inputs.dotplot_figure.read_text(encoding="utf-8")
         )
     return report
+
+
+def scaffold_candidates(report: Report, rows: list[dict[str, str]]) -> None:
+    """The scaffolding's candidates, the one kept and why, and the karyotype it
+    found against the one the samplesheet gives."""
+    kept = next((r for r in rows if r.get("kept") == "yes"), {})
+    report.sections["scaffold"] = {
+        "candidates": len(rows),
+        "kept": kept.get("candidate"),
+        "reason": kept.get("reason"),
+        "long_scaffolds": number(kept.get("long_scaffolds")),
+        "n_chromosomes": number(kept.get("n_chromosomes")),
+        "t2t_supported": number(kept.get("t2t")),
+    }
+    report.tables["scaffold_candidates"] = Rows(
+        [
+            "candidate",
+            "kept",
+            "long_scaffolds",
+            "t2t",
+            "joins",
+            "thin_joins",
+            "scaffold_n50",
+        ],
+        [
+            (
+                r["candidate"],
+                r["kept"],
+                number(r.get("long_scaffolds")),
+                number(r.get("t2t")),
+                number(r.get("joins")),
+                number(r.get("thin_joins")),
+                number(r.get("scaffold_n50")),
+            )
+            for r in rows
+        ],
+    )
 
 
 def closest_genome(report: Report, closest: Path, dotplot: Path | None) -> None:

@@ -8,6 +8,25 @@ follow [semantic versioning](https://semver.org).
 
 ### Added
 
+- **One scaffolding kept, of two candidates** (milestone 3): YaHS's
+  scaffolds, their unsupported joins cut, and the contigs as they are, each
+  finished as a genome (`species/<species>/candidates/scaffold/yahs/` and
+  `contigs/`) and its telomeres found; `plexembler select --step scaffold`
+  keeps the one with no unsupported join, then the most chromosomes telomere
+  to telomere, each join in them supported, then the number of its scaffolds
+  of `--min_chromosome` bases or more nearest `n_chromosomes`, then the
+  longest N50, and the pipeline finishes it again as the species' genome. A
+  species whose contigs already are its chromosomes now stays unscaffolded: on
+  a real pool, YaHS joined *S. pombe*'s chrI and chrII end to end, by a join
+  too thin to judge, where its contigs were its three chromosomes. A new
+  samplesheet column, `scaffolder`, names the one to keep (`yahs`, which needs
+  the pool's Hi-C, or `contigs`). The table of candidates is
+  `species/<species>/genome/<species>.scaffold.selection.tsv`; the report
+  gives the candidates, the one kept and why, and its karyotype against
+  `n_chromosomes`, and the log warns when they differ.
+
+### Added
+
 - **Each species' telomeres** (milestone 3): its telomeric repeat, the
   samplesheet's `telomere_repeat`, or, where it is NA, chosen among the
   candidates [tidk](https://github.com/tolkit/telomeric-identifier) `explore`

@@ -33,12 +33,16 @@ out.
 
 | Column | Required | Description |
 |---|---|---|
-| `candidate` | yes | The candidate's name: the tool that made it (`flye`, `hifiasm`) |
-| `fasta` | yes | Its sequence, FASTA, gzipped or not |
+| `candidate` | yes | The candidate's name: the tool that made it (`flye`, `hifiasm`, `yahs`), or `contigs` |
+| `fasta` | yes, but for a scaffolding candidate | Its sequence, FASTA, gzipped or not |
 | `busco` | no | BUSCO's short summary (`.txt` or `.json`), or compleasm's `summary.txt` |
 | `qv` | no | Merqury's `.qv` file |
 | `stats` | no | gfastats' summary, tabular (`--tabular`) or not |
 | `kmers` | no | A polishing's changed k-mers: a header, `fixed` and `introduced`, and a row of their two counts (the pipeline's `MERYL_CHANGES`) |
+| `names` | the scaffolding step | Its genome's table of names ([format](#genome-names)) |
+| `agp` | no | Its genome's AGP, in the new names: each join, two consecutive pieces of a sequence |
+| `telomeres` | no | Its genome's telomeres (`plexembler telomeres`' `<species>.telomeres.tsv`) |
+| `joins` | no | The scaffolder's joins scored (`plexembler junctions --contigs`' table), a join's verdict found by its two contigs |
 
 ## The selection table { #selection-table }
 
@@ -56,7 +60,16 @@ candidate lacks.
 | `qv` | Merqury's QV (`inf` when it found no error) |
 | `contigs`, `contig_n50`, `total_length` | gfastats' number of contigs, contig N50 and total length, in bases |
 | `kmers_fixed`, `kmers_introduced` | A polishing's changed k-mers that the held-out reads lack: the draft's that it removed, and its own |
-| `reason` | For the kept candidate, the rule that kept it: `the most single-copy complete BUSCOs`, `the highest QV`, `the longest contig N50`, `named by the samplesheet`, `the only candidate`, or a tie on every rule; for a polishing, its changed k-mers (`the held-out reads lack …`), or that none was better than the draft |
+| `reason` | For the kept candidate, the rule that kept it: `the most single-copy complete BUSCOs`, `the highest QV`, `the longest contig N50`, `named by the samplesheet`, `the only candidate`, or a tie on every rule; for a polishing, its changed k-mers (`the held-out reads lack …`), or that none was better than the draft; for a scaffolding, `no unsupported join`, `the most chromosomes telomere to telomere, their joins supported`, `its scaffolds of … bases or more nearest n_chromosomes (…)` or `the longest scaffold N50` |
+
+The scaffolding step's table, `<species>.scaffold.selection.tsv`, has its own
+numbers in place of BUSCO's, the QV and the k-mers: `sequences`, its nuclear
+sequences; `chromosomes`, those named chromosomes; `long_scaffolds`, those of
+`--min-chromosome` bases or more; `n_chromosomes`, the samplesheet's; `t2t`,
+its chromosomes telomere to telomere whose joins are all supported; `joins`,
+`unsupported_joins` and `thin_joins`, the joins left in it and their
+verdicts; `scaffold_n50` and `total_length`, in bases, the organelles left
+out.
 
 ## The identity pairs { #identity-pairs }
 
@@ -156,6 +169,8 @@ MultiQC column changes or goes.
 | `quality` | `busco_complete` | % | BUSCO (%) |
 | `quality` | `busco_single`, `busco_duplicated`, `busco_fragmented`, `busco_missing`, `busco_n` | %; genes |  |
 | `quality` | `qv` | Phred | QV |
+| `scaffold` | `candidates`, `kept`, `reason` |  |  |
+| `scaffold` | `long_scaffolds`, `n_chromosomes`, `t2t_supported` | sequences |  |
 | `scaffolding` | `joins`, `supported`, `unsupported`, `thin` | joins |  |
 | `telomeres` | `both_ends`, `one_end` | sequences |  |
 | `telomeres` | `internal`, `ends_joined` | tracts; pairs of tracts |  |
@@ -172,7 +187,9 @@ And its tables: `candidates` (each assembly candidate's `candidate`, `kept`,
 (the species' `pairs` and `share` of each pooled library), `chromosomes` (each
 sequence's `name`, `length_bp`, `role`, `original_name`, and its telomeres:
 `left_telomere_bp`, `right_telomere_bp`, 0 for none, and
-`internal_telomeres`), `expression` (each
+`internal_telomeres`), `scaffold_candidates` (each scaffolding candidate's
+`candidate`, `kept`, `long_scaffolds`, `t2t`, `joins`, `thin_joins`,
+`scaffold_n50`), `expression` (each
 library's `pairs_on_genes`), `closest_genomes` (each match's `rank`,
 `accession`, `name`, `ani`, `species_containment`, `match_containment`,
 `lineage`) and `alignment_to_closest` (the dotplot's table: each sequence's

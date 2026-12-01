@@ -66,6 +66,13 @@ def files(tmp_path: Path) -> list[Path]:
             "Scer_chr01\t1500000\t310\t280\tboth\t2\t0\nScer_chr02\t1000000\t0\t300\tright\t1\t1\n"
             "Scer_chrM\t85000\t0\t0\tnone\t0\t0\nScer_unplaced_01\t15000\t0\t0\tnone\t0\t0\n",
         ),
+        write(
+            tmp_path / "Scer.scaffold.selection.tsv",
+            "candidate\tkept\tsequences\tchromosomes\tlong_scaffolds\tn_chromosomes\tt2t\tjoins\t"
+            "unsupported_joins\tthin_joins\tscaffold_n50\ttotal_length\treason\n"
+            "yahs\tno\t3\t2\t1\t2\t0\t1\t0\t1\t2500000\t2600000\t\n"
+            "contigs\tyes\t4\t2\t2\t2\t1\t0\t0\t0\t1500000\t2600000\tits scaffolds of 100000 bases or more nearest n_chromosomes (2)\n",
+        ),
         write(tmp_path / "unknown.txt", "nothing\n"),
     ]  # fmt: skip
 
@@ -97,6 +104,23 @@ def test_the_report(files):
         "ends_joined": 1,
     }
     assert report.tables["chromosomes"].rows[1][4:] == (0, 300, 1)
+    assert report.sections["scaffold"] == {
+        "candidates": 2,
+        "kept": "contigs",
+        "reason": "its scaffolds of 100000 bases or more nearest n_chromosomes (2)",
+        "long_scaffolds": 2,
+        "n_chromosomes": 2,
+        "t2t_supported": 1,
+    }
+    assert report.tables["scaffold_candidates"].rows[0] == (
+        "yahs",
+        "no",
+        1,
+        0,
+        1,
+        1,
+        2500000,
+    )
     assert report.sections["genome"]["length_mb"] == 2.6
     assert report.sections["quality"]["busco_complete"] == 95.5
     assert report.sections["quality"]["qv"] == 48.12

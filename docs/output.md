@@ -32,7 +32,7 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   ├── contigs/       (now) <species>.contigs.fa.gz: screened, its organelle named
 │   │                  <species>_chrM; then polished with its short reads (polish/)
 │   ├── polish/        (now) the short-read polishing's choice; the Hi-C reads' digestion
-│   ├── candidates/    assembly/<assembler>/, polish/, scaffold/yahs/ and genes/ (now):
+│   ├── candidates/    assembly/<assembler>/, polish/, scaffold/yahs/, scaffold/contigs/ and genes/ (now):
 │   │                  every candidate, its checks; later every scaffolder's, with its map
 │   ├── estimates/     (now) what the samplesheet left NA: the genome size (LRGE);
 │   │                  the k-mer spectrum's fit (GenomeScope2)
@@ -198,7 +198,15 @@ same pairs, on the contigs, against the species' contact decay
 ([`plexembler junctions --contigs`](cli.md#junctions)), a join of two contig
 ends that each hold a telomere unsupported whatever its pairs, and each join
 they do not support is cut: its scaffold's two sides become two scaffolds.
-The telomeres are found before: the species' telomeric repeat, the
+YaHS's scaffolds, so cut, and the contigs as they are, are two candidates,
+each finished as a genome and its telomeres found: one is kept by its joins,
+its chromosomes telomere to telomere (each join in them supported), the
+number of its scaffolds of `--min_chromosome` bases or more against the
+samplesheet's `n_chromosomes`, and its N50, or by the samplesheet's
+`scaffolder` ([`plexembler select --step scaffold`](cli.md#select)), and
+finished again as the species' genome. A species whose contigs already are
+its chromosomes stays unscaffolded. The telomeres are found before: the
+species' telomeric repeat, the
 samplesheet's `telomere_repeat` or, where it is NA, chosen among the
 candidates [tidk](https://github.com/tolkit/telomeric-identifier) `explore`
 finds near the contigs' ends, then its tracts at each contig's ends and inside
@@ -211,7 +219,9 @@ from its contigs, named the same way.
 - `species/<species>/genome/`: the genome, `<species>.fa.gz` (bgzipped, with
   its `.fai` and `.gzi`); its sizes, `<species>.chrom.sizes`; the table of
   names, `<species>.names.tsv` ([format](formats.md#genome-names)); the AGP,
-  `<species>.agp`, in the new names (scaffolded species); the command's log.
+  `<species>.agp`, in the new names (scaffolded species); the command's log;
+  and `<species>.scaffold.selection.tsv`, the scaffolding's candidates, their
+  numbers, the one kept and why ([format](formats.md#selection-table)).
 - `species/<species>/genome/qc/`: gfastats, BUSCO and Merqury, as for each
   candidate above; and `junctions/`, each join of the scaffolds scored by its
   Hi-C pairs against the species' contact decay
@@ -234,7 +244,11 @@ from its contigs, named the same way.
 - `species/<species>/candidates/scaffold/yahs/`: YaHS's scaffolds and AGP of
   each pass, in its names (the first's, `<species>.yahs_scaffolds_final.fa` and
   `.agp`; the second's, the genome's before its cuts,
-  `<species>.yahs_rescaffold_scaffolds_final.fa` and `.agp`), and their logs.
+  `<species>.yahs_rescaffold_scaffolds_final.fa` and `.agp`), and their logs;
+  and YaHS's candidate, finished as the genome would be (`<species>.fa.gz`,
+  its sizes, names and AGP), its telomeres in `telomeres/`.
+- `species/<species>/candidates/scaffold/contigs/`: the contigs' candidate,
+  finished the same way, its telomeres in `telomeres/`.
 - `species/<species>/candidates/scaffold/junctions/`: each join of YaHS's
   second pass scored, in its names (`<species>.junctions.tsv`, as the genome's
   above); those `unsupported` are the ones cut, and the genome's log

@@ -303,7 +303,7 @@ def rename(
 @click.option(
     "-s",
     "--step",
-    type=click.Choice(["assembly", "polish"]),
+    type=click.Choice(["assembly", "polish", "scaffold"]),
     default="assembly",
     show_default=True,
     help="The step whose candidates these are, which sets the rules.",
@@ -341,6 +341,20 @@ def rename(
     show_default=True,
     help="QVs within this many units of the best are a tie.",
 )
+@click.option(
+    "--n-chromosomes",
+    type=click.IntRange(1),
+    help="The scaffolding step: the species' chromosomes, as the samplesheet gives "
+    "them; without it, the rule they set is left out.",
+)
+@click.option(
+    "--min-chromosome",
+    type=click.IntRange(1),
+    default=100_000,
+    show_default=True,
+    help="The scaffolding step: the shortest scaffold that counts as a chromosome's "
+    "length, in bases.",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -352,6 +366,8 @@ def select_command(
     keep: str | None,
     busco_tolerance: float,
     qv_tolerance: float,
+    n_chromosomes: int | None,
+    min_chromosome: int,
     force: bool,
     verbose: bool,
     quiet: bool,
@@ -368,12 +384,22 @@ def select_command(
         "keep": keep,
         "busco_tolerance": busco_tolerance,
         "qv_tolerance": qv_tolerance,
+        "n_chromosomes": n_chromosomes,
+        "min_chromosome": min_chromosome,
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
             select(
-                candidates, outdir, prefix, step, keep, busco_tolerance, qv_tolerance
+                candidates,
+                outdir,
+                prefix,
+                step,
+                keep,
+                busco_tolerance,
+                qv_tolerance,
+                n_chromosomes,
+                min_chromosome,
             )
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error

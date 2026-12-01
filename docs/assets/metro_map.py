@@ -261,7 +261,7 @@ STATIONS = [
     Station(
         664, (Y2, Y2 + S), tool("bwa-mem2", "YaHS \N{MULTIPLICATION SIGN}2"), "above"
     ),
-    Station(574, (Y2,), own("finalize"), "above"),
+    Station(574, (Y2,), own("finalize", "select"), "above"),
     Station(484, (Y2,), tool("gfastats", "BUSCO", "Merqury"), "above"),
     Station(394, (Y2,), [[("tidk", "")], [("telomeres", "own")]], "above"),
     Station(624, (Y2 + S,), tool("bwa-mem2", "pairtools")),

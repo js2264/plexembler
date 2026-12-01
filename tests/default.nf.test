@@ -70,6 +70,11 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/candidates/scaffold/telomeres/sp1.telomere_repeat.tsv").readLines()[0].startsWith('repeat\tsource') },
                 { assert path("$outputDir/species/sp1/genome/qc/telomeres/sp1.telomeres.tsv").readLines()[0].startsWith('sequence\tlength_bp') },
                 { assert path("$outputDir/species/sp2/genome/qc/telomeres/sp2.telomeres.bed").exists() },
+                // The scaffolding's candidates, each finished, and the one kept.
+                { assert path("$outputDir/species/sp1/genome/sp1.scaffold.selection.tsv").readLines()[0].startsWith('candidate\tkept\tsequences') },
+                { assert path("$outputDir/species/sp1/genome/sp1.scaffold.selection.tsv").readLines().count { it.contains('\tyes\t') } == 1 },
+                { assert path("$outputDir/species/sp1/candidates/scaffold/yahs/sp1.names.tsv").exists() },
+                { assert path("$outputDir/species/sp1/candidates/scaffold/contigs/telomeres/sp1.telomeres.tsv").exists() },
                 { assert path("$outputDir/species/sp1/hic/sp1.mcool").exists() },
                 // Its map's report, by chromosomix, in its image; its MultiQC sections.
                 { assert path("$outputDir/species/sp1/hic/qc/sp1_1000.mapreport.report.html").exists() },

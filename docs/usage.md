@@ -70,6 +70,7 @@ Huva,poolA,ont/Huva.fastq.gz,NA,NA,NA,NA
 | `genetic_code` | no | The NCBI translation table of the nuclear genes, any of them: `1`, `12` for the CUG-Ser clade, `26` for the CUG-Ala clade, `6` for most ciliates. The proteins are translated with it ([`plexembler genes`](cli.md#genes)). | `1`; to be inferred from the genome (Codetta, to come) |
 | `telomere_repeat` | no | The telomeric repeat unit (`TGTGGG`), on either strand. | chosen among tidk explore's candidates at the contigs' ends |
 | `assembler` | no | The assembler whose contigs to keep (`flye`, `hifiasm`), whatever the checks say: one of `--assemblers`. | the candidate the checks prefer ([`plexembler select`](cli.md#select)) |
+| `scaffolder` | no | The scaffolding to keep, whatever the checks say: `yahs`, which needs the pool's Hi-C, or `contigs`, the species left unscaffolded. | the candidate the checks prefer ([`plexembler select --step scaffold`](cli.md#select)) |
 
 ## Pooled libraries
 
@@ -232,7 +233,12 @@ each of YaHS's joins that its Hi-C pairs do not support cut
 ([`plexembler junctions --contigs`](cli.md#junctions)), and each join of two
 contig ends that both hold a telomere ([`plexembler telomeres`](cli.md#telomeres),
 the species' `telomere_repeat`, or the one found at its contigs' ends where it
-is NA), the scaffolds named, the
+is NA). YaHS's scaffolds and the contigs as they are are two candidates, one
+kept by its joins, its chromosomes telomere to telomere, its karyotype against
+`n_chromosomes` and its N50, or by the samplesheet's `scaffolder`
+([`plexembler select --step scaffold`](cli.md#select)): a species whose
+contigs already are its chromosomes stays unscaffolded. Then the scaffolds
+named, the
 chromosomes first ([`plexembler finalize`](cli.md#finalize)), and its Hi-C map
 made on the genome (pairtools, cooler; its finest bin `--map_resolution`,
 1 kb). A Micro-C library (`enzymes` `none`) scaffolds too, without motifs. A
