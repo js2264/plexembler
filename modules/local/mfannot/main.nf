@@ -3,11 +3,16 @@ process MFANNOT {
     label 'process_single'
 
     // MFannot has no conda package: its image only; the run refuses it under
-    // conda's profiles (validateCondaSteps).
-    container "docker.io/nbeck/mfannot:1.0"
-    // Its image's entrypoint is mfannot, which Docker and Podman would hand
-    // the step's script to; Apptainer and Singularity skip it.
-    containerOptions "${workflow.containerEngine in ['docker', 'podman'] ? "--entrypoint ''" : ''}"
+    // conda's profiles (validateCondaSteps). Its authors' image of February
+    // 2021 (nbeck/mfannot:latest, MFannot at 104e1c5), pinned: its 1.0 keeps
+    // its data in /root, which a user other than root cannot read, and so
+    // runs under neither Docker as the user nor Apptainer.
+    container "docker.io/nbeck/mfannot@sha256:b71c55d2cc7d008041447631f952bbe4767ad133ee8cedd6ca6f99d08e3a7020"
+    // MFannot stops without a name for its user (getpwuid), which Docker's
+    // and Podman's user, the host's, has none of in the image: it runs as
+    // root there, and its files are handed back to the work folder's owner.
+    // Apptainer and Singularity run it as the user, whom they name.
+    containerOptions "${workflow.containerEngine in ['docker', 'podman'] ? '--user 0:0' : ''}"
 
     input:
     // A species' genome, and the name of its mitochondrion in it (<species>_chrM).
@@ -16,7 +21,8 @@ process MFANNOT {
     output:
     tuple val(meta), path("${meta.id}.mfannot.new"), emit: masterfile
     tuple val(meta), path("${meta.id}.mfannot.log"), emit: log
-    tuple val("${task.process}"), val('mfannot'), eval("mfannot -h 2>&1 | sed -n 's/.*mfannot version \\([0-9.]*\\).*/\\1/p' | head -n 1"), emit: versions_mfannot, topic: versions
+    // MFannot prints no version of its own: the image's commit.
+    tuple val("${task.process}"), val('mfannot'), eval("echo 104e1c5"), emit: versions_mfannot, topic: versions
 
     when:
     task.ext.when == null || task.ext.when
@@ -27,8 +33,19 @@ process MFANNOT {
     }
     def args = task.ext.args ?: ''
     """
+    # MFannot reads its data models from \$HOME/PirModels and RNAfinder's
+    # settings from \$HOME/.RNAfinder.cfg, which its image keeps in /.
+    export HOME=/
     gzip -cdf ${genome} | awk '/^>/ { keep = (\$1 == ">${mitochondrion}") } keep' > ${meta.id}.chrM.fa
-    mfannot ${args} -o ${meta.id}.mfannot.new ${meta.id}.chrM.fa > ${meta.id}.mfannot.log 2>&1
+    status=0
+    mfannot ${args} -o ${meta.id}.mfannot.new ${meta.id}.chrM.fa > ${meta.id}.mfannot.log 2>&1 || status=\$?
+    # Run as root (Docker, Podman): its files, the work folder's owner's.
+    chmod -R a+rX . 2>/dev/null || true
+    chown -R "\$(stat -c %u:%g .)" . 2>/dev/null || true
+    if [ "\$status" -ne 0 ]; then
+        tail -n 20 ${meta.id}.mfannot.log >&2
+        exit "\$status"
+    fi
     """
 
     stub:

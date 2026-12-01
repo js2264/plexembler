@@ -342,7 +342,9 @@ introns' ORFs, its rRNAs and tRNAs, as GFF3 and a table
 proteins of S. cerevisiae's, S. paradoxus's and C. glabrata's mitochondria,
 their RNase P RNA and most of their tRNAs; it misses some of the rRNAs (the
 large one of S. cerevisiae and S. paradoxus, the small one of S. paradoxus).
-`--mito_annotator none` leaves it out.
+It runs in its authors' image (`nbeck/mfannot`, of 2021, pinned), as root
+under Docker and Podman (it needs a name for its user), its files then handed
+back to yours. `--mito_annotator none` leaves it out.
 
 ## Expression
 

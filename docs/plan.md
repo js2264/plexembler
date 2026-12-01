@@ -567,7 +567,14 @@ mitochondrial genes.
       (S. cerevisiae's rnl, S. paradoxus' rns and rnl). MitoHiFi was not
       measured: its contig mode needs a related mitogenome, downloaded from
       NCBI per species, which a pool's run does not have, and it has no conda
-      package either.
+      package either. MFannot runs in its authors' image of 2021, pinned: their
+      1.0 keeps its data in `/root`, which only root can read, so it ran
+      neither under Docker as the user (the benchmark's first run of it failed
+      so) nor under Apptainer; and MFannot needs a name for its user, which
+      Docker's has none of in the image, so it runs as root there, its files
+      handed back. The two images find the same genes on the benchmark's
+      S. cerevisiae and C. glabrata mitochondria; 4 of them start a few bases
+      apart (1.0's match the R64 reference's).
 - [x] **Annotation checks:** BUSCO's proteins, OMArk (local, with
       `--omamer_db`), AGAT's statistics, the RNA-seq reads in genes
       (featureCounts' summary in MultiQC, M5's counts); OMArk's completeness
