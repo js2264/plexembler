@@ -1181,7 +1181,13 @@ def telomeres_command(
 
     if repeat and explore:
         raise click.UsageError("--repeat and --explore: give one, or neither")
-    _refuse_existing([outdir / f"{prefix}.telomeres.tsv"], force)
+    outputs = [
+        outdir / f"{prefix}.{name}"
+        for name in ("telomeres.tsv", "telomeres.bed", "telomere_repeat.tsv")
+    ]
+    if explore and any(explore.resolve() == path.resolve() for path in outputs):
+        raise click.UsageError(f"--explore {explore} is one of the outputs: move it")
+    _refuse_existing(outputs, force)
     parameters = {
         "fasta": fasta,
         "prefix": prefix,

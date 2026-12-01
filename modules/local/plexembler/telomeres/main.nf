@@ -7,9 +7,10 @@ process PLEXEMBLER_TELOMERES {
 
     input:
     // A species' contigs or genome, and its candidate repeats: tidk explore's
-    // table, or the telomere_repeat.tsv of an earlier run on its contigs, or
-    // [] for the samplesheet's telomere_repeat (meta.telomere_repeat).
-    tuple val(meta), path(fasta), path(candidates)
+    // table, or the telomere_repeat.tsv of an earlier run on its contigs (in a
+    // folder of its own: this run writes one of that name), or [] for the
+    // samplesheet's telomere_repeat (meta.telomere_repeat).
+    tuple val(meta), path(fasta), path(candidates, stageAs: 'candidates/*')
 
     output:
     tuple val(meta), path("${meta.id}.telomeres.tsv")       , emit: table

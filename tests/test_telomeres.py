@@ -241,6 +241,14 @@ def test_the_command_refuses(genome: Path, tmp_path: Path, plain):
     both = ["telomeres", str(genome), "-p", "Scer", "-o", str(tmp_path / "o"), "-r", UNIT, "-e", str(explore)]  # fmt: skip
     result = CliRunner().invoke(cli, both)
     assert result.exit_code == 2 and "give one, or neither" in plain(result.output)
+    own = tmp_path / "own"
+    own.mkdir()
+    table = own / "Scer.telomere_repeat.tsv"
+    table.write_text(
+        "repeat\tsource\toutward_ends\tinward_ends\tchosen\n", encoding="ascii"
+    )
+    result = CliRunner().invoke(cli, ["telomeres", str(genome), "-p", "Scer", "-o", str(own), "-e", str(table), "--force"])  # fmt: skip
+    assert result.exit_code == 2 and "is one of the outputs" in plain(result.output)
     bad = ["telomeres", str(genome), "-p", "Scer", "-o", str(tmp_path / "b"), "-r", "TTAXGG"]  # fmt: skip
     result = CliRunner().invoke(cli, bad)
     assert result.exit_code == 1 and "A, C, G and T" in plain(result.output)
