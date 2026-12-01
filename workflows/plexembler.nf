@@ -166,7 +166,8 @@ workflow PLEXEMBLER {
     //
     // SUBWORKFLOW: each species scaffolded with its own Hi-C pairs, and finished
     //
-    SCAFFOLD(ch_polished, POOL_DECONVOLVE_SCREENED.out.reads, TELOMERES.out.table)
+    SCAFFOLD(ch_polished, POOL_DECONVOLVE_SCREENED.out.reads, TELOMERES.out.table, TELOMERES.out.repeat)
+    ch_multiqc_files = ch_multiqc_files.mix(SCAFFOLD.out.multiqc_files)
 
     //
     // MODULE: each species' telomeres on its genome, with the repeat its
@@ -273,6 +274,7 @@ workflow PLEXEMBLER {
     def ch_species_files = CONTIGS.out.selection.map { meta, table -> [meta.id, table] }
         .mix(ch_polish_selection.map { meta, table -> [meta.id, table] })
         .mix(SCAFFOLD.out.names.map { meta, table -> [meta.id, table] })
+        .mix(SCAFFOLD.out.selection.map { meta, table -> [meta.id, table] })
         .mix(GENOME_QC_FINAL.out.busco.map { meta, summary -> [meta.id, summary] })
         .mix(GENOME_QC_FINAL.out.qv.map { meta, qv, _kmers -> [meta.id, qv] })
         .mix(PLEXEMBLER_JUNCTIONS.out.table.map { meta, table -> [meta.id, table] })

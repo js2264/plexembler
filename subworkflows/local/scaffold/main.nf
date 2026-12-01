@@ -7,9 +7,14 @@
 // scored by the same pairs, parsed and deduplicated on the contigs and placed
 // on the scaffolds through YaHS's AGP, a join of two contig ends that each hold
 // a telomere unsupported whatever its pairs (plexembler junctions --contigs,
-// the contigs' telomeres from TELOMERES); the
-// scaffolds named, chromosomes first, once the joins the pairs do not support
-// are cut (plexembler finalize --cut).
+// the contigs' telomeres from TELOMERES). Two candidates, each finished
+// (plexembler finalize) and its telomeres found: YaHS's scaffolds, once the
+// joins the pairs do not support are cut, and the contigs as they are, which a
+// species whose contigs already are its chromosomes keeps. One is kept, by its
+// joins, its chromosomes telomere to telomere, its karyotype and its N50, or
+// by the samplesheet's `scaffolder` (plexembler select --step scaffold), and
+// finished again as the species' genome. A species without Hi-C has its
+// contigs alone.
 //
 
 include { CAT_FASTQ as CAT_FASTQ_HIC              } from '../../../modules/nf-core/cat/fastq/main'
@@ -22,6 +27,9 @@ include { PAIRTOOLS_PARSE as PAIRTOOLS_PARSE_CONTIGS } from '../../../modules/nf
 include { PAIRTOOLS_SORT as PAIRTOOLS_SORT_CONTIGS   } from '../../../modules/nf-core/pairtools/sort/main'
 include { PAIRTOOLS_DEDUP as PAIRTOOLS_DEDUP_CONTIGS } from '../../../modules/nf-core/pairtools/dedup/main'
 include { PLEXEMBLER_JUNCTIONS as JUNCTIONS_SCAFFOLDS } from '../../../modules/local/plexembler/junctions/main'
+include { PLEXEMBLER_FINALIZE as FINALIZE_CANDIDATE } from '../../../modules/local/plexembler/finalize/main'
+include { PLEXEMBLER_TELOMERES as TELOMERES_CANDIDATE } from '../../../modules/local/plexembler/telomeres/main'
+include { PLEXEMBLER_SELECT_SCAFFOLD              } from '../../../modules/local/plexembler/select_scaffold/main'
 include { PLEXEMBLER_FINALIZE                     } from '../../../modules/local/plexembler/finalize/main'
 
 workflow SCAFFOLD {
@@ -30,6 +38,7 @@ workflow SCAFFOLD {
     ch_contigs // channel: [ val(meta), path(fasta) ], each species' screened contigs
     ch_reads   // channel: [ val(meta), [ path(R1), path(R2) ] ], each species' split reads (POOL_DECONVOLVE.out.reads)
     ch_telomeres // channel: [ val(meta), path(tsv) ], each species' contigs' telomeres (TELOMERES.out.table)
+    ch_repeat    // channel: [ val(meta), path(tsv) ], each species' telomeric repeat (TELOMERES.out.repeat)
 
     main:
 
@@ -113,9 +122,10 @@ workflow SCAFFOLD {
     )
 
     //
-    // MODULE: the scaffolds named: chromosomes by size, the organelle, the
-    // unplaced; first, each join the pairs do not support cut. A species
-    // without Hi-C: its contigs, named as a genome all the same.
+    // MODULES: the candidates, each finished: YaHS's scaffolds, each join the
+    // pairs do not support cut, and the contigs as they are; a species without
+    // Hi-C, its contigs alone. Each candidate's telomeres, with its species'
+    // repeat.
     //
     def ch_without_hic = ch_contigs
         .map { meta, fasta -> [meta.id, meta, fasta] }
@@ -123,12 +133,64 @@ workflow SCAFFOLD {
         // A species' pairs without its contigs (its run stopped before them)
         // come as a shorter row, left out.
         .filter { row -> row.size() == 4 && row[1] != null && row[3] == null }
-        .map { _id, meta, fasta, _has_hic -> [meta, fasta, [], []] }
+        .map { _id, meta, fasta, _has_hic -> [meta, fasta] }
+    def ch_candidates = YAHS_RESCAFFOLD.out.scaffolds_fasta
+        .join(YAHS_RESCAFFOLD.out.scaffolds_agp)
+        .join(JUNCTIONS_SCAFFOLDS.out.table)
+        .map { meta, fasta, agp, joins -> [meta + [candidate: 'yahs', candidates: 2], fasta, agp, joins] }
+        .mix(ch_to_scaffold.map { meta, fasta, _reads -> [meta + [candidate: 'contigs', candidates: 2], fasta, [], []] })
+        .mix(ch_without_hic.map { meta, fasta -> [meta + [candidate: 'contigs', candidates: 1], fasta, [], []] })
+    FINALIZE_CANDIDATE(ch_candidates)
+    TELOMERES_CANDIDATE(
+        FINALIZE_CANDIDATE.out.fasta
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .combine(ch_repeat.map { meta, table -> [meta.id, table] }, by: 0)
+            .map { _id, meta, fasta, table -> [meta, fasta, table] }
+    )
+
+    //
+    // MODULE: one candidate kept, by its checks or by the samplesheet's
+    // `scaffolder`, in the candidates' order (YaHS's first) for a tie
+    //
+    def no_file = file("${projectDir}/assets/NO_FILE", checkIfExists: true)
+    def ch_layouts = FINALIZE_CANDIDATE.out.names
+        .map { meta, names -> [candidateKey(meta), meta, names] }
+        .join(FINALIZE_CANDIDATE.out.agp.map { meta, agp -> [candidateKey(meta), agp] }, remainder: true)
+        .filter { row -> row[1] != null }
+        .join(TELOMERES_CANDIDATE.out.table.map { meta, table -> [candidateKey(meta), table] })
+        .join(ch_candidates.map { meta, _fasta, _agp, joins -> [candidateKey(meta), joins ?: no_file] })
+        .map { _key, meta, names, agp, telomeres, joins ->
+            [groupKey(meta.id, meta.candidates), meta, names, agp ?: no_file, telomeres, joins]
+        }
+        .groupTuple()
+        .map { _id, metas, names, agps, telomeres, joins ->
+            def ranks = metas.collect { meta -> candidateRank(meta.candidate) }
+            def meta = metas[0].findAll { key, _value -> !(key in ['candidate', 'candidates', 'enzymes']) }
+            [
+                meta + [keep: meta.scaffolder],
+                inRankOrder(ranks, metas.collect { m -> m.candidate }),
+                inRankOrder(ranks, names),
+                inRankOrder(ranks, agps),
+                inRankOrder(ranks, telomeres),
+                inRankOrder(ranks, joins),
+            ]
+        }
+    PLEXEMBLER_SELECT_SCAFFOLD(ch_layouts)
+
+    //
+    // MODULE: the candidate kept, finished again as the species' genome: its
+    // scaffolds named, chromosomes by size, the organelle, the unplaced
+    //
+    def ch_kept = PLEXEMBLER_SELECT_SCAFFOLD.out.selection
+        .map { meta, table ->
+            def kept = table.splitCsv(sep: '\t', header: true).find { row -> row.kept == 'yes' }
+            [[meta.id, kept.candidate], true]
+        }
     PLEXEMBLER_FINALIZE(
-        YAHS_RESCAFFOLD.out.scaffolds_fasta
-            .join(YAHS_RESCAFFOLD.out.scaffolds_agp)
-            .join(JUNCTIONS_SCAFFOLDS.out.table)
-            .mix(ch_without_hic)
+        ch_candidates
+            .map { meta, fasta, agp, joins -> [candidateKey(meta), meta.findAll { key, _value -> !(key in ['candidate', 'candidates']) }, fasta, agp, joins] }
+            .join(ch_kept)
+            .map { _key, meta, fasta, agp, joins, _kept -> [meta, fasta, agp, joins] }
     )
 
     emit:
@@ -138,5 +200,28 @@ workflow SCAFFOLD {
     names   = PLEXEMBLER_FINALIZE.out.names  // channel: [ val(meta), path(tsv) ], each genome's names, lengths and roles
     agp     = PLEXEMBLER_FINALIZE.out.agp    // channel: [ val(meta), path(agp) ], the scaffolded species
     joins   = JUNCTIONS_SCAFFOLDS.out.table  // channel: [ val(meta), path(tsv) ], YaHS's joins scored, before the cut
+    selection = PLEXEMBLER_SELECT_SCAFFOLD.out.selection // channel: [ val(meta), path(tsv) ], the candidates, and the one kept
+    multiqc_files = PLEXEMBLER_SELECT_SCAFFOLD.out.multiqc.map { _meta, table -> table } // channel: [ path(tsv) ]
     hic     = ch_hic_pairs                   // channel: [ val(meta), [ path(R1), path(R2) ] ], each species' Hi-C pairs
+}
+
+//
+// A scaffolding candidate's key: its species and its name
+//
+def candidateKey(meta) {
+    return [meta.id, meta.candidate]
+}
+
+//
+// The candidates' order, which breaks a tie on every rule: YaHS's first
+//
+def candidateRank(candidate) {
+    return ['yahs', 'contigs'].indexOf(candidate)
+}
+
+//
+// A list of a species' candidates' items, sorted by the candidates' ranks
+//
+def inRankOrder(ranks, items) {
+    return [ranks, items].transpose().sort { pair -> pair[0] }.collect { pair -> pair[1] }
 }

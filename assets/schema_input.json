@@ -144,6 +144,18 @@
                 "meta": [
                     "assembler"
                 ]
+            },
+            "scaffolder": {
+                "type": "string",
+                "enum": [
+                    "yahs",
+                    "contigs",
+                    "NA"
+                ],
+                "errorMessage": "The scaffolding to keep, whatever the checks say: yahs, or contigs to leave the species unscaffolded; NA, or empty, to keep the best by the checks",
+                "meta": [
+                    "scaffolder"
+                ]
             }
         },
         "required": [

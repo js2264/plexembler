@@ -89,6 +89,7 @@ workflow PIPELINE_INITIALISATION {
     def species_rows = readSpecies(input)
     def library_rows = readLibraries(libraries)
     validatePools(species_rows, library_rows)
+    validateScaffolders(species_rows, library_rows)
     validateAssemblers(species_rows, assemblers.tokenize(','))
     // The steps' environments are conda's (micromamba's), not a container's.
     if (workflow.profile.tokenize(',').intersect(['conda', 'mamba', 'micromamba']).size() >= 1) {
@@ -182,6 +183,7 @@ def speciesMeta(meta) {
         genetic_code    : genetic_code?.toInteger(),
         telomere_repeat : telomere_repeat ? telomere_repeat.toUpperCase() : null,
         assembler       : known(meta.assembler),
+        scaffolder      : known(meta.scaffolder),
         // Nanopore reads are single reads, as nf-core's modules need to know.
         single_end      : true,
     ]
@@ -194,6 +196,18 @@ def validateAssemblers(species, assemblers) {
     species.each { meta, _ont ->
         if (meta.assembler && !(meta.assembler in assemblers)) {
             error("--input: species ${meta.id} keeps the contigs of ${meta.assembler}, which --assemblers (${assemblers.join(',')}) does not run")
+        }
+    }
+}
+
+//
+// A species may name the scaffolding it keeps: YaHS's needs its pool's Hi-C
+//
+def validateScaffolders(species, libraries) {
+    def with_hic = libraries.findAll { meta, _reads -> meta.type == 'hic' }.collect { meta, _reads -> meta.pool }.unique()
+    species.each { meta, _ont ->
+        if (meta.scaffolder == 'yahs' && !(meta.pool in with_hic)) {
+            error("--input: species ${meta.id} keeps YaHS's scaffolds, but its pool ${meta.pool} has no Hi-C library: leave scaffolder NA, or name contigs")
         }
     }
 }

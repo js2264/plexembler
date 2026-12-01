@@ -308,7 +308,7 @@ def test_the_polishing_step(tmp_path: Path):
     with pytest.raises(ValueError, match="no rules for the step"):
         from plexembler.select import select
 
-        select(table(tmp_path, rows), outdir, "Scer", "scaffold")
+        select(table(tmp_path, rows), outdir, "Scer", "curation")
 
 
 def test_the_changed_kmers(tmp_path: Path):
@@ -392,3 +392,171 @@ def test_select_writes_the_changed_kmers(tmp_path: Path):
     multiqc = (outdir / "Spar.polish_selection_mqc.tsv").read_text()
     assert "\tK-mers fixed\tK-mers introduced" in multiqc
     assert "Spar_polypolish\tno\tNA\tNA\tNA\tNA\tNA\t873\t81" in multiqc
+
+
+def scaffold_candidate(
+    folder: Path,
+    name: str,
+    sequences: list[tuple[str, int, str]],
+    agp: list[tuple[str, list[str]]] | None = None,
+    telomeres: dict[str, str] | None = None,
+) -> dict[str, str]:
+    """A scaffolding candidate's files: its table of names, its AGP (each
+    sequence's contigs, in order) and its telomeres."""
+    where = folder / name
+    where.mkdir(parents=True, exist_ok=True)
+    names = where / "Scer.names.tsv"
+    names.write_text(
+        "name\toriginal_name\tlength_bp\trole\n"
+        + "".join(f"{n}\t{n}\t{length}\t{role}\n" for n, length, role in sequences),
+        encoding="utf-8",
+    )
+    row = {"candidate": name, "names": str(names)}
+    if agp is not None:
+        lines = []
+        for sequence, contigs in agp:
+            for part, contig in enumerate(contigs, start=1):
+                if part > 1:
+                    lines.append(
+                        f"{sequence}\t11\t110\t{part}\tN\t100\tscaffold\tyes\tproximity_ligation"
+                    )
+                lines.append(f"{sequence}\t1\t10\t{part}\tW\t{contig}\t1\t10\t+")
+        (where / "Scer.agp").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        row["agp"] = str(where / "Scer.agp")
+    if telomeres is not None:
+        table = where / "Scer.telomeres.tsv"
+        table.write_text(
+            "sequence\tlength_bp\tleft_bp\tright_bp\ttelomeres\tinternal\tfusions\n"
+            + "".join(f"{n}\t0\t0\t0\t{t}\t0\t0\n" for n, t in telomeres.items()),
+            encoding="utf-8",
+        )
+        row["telomeres"] = str(table)
+    return row
+
+
+def scaffold_table(folder: Path, rows: list[dict[str, str]], joins: str) -> Path:
+    junctions = folder / "Scer.junctions.tsv"
+    junctions.write_text(
+        "scaffold\tposition\tleft_contig\tright_contig\tobserved\texpected\tratio\tverdict\n"
+        + joins,
+        encoding="utf-8",
+    )
+    columns = ["candidate", "fasta", "names", "agp", "telomeres", "joins"]
+    lines = ["\t".join(columns)]
+    for row in rows:
+        row = {**row, "joins": str(junctions) if "agp" in row else ""}
+        lines.append("\t".join(row.get(c, "") for c in columns))
+    path = folder / "candidates.tsv"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def test_the_scaffolding_step(tmp_path: Path):
+    """YaHS joins chrI to chrII end to end, a thin join: its fused scaffold has
+    a telomere at each end, but cannot count as T2T; the contigs, three
+    chromosomes as n_chromosomes says, are kept."""
+    from plexembler.select import choose_scaffold, read_candidates
+
+    yahs = scaffold_candidate(
+        tmp_path,
+        "yahs",
+        [("Spom_chr01", 10_200_000, "chromosome"), ("Spom_chr02", 2_500_000, "chromosome"),
+         ("Spom_chr03", 55_000, "chromosome"), ("Spom_chrM", 19_000, "organelle")],
+        agp=[("Spom_chr01", ["c2", "c1"]), ("Spom_chr02", ["c3"]), ("Spom_chr03", ["c4"])],
+        telomeres={"Spom_chr01": "both", "Spom_chr02": "none", "Spom_chr03": "none"},
+    )  # fmt: skip
+    contigs = scaffold_candidate(
+        tmp_path,
+        "contigs",
+        [("Spom_chr01", 5_600_000, "chromosome"), ("Spom_chr02", 4_600_000, "chromosome"),
+         ("Spom_chr03", 2_500_000, "chromosome"), ("Spom_unplaced_01", 55_000, "unplaced")],
+        telomeres={"Spom_chr01": "left", "Spom_chr02": "right", "Spom_chr03": "none"},
+    )  # fmt: skip
+    joins = "scaffold_1\t4624131\tc2\tc1\t0\t0.0\tNA\tthin\n"
+    candidates = read_candidates(scaffold_table(tmp_path, [yahs, contigs], joins))
+    genome = candidates[0].layout
+    assert genome.joins == {"Spom_chr01": ["thin"], "Spom_chr02": [], "Spom_chr03": []}
+    assert genome.t2t == 0 and genome.unsupported == 0 and genome.long(100_000) == 2
+    assert genome.n50 == 10_200_000 and candidates[1].layout.n50 == 4_600_000
+    choice = choose_scaffold(candidates, n_chromosomes=3)
+    assert (
+        choice.kept.name == "contigs" and "nearest n_chromosomes (3)" in choice.reason
+    )
+    # Without n_chromosomes, N50 decides: YaHS's.
+    choice = choose_scaffold(candidates)
+    assert choice.kept.name == "yahs" and choice.reason == "the longest scaffold N50"
+    # Its join supported, YaHS's scaffold is T2T, and kept.
+    supported = "scaffold_1\t4624131\tc1\tc2\t300\t280.0\t1.07\tsupported\n"
+    candidates = read_candidates(scaffold_table(tmp_path, [yahs, contigs], supported))
+    assert candidates[0].layout.t2t == 1
+    choice = choose_scaffold(candidates, n_chromosomes=3)
+    assert choice.kept.name == "yahs" and "telomere to telomere" in choice.reason
+    # An unsupported join left in a candidate rules it out.
+    unsupported = "scaffold_1\t4624131\tc2\tc1\t0\t280.0\t0.0\tunsupported\n"
+    candidates = read_candidates(scaffold_table(tmp_path, [yahs, contigs], unsupported))
+    assert choose_scaffold(candidates).reason == "no unsupported join"
+    # The samplesheet's choice; the only candidate; a candidate without names.
+    assert choose_scaffold(candidates, keep="yahs").kept.name == "yahs"
+    assert choose_scaffold(candidates[1:]).reason == "the only candidate"
+    candidates[1].layout = None
+    with pytest.raises(ValueError, match="has no table of names"):
+        choose_scaffold(candidates)
+
+
+def test_a_tie_on_every_scaffolding_rule(tmp_path: Path):
+    from plexembler.select import choose_scaffold, read_candidates
+
+    same = [("Scer_chr01", 200_000, "chromosome")]
+    rows = [scaffold_candidate(tmp_path, n, same) for n in ("yahs", "contigs")]
+    candidates = read_candidates(scaffold_table(tmp_path, rows, ""))
+    choice = choose_scaffold(candidates, n_chromosomes=1)
+    assert choice.kept.name == "yahs" and choice.reason.startswith("a tie")
+    from plexembler.select import Layout
+
+    assert Layout().n50 == 0
+
+
+def test_the_scaffolding_command(tmp_path: Path, caplog):
+    yahs = scaffold_candidate(
+        tmp_path,
+        "yahs",
+        [("Scer_chr01", 300_000, "chromosome"), ("Scer_chr02", 250_000, "chromosome")],
+        agp=[("Scer_chr01", ["a", "b"]), ("Scer_chr02", ["c"])],
+        telomeres={"Scer_chr01": "both", "Scer_chr02": "both"},
+    )
+    contigs = scaffold_candidate(
+        tmp_path,
+        "contigs",
+        [("Scer_chr01", 250_000, "chromosome"), ("Scer_chr02", 200_000, "chromosome"),
+         ("Scer_chr03", 100_000, "chromosome")],
+        telomeres={"Scer_chr01": "right", "Scer_chr02": "both", "Scer_chr03": "left"},
+    )  # fmt: skip
+    table = scaffold_table(
+        tmp_path,
+        [yahs, contigs],
+        "scaffold_1\t250000\ta\tb\t500\t480.0\t1.04\tsupported\n",
+    )
+    outdir = tmp_path / "out"
+    arguments = ["select", str(table), "-s", "scaffold", "-p", "Scer", "-o", str(outdir), "--n-chromosomes", "3"]  # fmt: skip
+    result = CliRunner().invoke(cli, arguments)
+    assert result.exit_code == 0, result.output
+    assert not (outdir / "Scer.scaffold.fa.gz").exists()
+    rows = [
+        r.split("\t")
+        for r in (outdir / "Scer.scaffold.selection.tsv").read_text().splitlines()
+    ]
+    assert rows[0][:12] == [
+        "candidate", "kept", "sequences", "chromosomes", "long_scaffolds", "n_chromosomes",
+        "t2t", "joins", "unsupported_joins", "thin_joins", "scaffold_n50", "total_length",
+    ]  # fmt: skip
+    assert rows[1][:12] == ["yahs", "yes", "2", "2", "2", "3", "2", "1", "0", "0", "300000", "550000"]  # fmt: skip
+    assert rows[1][12].startswith("the most chromosomes telomere to telomere")
+    multiqc = (outdir / "Scer.scaffold_selection_mqc.tsv").read_text()
+    assert "Scer_yahs\tyes\t2\t2\t1\t0\t300000" in multiqc
+    log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
+    assert "2 scaffolds of 100000 bases or more, where n_chromosomes is 3" in log
+    # A genome's candidates have no sequence for another step to keep.
+    from plexembler.select import select
+
+    with pytest.raises(ValueError, match="kept has no sequence"):
+        select(table, tmp_path / "other", "Scer", "assembly")

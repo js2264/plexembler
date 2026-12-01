@@ -164,7 +164,8 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <text class="label" x="768.0" y="490.0"><tspan class="own">select</tspan></text>
 <text class="label" x="664.0" y="470.5"><tspan>bwa-mem2</tspan></text>
 <text class="label" x="664.0" y="490.0"><tspan>YaHS ×2</tspan></text>
-<text class="label" x="574.0" y="490.0"><tspan class="own">finalize</tspan></text>
+<text class="label" x="574.0" y="470.5"><tspan class="own">finalize</tspan></text>
+<text class="label" x="574.0" y="490.0"><tspan class="own">select</tspan></text>
 <text class="label" x="484.0" y="451.0"><tspan>gfastats</tspan></text>
 <text class="label" x="484.0" y="470.5"><tspan>BUSCO</tspan></text>
 <text class="label" x="484.0" y="490.0"><tspan>Merqury</tspan></text>
