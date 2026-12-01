@@ -6,6 +6,16 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+### Added
+
+- **Each species' map report, by chromosomix**: `chromosomix mapreport` on
+  each species' `.mcool`, read at `--map_resolution`, in chromosomix's image
+  (`ghcr.io/js2264/chromosomix:0.21.0`): its P(s), coverage, cis and trans
+  contacts and the contacts each bin size holds, as one page and its tables
+  in `species/<species>/hic/qc/`, and as sections of MultiQC's report.
+  `--skip_map_checks` leaves it out. chromosomix has no conda package: conda's
+  profiles leave it out, and refuse `--skip_map_checks false` at the start.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added

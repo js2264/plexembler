@@ -19,8 +19,9 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   │                  later <species>.functions.tsv, telomeres.bed, centromeres.bed, chrM.gff3
 │   ├── rnaseq/        (now) <species>.<library>.bam (+ .bai): its pairs of each pooled
 │   │                  RNA-seq library, on its genome
-│   ├── hic/           (now) <species>.mcool, <species>.pairs.gz and their stats;
-│   │                  later <species>.hic, <species>.pretext, maps (PNG), contact decay
+│   ├── hic/           (now) <species>.mcool, <species>.pairs.gz and their stats; qc/,
+│   │                  the map's report (chromosomix); later <species>.hic,
+│   │                  <species>.pretext, maps (PNG)
 │   ├── expression/    (now) <species>.counts.tsv, <species>.tpm.tsv: genes × RNA-seq libraries
 │   ├── closest/       (now) its closest known genomes, and its dotplot
 │   │                  against the first: <species>.closest.tsv, <species>.dotplot.svg
@@ -238,6 +239,15 @@ and zoomed out, balanced ([cooler](https://github.com/open2c/cooler)).
   [4DN pairs format](https://github.com/4dn-dcic/pairix/blob/master/pairs_format_specification.md),
   and their numbers (`<species>.pairs.stat`); the parse's numbers, duplicates
   included (`<species>.pairsam.stat`).
+- `species/<species>/hic/qc/<species>_<resolution>.mapreport.report.html`:
+  the map's report, by [chromosomix](https://chromosomix.app)'s command line
+  ([`chromosomix mapreport`](https://doc.chromosomix.app/analyses/mapreport/)),
+  read at `--map_resolution`: its contacts and their cis, trans and cis
+  ≥ 10 kb shares, its P(s) and its slope, its coverage, and the contacts each
+  bin size holds, from the finest up. Its tables beside it
+  (`<species>_<resolution>.mapreport.report-*.tsv`), and its sections in
+  MultiQC's report, the map named `<species>_<resolution>`. Not under conda's
+  profiles, and not with `--skip_map_checks` ([usage](usage.md#chromosomes)).
 
 ### The pooled RNA-seq, split
 
@@ -353,7 +363,8 @@ gfastats numbers, the table of candidates of every species, the identity
 between the species of every pool, each library's split (the second, on the
 screened contigs), each species' polishing and its Hi-C reads' digestion, the
 contig screen, each genome's BUSCO and gfastats numbers and its joins'
-verdicts, each map's pairs, each RNA-seq library's split and STAR's report, each species'
+verdicts, each map's pairs and its report (P(s), coverage, cis and trans, the
+contacts per bin), each RNA-seq library's split and STAR's report, each species'
 genes and BUSCO on its proteins, featureCounts' assignments and each
 library's pairs on genes, each species' closest known genome, each species'
 row of the General Statistics (its report), and the software versions, in one

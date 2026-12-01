@@ -104,6 +104,10 @@ Every tool a step of the pipeline runs, added with its step ([docs/plan.md](docs
 
   > Abdennur N, Mirny LA. Cooler: scalable storage for Hi-C data and other genomically labeled arrays. Bioinformatics. 2020 Jan 1;36(1):311-316. doi: 10.1093/bioinformatics/btz540.
 
+- [chromosomix](https://chromosomix.app)
+
+  > Serizay J. chromosomix: a genome browser for contact maps, genome tracks and 3D models, and the command line that runs its analyses. GitHub.
+
 - [STAR](https://doi.org/10.1093/bioinformatics/bts635)
 
   > Dobin A, Davis CA, Schlesinger F, Drenkow J, Zaleski C, Jha S, Batut P, Chaisson M, Gingeras TR. STAR: ultrafast universal RNA-seq aligner. Bioinformatics. 2013 Jan 1;29(1):15-21. doi: 10.1093/bioinformatics/bts635.

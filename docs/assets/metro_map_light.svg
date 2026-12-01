@@ -110,9 +110,10 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <rect class="station" x="653.0" y="497.0" width="22" height="44.0" rx="11"/>
 <circle class="station" cx="574.0" cy="508.0" r="9"/>
 <circle class="station" cx="484.0" cy="508.0" r="9"/>
-<circle class="station" cx="526.0" cy="530.0" r="9"/>
-<circle class="station" cx="436.0" cy="530.0" r="9"/>
-<circle class="station" cx="346.0" cy="530.0" r="9"/>
+<circle class="station" cx="624.0" cy="530.0" r="9"/>
+<circle class="station" cx="538.0" cy="530.0" r="9"/>
+<circle class="station" cx="444.0" cy="530.0" r="9" stroke-dasharray="4 3.2"/>
+<circle class="station" cx="336.0" cy="530.0" r="9"/>
 <rect class="station" x="239.0" y="719.0" width="22" height="44.0" rx="11"/>
 <circle class="station" cx="365.0" cy="730.0" r="9"/>
 <rect class="station" x="469.0" y="719.0" width="22" height="44.0" rx="11"/>
@@ -167,10 +168,11 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <text class="label" x="484.0" y="451.0"><tspan>gfastats</tspan></text>
 <text class="label" x="484.0" y="470.5"><tspan>BUSCO</tspan></text>
 <text class="label" x="484.0" y="490.0"><tspan>Merqury</tspan></text>
-<text class="label" x="526.0" y="558.0"><tspan>bwa-mem2</tspan></text>
-<text class="label" x="526.0" y="577.5"><tspan>pairtools</tspan></text>
-<text class="label" x="436.0" y="558.0"><tspan>cooler</tspan></text>
-<text class="label" x="346.0" y="558.0"><tspan class="own">junctions</tspan></text>
+<text class="label" x="624.0" y="558.0"><tspan>bwa-mem2</tspan></text>
+<text class="label" x="624.0" y="577.5"><tspan>pairtools</tspan></text>
+<text class="label" x="538.0" y="558.0"><tspan>cooler</tspan></text>
+<text class="label muted" x="444.0" y="558.0"><tspan>chromosomix</tspan></text>
+<text class="label" x="336.0" y="558.0"><tspan class="own">junctions</tspan></text>
 <text class="label" x="250.0" y="692.5"><tspan>STAR</tspan></text>
 <text class="label" x="250.0" y="712.0"><tspan class="own">split</tspan></text>
 <text class="label" x="365.0" y="692.5"><tspan>RepeatModeler</tspan></text>

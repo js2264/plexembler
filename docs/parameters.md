@@ -51,6 +51,7 @@ Each species scaffolded with its own Hi-C pairs, its scaffolds named, and its Hi
 |-----------|-----------|-----------|-----------|-----------|-----------|
 | `min_chromosome` | A species without n_chromosomes: the shortest scaffold named a chromosome, in bases. <details><summary>Help</summary><small>When the samplesheet gives a species' n_chromosomes, its longest scaffolds, that many, are its chromosomes; the others are unplaced (docs/output.md, The genome).</small></details>| `integer` | 100000 |  |  |
 | `map_resolution` | The finest bin of each species' Hi-C map, in bases; the map is zoomed out from it. | `integer` | 1000 |  |  |
+| `skip_map_checks` | Leave out each species' map report, by chromosomix's command line. Left out under conda's profiles, chromosomix having no conda package. <details><summary>Help</summary><small>chromosomix runs in its image (ghcr.io/js2264/chromosomix) alone: under -profile conda, mamba or micromamba the maps' checks are left out, and --skip_map_checks false is refused at the start (docs/usage.md).</small></details>| `boolean` |  |  |  |
 
 ## Annotation
 

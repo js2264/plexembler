@@ -263,9 +263,10 @@ STATIONS = [
     ),
     Station(574, (Y2,), own("finalize"), "above"),
     Station(484, (Y2,), tool("gfastats", "BUSCO", "Merqury"), "above"),
-    Station(526, (Y2 + S,), tool("bwa-mem2", "pairtools")),
-    Station(436, (Y2 + S,), tool("cooler")),
-    Station(346, (Y2 + S,), own("junctions")),
+    Station(624, (Y2 + S,), tool("bwa-mem2", "pairtools")),
+    Station(538, (Y2 + S,), tool("cooler")),
+    Station(444, (Y2 + S,), tool("chromosomix"), optional=True),
+    Station(336, (Y2 + S,), own("junctions")),
     # 5. The annotation; the expression and the tracks.
     Station(250, (Y3, Y3 + S), [[("STAR", "")], [("split", "own")]], "above"),
     Station(365, (Y3,), tool("RepeatModeler", "RepeatMasker"), "above"),

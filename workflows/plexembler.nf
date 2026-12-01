@@ -17,6 +17,7 @@ include { SCAFFOLD               } from '../subworkflows/local/scaffold'
 include { GENOME_QC as GENOME_QC_FINAL } from '../subworkflows/local/genome_qc'
 include { CLOSEST_GENOME         } from '../subworkflows/local/closest_genome'
 include { MAPS                   } from '../subworkflows/local/maps'
+include { CHROMOSOMIX_MAPREPORT  } from '../modules/local/chromosomix/mapreport/main'
 include { PLEXEMBLER_JUNCTIONS   } from '../modules/local/plexembler/junctions/main'
 include { RNASEQ                 } from '../subworkflows/local/rnaseq'
 include { ANNOTATION             } from '../subworkflows/local/annotation'
@@ -196,6 +197,17 @@ workflow PLEXEMBLER {
     //
     MAPS(SCAFFOLD.out.genome, SCAFFOLD.out.sizes, SCAFFOLD.out.hic, params.map_resolution)
     ch_multiqc_files = ch_multiqc_files.mix(MAPS.out.multiqc_files)
+
+    //
+    // MODULE: each species' map report, by chromosomix's command line: its
+    // P(s), coverage, cis and trans, and the contacts each bin size holds, with
+    // their MultiQC sections. chromosomix runs in its image alone: conda's
+    // profiles leave it out (--skip_map_checks)
+    //
+    if (!params.skip_map_checks) {
+        CHROMOSOMIX_MAPREPORT(MAPS.out.mcool, params.map_resolution)
+        ch_multiqc_files = ch_multiqc_files.mix(CHROMOSOMIX_MAPREPORT.out.multiqc.map { _meta, sections -> sections })
+    }
 
     //
     // MODULE: each join of each species' scaffolds, scored by its Hi-C pairs

@@ -33,6 +33,7 @@ workflow PIPELINE_INITIALISATION {
     assemblers        //  string: The assemblers that run, comma-separated (--assemblers)
     gene_predictor    //  string: What predicts the genes (--gene_predictor)
     ont_polisher      //  string: What polishes the contigs with nanopore reads (--ont_polisher)
+    skip_map_checks   // boolean: Leave out the maps' checks by chromosomix (--skip_map_checks)
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
@@ -92,7 +93,7 @@ workflow PIPELINE_INITIALISATION {
     validateAssemblers(species_rows, assemblers.tokenize(','))
     // The steps' environments are conda's (micromamba's), not a container's.
     if (workflow.profile.tokenize(',').intersect(['conda', 'mamba', 'micromamba']).size() >= 1) {
-        validateCondaSteps(gene_predictor, ont_polisher)
+        validateCondaSteps(gene_predictor, ont_polisher, skip_map_checks)
     }
 
     emit:
@@ -204,14 +205,19 @@ def validateAssemblers(species, assemblers) {
 //
 // The steps that have no conda environment, refused with conda (-profile conda,
 // mamba, micromamba): BRAKER3, whose authors support it in their container
-// alone, and Dorado, which has no conda package.
+// alone, and Dorado and chromosomix, which have no conda package. conda's
+// profiles leave chromosomix's map checks out (nextflow.config): only
+// --skip_map_checks false asks for them.
 //
-def validateCondaSteps(gene_predictor, ont_polisher) {
+def validateCondaSteps(gene_predictor, ont_polisher, skip_map_checks) {
     if (gene_predictor == 'braker') {
         error("--gene_predictor braker: BRAKER3 runs in a container alone, and conda's profiles run none: choose --gene_predictor augustus, or a container engine (docs/usage.md)")
     }
     if (ont_polisher == 'dorado') {
         error("--ont_polisher dorado: Dorado has no conda package: choose --ont_polisher medaka, or a container engine (docs/usage.md)")
+    }
+    if (!skip_map_checks) {
+        error("--skip_map_checks false: chromosomix, which checks the maps, has no conda package: leave the maps' checks out, as conda's profiles do, or use a container engine (docs/usage.md)")
     }
 }
 
@@ -315,6 +321,7 @@ def toolCitationText() {
             "YaHS (Zhou et al. 2023),",
             "pairtools (Open2C et al. 2024),",
             "cooler (Abdennur and Mirny 2020),",
+            "chromosomix (Serizay),",
             "STAR (Dobin et al. 2013),",
             "RepeatModeler2 (Flynn et al. 2020),",
             "RepeatMasker (Smit et al. 2015),",
@@ -359,6 +366,7 @@ def toolBibliographyText() {
             "<li>Zhou, C., McCarthy, S. A., & Durbin, R. (2023). YaHS: yet another Hi-C scaffolding tool. Bioinformatics, 39(1), btac808. doi: 10.1093/bioinformatics/btac808</li>",
             "<li>Open2C, Abdennur, N., Fudenberg, G., Flyamer, I. M., Galitsyna, A. A., Goloborodko, A., Imakaev, M., & Venev, S. V. (2024). Pairtools: from sequencing data to chromosome contacts. PLoS Computational Biology, 20(5), e1012164. doi: 10.1371/journal.pcbi.1012164</li>",
             "<li>Abdennur, N., & Mirny, L. A. (2020). Cooler: scalable storage for Hi-C data and other genomically labeled arrays. Bioinformatics, 36(1), 311-316. doi: 10.1093/bioinformatics/btz540</li>",
+            "<li>Serizay, J. chromosomix: a genome browser for contact maps, genome tracks and 3D models, and the command line that runs its analyses. URL: https://chromosomix.app</li>",
             "<li>Dobin, A., et al. (2013). STAR: ultrafast universal RNA-seq aligner. Bioinformatics, 29(1), 15-21. doi: 10.1093/bioinformatics/bts635</li>",
             "<li>Flynn, J. M., et al. (2020). RepeatModeler2 for automated genomic discovery of transposable element families. PNAS, 117(17), 9451-9457. doi: 10.1073/pnas.1921046117</li>",
             "<li>Smit, A. F. A., Hubley, R., & Green, P. (2013-2015). RepeatMasker Open-4.0. URL: https://www.repeatmasker.org</li>",

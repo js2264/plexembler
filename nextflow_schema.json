@@ -213,6 +213,12 @@
                     "minimum": 1,
                     "description": "The finest bin of each species' Hi-C map, in bases; the map is zoomed out from it.",
                     "fa_icon": "fas fa-th"
+                },
+                "skip_map_checks": {
+                    "type": "boolean",
+                    "description": "Leave out each species' map report, by chromosomix's command line. Left out under conda's profiles, chromosomix having no conda package.",
+                    "help_text": "chromosomix runs in its image (ghcr.io/js2264/chromosomix) alone: under -profile conda, mamba or micromamba the maps' checks are left out, and --skip_map_checks false is refused at the start (docs/usage.md).",
+                    "fa_icon": "fas fa-forward"
                 }
             }
         },
