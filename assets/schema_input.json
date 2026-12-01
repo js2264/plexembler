@@ -128,7 +128,7 @@
             "telomere_repeat": {
                 "type": "string",
                 "pattern": "^([ACGTacgt]+|NA)$",
-                "errorMessage": "The telomeric repeat unit, in bases (TGTGGG); NA, or empty, to find it from the reads",
+                "errorMessage": "The telomeric repeat unit, in bases (TGTGGG); NA, or empty, to find it at the contigs' ends",
                 "meta": [
                     "telomere_repeat"
                 ]

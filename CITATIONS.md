@@ -96,6 +96,10 @@ Every tool a step of the pipeline runs, added with its step ([docs/plan.md](docs
 
   > Zhou C, McCarthy SA, Durbin R. YaHS: yet another Hi-C scaffolding tool. Bioinformatics. 2023 Jan 1;39(1):btac808. doi: 10.1093/bioinformatics/btac808.
 
+- [tidk](https://doi.org/10.1093/bioinformatics/btaf049)
+
+  > Brown MR, Manuel Gonzalez de La Rosa P, Blaxter M. tidk: a toolkit to rapidly identify telomeric repeats from genomic datasets. Bioinformatics. 2025 Feb 4;41(2):btaf049. doi: 10.1093/bioinformatics/btaf049.
+
 - [pairtools](https://doi.org/10.1371/journal.pcbi.1012164)
 
   > Open2C, Abdennur N, Fudenberg G, Flyamer IM, Galitsyna AA, Goloborodko A, Imakaev M, Venev SV. Pairtools: from sequencing data to chromosome contacts. PLoS Comput Biol. 2024 May;20(5):e1012164. doi: 10.1371/journal.pcbi.1012164.

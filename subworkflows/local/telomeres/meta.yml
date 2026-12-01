@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "telomeres"
+description: Each species' telomeric repeat, given or chosen among tidk explore's candidates, and its contigs' telomeres
+keywords:
+  - telomere
+  - tidk
+  - scaffolding
+components:
+  - tidk/explore
+  - plexembler/telomeres
+input:
+  - ch_contigs:
+      type: file
+      description: |
+        Each species' contigs, its meta's telomere_repeat the samplesheet's, or null
+        Structure: [ val(meta), path(fasta) ]
+      pattern: "*.{fa,fasta}{,.gz}"
+output:
+  - table:
+      type: file
+      description: |
+        Each contig's telomeres, at its start and at its end
+        Structure: [ val(meta), path(tsv) ]
+      pattern: "*.telomeres.tsv"
+  - repeat:
+      type: file
+      description: |
+        The candidate repeats, and the one chosen
+        Structure: [ val(meta), path(tsv) ]
+      pattern: "*.telomere_repeat.tsv"
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

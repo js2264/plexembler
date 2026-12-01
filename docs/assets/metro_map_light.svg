@@ -110,6 +110,7 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <rect class="station" x="653.0" y="497.0" width="22" height="44.0" rx="11"/>
 <circle class="station" cx="574.0" cy="508.0" r="9"/>
 <circle class="station" cx="484.0" cy="508.0" r="9"/>
+<circle class="station" cx="394.0" cy="508.0" r="9"/>
 <circle class="station" cx="526.0" cy="530.0" r="9"/>
 <circle class="station" cx="436.0" cy="530.0" r="9"/>
 <circle class="station" cx="346.0" cy="530.0" r="9"/>
@@ -167,6 +168,8 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <text class="label" x="484.0" y="451.0"><tspan>gfastats</tspan></text>
 <text class="label" x="484.0" y="470.5"><tspan>BUSCO</tspan></text>
 <text class="label" x="484.0" y="490.0"><tspan>Merqury</tspan></text>
+<text class="label" x="394.0" y="470.5"><tspan>tidk</tspan></text>
+<text class="label" x="394.0" y="490.0"><tspan class="own">telomeres</tspan></text>
 <text class="label" x="526.0" y="558.0"><tspan>bwa-mem2</tspan></text>
 <text class="label" x="526.0" y="577.5"><tspan>pairtools</tspan></text>
 <text class="label" x="436.0" y="558.0"><tspan>cooler</tspan></text>

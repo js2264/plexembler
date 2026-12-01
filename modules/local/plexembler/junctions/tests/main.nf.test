@@ -26,7 +26,7 @@ nextflow_process {
                     ['r1', 'sp1_chr01', 10, 'sp1_chr01', 300, '+', '-', 'UU'].join('\\t'),
                     ['r2', 'sp1_chr01', 900, 'sp1_chr01', 1200, '+', '-', 'UU'].join('\\t'),
                 ].join('\\n') + '\\n'
-                input[0] = [ [ id: 'sp1' ], pairs, agp ]
+                input[0] = [ [ id: 'sp1' ], pairs, agp, [] ]
                 """
             }
         }
@@ -46,7 +46,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id: 'sp1' ], file('${moduleDir}/main.nf'), file('${moduleDir}/meta.yml') ]
+                input[0] = [ [ id: 'sp1' ], file('${moduleDir}/main.nf'), file('${moduleDir}/meta.yml'), [] ]
                 """
             }
         }

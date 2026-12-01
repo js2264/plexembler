@@ -17,6 +17,7 @@ File                                      What the report takes from it
 ``short_summary.*.<species>.fa.txt``      BUSCO on its genome
 ``<species>.genome.<k-mers>.qv``          Merqury's QV of its genome
 ``<species>.junctions.tsv``               its scaffolds' joins
+``<species>.telomeres.tsv``               its chromosomes' telomeres
 ``<species>.genes.tsv``                   its genes
 ``short_summary.*.<species>.proteins*``   BUSCO on its proteins
 ``<species>.counts.tsv``                  its pairs on genes, by library
@@ -53,6 +54,7 @@ TOOL = Tool(
     columns=(
         ("length_mb", "genome", {"title": "Genome (Mb)", "description": "The genome's length", "scale": "Blues", "format": "{:,.2f}"}),
         ("chromosomes", "genome", {"title": "Chromosomes", "description": "Its chromosomes", "format": "{:,.0f}"}),
+        ("t2t", "genome", {"title": "T2T", "description": "Its chromosomes with a telomere at each end", "format": "{:,.0f}"}),
         ("busco_complete", "quality", {"title": "BUSCO (%)", "description": "BUSCO's complete genes in the genome", "max": 100, "suffix": "%", "format": "{:,.1f}"}),
         ("qv", "quality", {"title": "QV", "description": "Merqury's QV of the genome", "format": "{:,.1f}"}),
         ("genes", "annotation", {"title": "Genes", "description": "Its genes", "format": "{:,.0f}"}),
@@ -110,6 +112,7 @@ class Inputs:
     busco: Path | None = None
     qv: Path | None = None
     junctions: Path | None = None
+    telomeres: Path | None = None
     genes: Path | None = None
     proteins_busco: Path | None = None
     counts: Path | None = None
@@ -142,6 +145,8 @@ def sort_files(files: list[Path], species: str) -> Inputs:
             found.qv = path
         elif name == f"{species}.junctions.tsv":
             found.junctions = path
+        elif name == f"{species}.telomeres.tsv":
+            found.telomeres = path
         elif name == f"{species}.genes.tsv":
             found.genes = path
         elif name == f"{species}.counts.tsv":
@@ -237,16 +242,30 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
         "length_bp": None,
         "length_mb": None,
         "chromosomes": None,
+        "t2t": None,
         "organelles": None,
         "unplaced": None,
     }
+    telomeres = (
+        {r["sequence"]: r for r in read_tsv(inputs.telomeres)}
+        if inputs.telomeres is not None
+        else {}
+    )
     if inputs.names is not None:
         rows = read_tsv(inputs.names)
         length = sum(int(r["length_bp"]) for r in rows)
+        chromosomes = [r["name"] for r in rows if r["role"] == "chromosome"]
         genome = {
             "length_bp": length,
             "length_mb": round(length / 1e6, 3),
-            "chromosomes": sum(r["role"] == "chromosome" for r in rows),
+            "chromosomes": len(chromosomes),
+            "t2t": (
+                sum(
+                    telomeres.get(n, {}).get("telomeres") == "both" for n in chromosomes
+                )
+                if telomeres
+                else None
+            ),
             "chromosomes_bp": sum(
                 int(r["length_bp"]) for r in rows if r["role"] == "chromosome"
             ),
@@ -254,13 +273,38 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
             "unplaced": sum(r["role"] == "unplaced" for r in rows),
         }
         report.tables["chromosomes"] = Rows(
-            ["name", "length_bp", "role", "original_name"],
             [
-                (r["name"], int(r["length_bp"]), r["role"], r["original_name"])
+                "name",
+                "length_bp",
+                "role",
+                "original_name",
+                "left_telomere_bp",
+                "right_telomere_bp",
+                "internal_telomeres",
+            ],
+            [
+                (
+                    r["name"],
+                    int(r["length_bp"]),
+                    r["role"],
+                    r["original_name"],
+                    number(telomeres.get(r["name"], {}).get("left_bp")),
+                    number(telomeres.get(r["name"], {}).get("right_bp")),
+                    number(telomeres.get(r["name"], {}).get("internal")),
+                )
                 for r in rows
             ],
         )
     report.sections["genome"] = genome
+    if telomeres:
+        report.sections["telomeres"] = {
+            "both_ends": sum(r["telomeres"] == "both" for r in telomeres.values()),
+            "one_end": sum(
+                r["telomeres"] in ("left", "right") for r in telomeres.values()
+            ),
+            "internal": sum(int(r["internal"]) for r in telomeres.values()),
+            "ends_joined": sum(int(r["fusions"]) for r in telomeres.values()),
+        }
 
     quality: dict = {"busco_complete": None, "qv": None}
     if inputs.busco is not None:

@@ -54,7 +54,7 @@ plexembler run -profile docker \
 
 ```console
 $ plexembler run --dry-run -profile docker --input species.csv --outdir results
-/usr/local/bin/nextflow run js2264/plexembler -r v0.1.0 -profile docker --input species.csv --outdir results
+/usr/local/bin/nextflow run js2264/plexembler -r v0.5.0 -profile docker --input species.csv --outdir results
 ```
 
 | Option | Default | Description |
@@ -429,6 +429,20 @@ as 1/s), and laid the wrong way round brings them to the join (a fit above 1).
 A shorter contig's far end lies too near the join to tell, and its join stays
 `thin`.
 
+With `--telomeres`, the contigs' telomeres ([`telomeres`](#telomeres)'
+table), a join between two contig ends that each hold a telomere is
+`unsupported` whatever its pairs: it joins two chromosome ends. Near a
+chromosome's end, its subtelomere shared with other chromosomes, the coverage
+rule trusts few bins, and a join of two whole chromosomes end to end expects
+next to no pairs: it is `thin`. On a real pool, YaHS joined *S. pombe*'s chrI
+to its chrII so, and *S. cerevisiae*'s chrIX to its chrI, drawn by the
+contacts the Rabl configuration makes between telomeres, and the genomes kept
+both ([runs on real data](real-runs.md)). A telomere counts at a contig's end
+the join meets: its start when it is laid reversed, and none when the AGP
+takes a part of the contig that stops short of that end. A telomere on one
+side alone does not decide: a contig can end at a telomeric tract inside a
+chromosome, as between subtelomeric Y′ elements.
+
 ```bash
 plexembler junctions Scer.pairs.gz -a Scer.agp -p Scer -o Scer/
 ```
@@ -446,8 +460,9 @@ contig, `left_contig`, `right_contig`, `observed`, `expected`, `ratio`,
 `verdict`, `left_seen` and `right_seen`, the share of each side's window
 whose pairs count, and `flip` and `flip_ratio`, the other orientation that
 fits the pairs best, `left`, `right` or `both` for the contig reversed, and
-its ratio, `NA` when neither contig is two windows long), its MultiQC table
-and its log.
+its ratio, `NA` when neither contig is two windows long, and `left_telomere`
+and `right_telomere`, the telomere at the join on each side, in bases, 0 for
+none, `NA` without `--telomeres`), its MultiQC table and its log.
 
 | Option | Default | Description |
 |---|---|---|
@@ -459,6 +474,80 @@ and its log.
 | `--min-ratio` | `0.2` | The pairs across a join over those expected, below which it is unsupported. |
 | `--min-expected` | `10.0` | The pairs a join is expected to have, below which it is too thin to judge. |
 | `--contigs` | off | The pairs are on the AGP's contigs: each mate is placed on its scaffold through the AGP (a scaffolder's joins, before the genome is written). |
+| `-t, --telomeres` | | The AGP's contigs' telomeres (plexembler telomeres' table): a join between two contig ends that each hold a telomere joins two chromosome ends, and is unsupported whatever its pairs. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `telomeres` { #telomeres }
+
+Finds a species' telomeric repeat in a FASTA, its contigs or its genome, and
+its tracts: at each sequence's ends, and inside it.
+
+- **The repeat** is given (`--repeat`, the samplesheet's `telomere_repeat`),
+  or chosen among `tidk explore`'s candidates (`--explore`, its first 50) and
+  a few known ones, TTAGGG, TTTAGGG, TTAGG, budding yeast's TGTGGG and
+  fission yeast's GGTTACA: the one whose tracts sit at the most sequence
+  ends, pointing outwards (below), at least 2 and three times as many as
+  point inwards. A repeat of the sequences' ends that is no telomere, a
+  satellite or a subtelomeric array, points both ways, and tidk often ranks
+  one first: on the benchmark's references, `AATAGAT` for *S. paradoxus*, its
+  telomere's `ACACCCACACCC` second; on the medium set's *S. cerevisiae*
+  contigs, `AAATAAT`, then `ACACCACACCC`. And tidk counts exact runs of a
+  unit, which an irregular telomere has few of: on nanopore reads' ends of
+  *S. pombe*, its units ranked 180th and lower. Without `--repeat` or
+  `--explore`, the known repeats alone are tried; with a
+  `telomere_repeat.tsv` that chose none, none is looked for. When no
+  candidate fits, the sequences have no telomeres, and the log warns.
+- **A tract** is scored on the repeat's 3-mers, those of every rotation of its
+  unit: each position whose 3-mer is one of them adds 1, any other takes 1.5
+  away, and a tract is a stretch of the best score that holds 60 % of the
+  repeat's 3-mers or more (a run of G alone is no telomere). An irregular
+  repeat keeps its tracts whole: budding yeast's TG1-3, fission yeast's
+  GGTTACA(C)G1-8. A count of one exact unit, as `tidk search` makes, finds a
+  few units in a 300-bp telomere of *S. cerevisiae*, and as many in the tracts
+  between its subtelomeric Y′ elements.
+- **Its orientation.** A telomere's G-rich strand runs 5′ to 3′ to its
+  chromosome's end, so that a sequence starts with the repeat's C-rich strand
+  and ends with its G-rich one, whichever strand it was assembled on. A tract
+  at an end the other way round is no telomere: on nanopore reads of
+  *S. cerevisiae* and *S. pombe*, 447 and 156 read ends carry a tract that
+  points outwards, 4 and 0 one that points inwards.
+- **At each end**, the best tract that starts within `--cap` bases of it (an
+  assembly's ragged end) and is `--min-length` long or more. A sequence with
+  one at both ends is telomere to telomere.
+- **Inside**, every other tract `--min-length` long or more: the interstitial
+  telomeric sequences yeasts hold between their subtelomeric repeats, as long
+  as a telomere (up to 323 bases in *S. paradoxus*' reference), which is why a
+  tract counts as a telomere only at an end. A G-rich tract followed within
+  1 kb by a C-rich one is two chromosome ends joined, which the log warns of.
+
+```bash
+tidk explore --minimum 5 --maximum 12 --threshold 5 Scer.fa.gz > Scer.tidk.explore.tsv
+plexembler telomeres Scer.fa.gz -e Scer.tidk.explore.tsv -p Scer -o Scer/
+plexembler telomeres Scer.genome.fa.gz -e Scer/Scer.telomere_repeat.tsv -p Scer -o Scer/genome/
+```
+
+It writes `Scer.telomeres.tsv`, a row per sequence (`sequence`, `length_bp`,
+`left_bp` and `right_bp`, its telomeres' lengths at its start and at its end,
+0 for none, `telomeres`, `both`, `left`, `right` or `none`, `internal`, its
+internal tracts, and `fusions`, its pairs of ends joined), which
+[`junctions --telomeres`](#junctions) reads; `Scer.telomeres.bed`, every
+tract (`telomere_start`, `telomere_end`, `telomere_internal`,
+`telomere_fusion`; its strand `+` where it reads as the repeat's G-rich
+strand); `Scer.telomere_repeat.tsv`, the candidates, the ends where each
+points outwards and inwards and the one chosen, which `--explore` reads again
+to take that repeat; its MultiQC table and its log.
+
+| Option | Default | Description |
+|---|---|---|
+| `FASTA` | (required) | The sequences, plain or gzipped. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the tables, the tracts' BED and the log. |
+| `-r, --repeat` | | The species' telomeric repeat, its unit (TTAGGG): the samplesheet's telomere_repeat. |
+| `-e, --explore` | | tidk explore's table: its candidate repeats, tried with a few known ones, the one whose tracts point outwards at the most sequence ends chosen. Or a telomere_repeat.tsv of plexembler telomeres, whose chosen repeat is taken. |
+| `--min-length` | `50` | The shortest tract of the repeat, in bases. |
+| `--cap` | `100` | How far from a sequence's end its telomere may start, in bases (a ragged end). |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |

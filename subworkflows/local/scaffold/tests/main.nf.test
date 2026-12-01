@@ -27,6 +27,12 @@ nextflow_workflow {
                     [ [ id: 'sp1', pool: 'poolA', library: 'hic', type: 'hic', enzymes: 'DpnII,HinfI', holdout: false ], hic ],
                     [ [ id: 'sp1', pool: 'poolA', library: 'hic', type: 'hic', enzymes: 'DpnII,HinfI', holdout: true ], hic ],
                 )
+                def telomeres = file("\${launchDir}/sp1.telomeres.tsv")
+                telomeres.text = 'sequence\\tlength_bp\\tleft_bp\\tright_bp\\ttelomeres\\tinternal\\tfusions\\n'
+                input[2] = channel.of(
+                    [ [ id: 'sp1', pool: 'poolA', n_chromosomes: 2 ], telomeres ],
+                    [ [ id: 'sp2', pool: 'poolB', n_chromosomes: null ], telomeres ],
+                )
                 """
             }
         }

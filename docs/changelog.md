@@ -6,6 +6,40 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+### Added
+
+- **Each species' telomeres** (milestone 3): its telomeric repeat, the
+  samplesheet's `telomere_repeat`, or, where it is NA, chosen among the
+  candidates [tidk](https://github.com/tolkit/telomeric-identifier) `explore`
+  finds at its contigs' ends (nf-core's module); then each sequence's
+  telomeres, at its ends and inside it, on its contigs and on its genome, by
+  `plexembler telomeres`, a new command:
+  `species/<species>/genome/qc/telomeres/`. Its chromosomes telomere to
+  telomere are in its report (`t2t`, and a column of MultiQC's General
+  Statistics), each chromosome's telomeres in the report's table of
+  chromosomes, and every tract a track of the browser's
+  (`<species>.telomeres.bed`). The repeat is the one, of tidk's candidates
+  and a few known repeats (TTAGGG, TTTAGGG, TTAGG, budding and fission
+  yeasts'), whose tracts sit at the most sequence ends, pointing outwards:
+  tidk's first candidate is often a subtelomeric repeat, which points both
+  ways (`AAATAAT` on the benchmark's *S. cerevisiae* contigs). A tract is scored on the repeat's 3-mers, so that
+  irregular repeats, budding yeast's TG1-3 or fission yeast's
+  GGTTACA(C)G1-8, are found whole, where a count of one exact unit (tidk
+  search) finds a few units in a telomere and as many between subtelomeric
+  Y′ elements.
+
+### Fixed
+
+- **Whole chromosomes joined end to end**: on a real pool, YaHS joined
+  *S. pombe*'s chrI to its chrII, and *S. cerevisiae*'s chrIX to its chrI,
+  drawn by the contacts between telomeres; `plexembler junctions` called each
+  join `thin`, next to no pair expected where subtelomeres leave few bins to
+  count, and the genomes kept them. A join between two contig ends that each
+  hold a telomere is now `unsupported`, whatever its pairs (`plexembler
+  junctions --telomeres`, from the contigs' telomeres), and is cut. The table
+  of joins has two more columns, `left_telomere` and `right_telomere`, the
+  telomere at the join on each side.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added
@@ -344,6 +378,7 @@ follow [semantic versioning](https://semver.org).
   join stays `thin`. On 0.5.0rc1's benchmark, the easy set's planted
   inversion of *S. paradoxus*'s chrIII, its side at the join chrIII's end, a
   repeat chrVI's end shares, went unflagged so (its reversed fit 0.90).
+  ([#21](https://github.com/js2264/plexembler/pull/21))
 - **pypolca with conda**: under `-profile conda`, `mamba` or `micromamba`,
   pypolca 0.4.0 (nf-core's module) took conda's newest samtools, 1.24, which
   refuses its `samtools index -@ <file>` ("invalid thread count"): every

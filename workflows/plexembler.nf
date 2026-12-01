@@ -13,7 +13,9 @@ include { POOL_DECONVOLVE        } from '../subworkflows/local/pool_deconvolve'
 include { POLISH_SR              } from '../subworkflows/local/polish_sr'
 include { SCREEN                 } from '../subworkflows/local/screen'
 include { POOL_DECONVOLVE as POOL_DECONVOLVE_SCREENED } from '../subworkflows/local/pool_deconvolve'
+include { TELOMERES              } from '../subworkflows/local/telomeres'
 include { SCAFFOLD               } from '../subworkflows/local/scaffold'
+include { PLEXEMBLER_TELOMERES as TELOMERES_GENOME } from '../modules/local/plexembler/telomeres/main'
 include { GENOME_QC as GENOME_QC_FINAL } from '../subworkflows/local/genome_qc'
 include { CLOSEST_GENOME         } from '../subworkflows/local/closest_genome'
 include { MAPS                   } from '../subworkflows/local/maps'
@@ -156,9 +158,27 @@ workflow PLEXEMBLER {
     }
 
     //
+    // SUBWORKFLOW: each species' telomeric repeat, and its contigs' telomeres,
+    // which tell a join of two chromosome ends (SCAFFOLD)
+    //
+    TELOMERES(ch_polished)
+
+    //
     // SUBWORKFLOW: each species scaffolded with its own Hi-C pairs, and finished
     //
-    SCAFFOLD(ch_polished, POOL_DECONVOLVE_SCREENED.out.reads)
+    SCAFFOLD(ch_polished, POOL_DECONVOLVE_SCREENED.out.reads, TELOMERES.out.table)
+
+    //
+    // MODULE: each species' telomeres on its genome, with the repeat its
+    // contigs' were found with: its T2T chromosomes, and its internal tracts
+    //
+    TELOMERES_GENOME(
+        SCAFFOLD.out.genome
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .join(TELOMERES.out.repeat.map { meta, table -> [meta.id, table] })
+            .map { _id, meta, fasta, table -> [meta, fasta, table] }
+    )
+    ch_multiqc_files = ch_multiqc_files.mix(TELOMERES_GENOME.out.multiqc.map { _meta, table -> table })
 
     //
     // SUBWORKFLOW: the final genome's checks
@@ -204,7 +224,7 @@ workflow PLEXEMBLER {
         MAPS.out.pairs
             .map { meta, pairs -> [meta.id, meta, pairs] }
             .join(SCAFFOLD.out.agp.map { meta, agp -> [meta.id, agp] })
-            .map { _id, meta, pairs, agp -> [meta, pairs, agp] }
+            .map { _id, meta, pairs, agp -> [meta, pairs, agp, []] }
     )
     ch_multiqc_files = ch_multiqc_files.mix(PLEXEMBLER_JUNCTIONS.out.multiqc.map { _meta, table -> table })
 
@@ -256,6 +276,7 @@ workflow PLEXEMBLER {
         .mix(GENOME_QC_FINAL.out.busco.map { meta, summary -> [meta.id, summary] })
         .mix(GENOME_QC_FINAL.out.qv.map { meta, qv, _kmers -> [meta.id, qv] })
         .mix(PLEXEMBLER_JUNCTIONS.out.table.map { meta, table -> [meta.id, table] })
+        .mix(TELOMERES_GENOME.out.table.map { meta, table -> [meta.id, table] })
         .mix(ANNOTATION.out.genes.map { meta, table -> [meta.id, table] })
         .mix(ANNOTATION.out.proteins_busco.map { meta, summary -> [meta.id, summary] })
         .mix(EXPRESSION.out.counts.map { meta, table -> [meta.id, table] })
@@ -284,6 +305,7 @@ workflow PLEXEMBLER {
         .mix(MAPS.out.mcool.map { meta, mcool -> "${meta.id}=species/${meta.id}/hic/${mcool.name}".toString() })
         .mix(ANNOTATION.out.gff3.map { meta, gff3 -> "${meta.id}=species/${meta.id}/annotation/${gff3.name}".toString() })
         .mix(EXPRESSION.out.rnaseq_tracks.mix(EXPRESSION.out.ont_tracks).map { meta, track -> "${meta.id}=species/${meta.id}/tracks/${track.name}".toString() })
+        .mix(TELOMERES_GENOME.out.bed.map { meta, bed -> "${meta.id}=species/${meta.id}/genome/qc/telomeres/${bed.name}".toString() })
         .collect()
     PLEXEMBLER_BROWSER(
         SCAFFOLD.out.genome.map { meta, _fasta -> "${meta.id}=${meta.pool}".toString() }.collect(),

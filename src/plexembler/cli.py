@@ -87,7 +87,15 @@ _QUIET = click.option(
 @click.command_panel("Contigs", commands=["rename", "select", "screen"])
 @click.command_panel(
     "Genomes",
-    commands=["finalize", "junctions", "genes", "expression", "closest", "dotplot"],
+    commands=[
+        "finalize",
+        "junctions",
+        "telomeres",
+        "genes",
+        "expression",
+        "closest",
+        "dotplot",
+    ],
 )
 @click.command_panel("Reports", commands=["report", "browser"])
 @click.command_panel("Reads", commands=["digest"])
@@ -1017,6 +1025,14 @@ def finalize_command(
     help="The pairs are on the AGP's contigs: each mate is placed on its scaffold "
     "through the AGP (a scaffolder's joins, before the genome is written).",
 )
+@click.option(
+    "-t",
+    "--telomeres",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="The AGP's contigs' telomeres (plexembler telomeres' table): a join "
+    "between two contig ends that each hold a telomere joins two chromosome "
+    "ends, and is unsupported whatever its pairs.",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -1029,12 +1045,14 @@ def junctions_command(
     min_ratio: float,
     min_expected: float,
     contigs: bool,
+    telomeres: Path | None,
     force: bool,
     verbose: bool,
     quiet: bool,
 ) -> None:
     """Score each join of a genome's scaffolds by the Hi-C pairs across it."""
     from .junctions import score, write_outputs
+    from .telomeres import read_table
 
     _refuse_existing([outdir / f"{prefix}.junctions.tsv"], force)
     parameters = {
@@ -1046,16 +1064,33 @@ def junctions_command(
         "min_ratio": min_ratio,
         "min_expected": min_expected,
         "contigs": contigs,
+        "telomeres": telomeres,
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
-            found = score(agp, pairs, window, min_ratio, min_expected, contigs)
+            ends = read_table(telomeres) if telomeres else None
+            found = score(agp, pairs, window, min_ratio, min_expected, contigs, ends)
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error
         write_outputs(found, outdir, prefix)
         for junction in found:
             if junction.verdict != "unsupported":
+                continue
+            if junction.telomeres:
+                logger.warning(
+                    "%s: the join of %s and %s at %d joins two chromosome ends, "
+                    "a telomere on each side (%d and %d bases): %d pairs across, "
+                    "%.0f expected",
+                    junction.scaffold,
+                    junction.left.name,
+                    junction.right.name,
+                    junction.left.end,
+                    junction.left_telomere,
+                    junction.right_telomere,
+                    junction.observed,
+                    junction.expected,
+                )
                 continue
             flipped = ""
             # Judged on another orientation: the join's own ratio passed, or
@@ -1080,6 +1115,97 @@ def junctions_command(
                 junction.expected,
                 flipped,
             )
+
+
+@cli.command(name="telomeres", context_settings=CONTEXT_SETTINGS)
+@click.argument("fasta", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the tables, the tracts' BED and the log.",
+)
+@click.option(
+    "-r",
+    "--repeat",
+    help="The species' telomeric repeat, its unit (TTAGGG): the samplesheet's "
+    "telomere_repeat.",
+)
+@click.option(
+    "-e",
+    "--explore",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="tidk explore's table: its candidate repeats, tried with a few known ones, "
+    "the one whose tracts point outwards at the most sequence ends chosen. Or a "
+    "telomere_repeat.tsv of plexembler telomeres, whose chosen repeat is taken.",
+)
+@click.option(
+    "--min-length",
+    type=click.IntRange(1),
+    default=50,
+    show_default=True,
+    help="The shortest tract of the repeat, in bases.",
+)
+@click.option(
+    "--cap",
+    type=click.IntRange(0),
+    default=100,
+    show_default=True,
+    help="How far from a sequence's end its telomere may start, in bases (a ragged end).",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def telomeres_command(
+    fasta: Path,
+    prefix: str,
+    outdir: Path,
+    repeat: str | None,
+    explore: Path | None,
+    min_length: int,
+    cap: int,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Find the telomeres of each sequence: at its ends, and inside it."""
+    from .telomeres import read_candidates, scan, write_outputs
+
+    if repeat and explore:
+        raise click.UsageError("--repeat and --explore: give one, or neither")
+    outputs = [
+        outdir / f"{prefix}.{name}"
+        for name in ("telomeres.tsv", "telomeres.bed", "telomere_repeat.tsv")
+    ]
+    if explore and any(explore.resolve() == path.resolve() for path in outputs):
+        raise click.UsageError(f"--explore {explore} is one of the outputs: move it")
+    _refuse_existing(outputs, force)
+    parameters = {
+        "fasta": fasta,
+        "prefix": prefix,
+        "outdir": outdir,
+        "repeat": repeat,
+        "explore": explore,
+        "min_length": min_length,
+        "cap": cap,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            given, explored = read_candidates(explore) if explore else (repeat, [])
+            source = explore.name if explore else "given"
+            found, candidates = scan(fasta, given, explored, cap, min_length, source)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+        write_outputs(found, candidates, outdir, prefix)
 
 
 @cli.command(name="genes", context_settings=CONTEXT_SETTINGS)

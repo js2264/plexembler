@@ -263,6 +263,7 @@ STATIONS = [
     ),
     Station(574, (Y2,), own("finalize"), "above"),
     Station(484, (Y2,), tool("gfastats", "BUSCO", "Merqury"), "above"),
+    Station(394, (Y2,), [[("tidk", "")], [("telomeres", "own")]], "above"),
     Station(526, (Y2 + S,), tool("bwa-mem2", "pairtools")),
     Station(436, (Y2 + S,), tool("cooler")),
     Station(346, (Y2 + S,), own("junctions")),
