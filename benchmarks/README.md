@@ -168,9 +168,11 @@ pool's libraries would hold them and writes the samplesheets,
 measures the run with `evaluate.py`'s functions: misassemblies, each placed on
 the reference, errors per 100 kb, chromosomes end to end, BUSCO, Merqury's QV,
 the reference's genes found, and the split, read by read (each pooled read is
-named after its run). `real-pool.yml` runs it all on GitHub Actions, by hand:
-on GitHub's runner, which stops it at 6 hours, or on a self-hosted one
-(`docs/real-runs.md`).
+named after its run). `scaffolding.py` gives each genome's scaffolding as
+far as the run got: the candidates and the one kept, YaHS's joins and their
+verdicts, the cuts, and the genome's chromosomes and telomeres.
+`real-pool.yml` runs it all on GitHub Actions, by hand: on GitHub's runner,
+which stops it at 6 hours, or on a self-hosted one (`docs/real-runs.md`).
 
 ## To come
 

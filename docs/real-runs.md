@@ -314,14 +314,21 @@ python3 -I <checkout>/benchmarks/real_pool/compare.py --data . --run . --out com
 `real-pool.yml` runs it all, by hand, at any branch or tag (Actions, *Real
 pool*, *Run workflow*): the download, plexembler's image built from the
 checkout, the run with `real_pool.config` and `params.yaml`, and `compare.py`,
-whose tables land in the run's summary. Its artifacts hold the pipeline's
-trace, reports and MultiQC, then `summary.md` and `summary.json`.
+whose tables land in the run's summary. Before them, whatever the pipeline's
+outcome, `scaffolding.py` writes each genome's scaffolding into the log and the
+summary: the candidates and the one kept, YaHS's joins with their verdicts
+and the cuts made, and the genome's chromosomes with their telomeres. Its
+artifacts hold the pipeline's trace, reports and MultiQC, and those tables,
+then `summary.md` and `summary.json`.
 
 - **On GitHub's runner** (4 CPUs, 16 GB, 109 GB of disk once its other
   toolchains are removed), a job stops at 6 hours: the pipeline gets 4 h 35
   min of them, the comparison 50 min. The summary says how long the pipeline
   took, or how far it got when it was stopped; its trace is an artifact
-  whatever happens after it.
+  whatever happens after it. The pipeline does not finish in that time: on 2
+  Dec, its genomes were finished 3 h 36 min in, and it stopped in the
+  annotation, so the run gives each genome's scaffolding but not the
+  comparison.
 - **On a self-hosted runner**, labelled `real-pool`, the job has 3 days, and
   the `data` input names a folder that keeps the reads, the references and
   BUSCO's lineages between runs: an empty folder, which the workflow fills,

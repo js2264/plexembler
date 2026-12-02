@@ -81,9 +81,22 @@ follow [semantic versioning](https://semver.org).
   MultiQC, is now that third split's, on its genome, where it was the screened
   contigs'. `plexembler split --write` (`reads`, `alignments` or `none`) says
   what is written of each species' pairs.
+- **Each genome's scaffolding, in the real pool's summary**: `real-pool.yml`
+  writes each species' scaffolding candidates and the one kept, YaHS's joins
+  with their verdicts and the cuts made, and the genome's chromosomes with
+  their telomeres (`benchmarks/real_pool/scaffolding.py`) into its log and its
+  summary whatever the pipeline's outcome, and keeps those tables in its
+  artifact: on GitHub's runner, the pipeline stops at its time limit in the
+  annotation, after its genomes.
 
 ### Fixed
 
+- **A task whose image download is cut off is retried**: Docker and Podman
+  stop a task with exit status 125 when they cannot start it, as when the
+  download of its image is cut off; such a task is now retried once, as one
+  killed for its memory or its time is. On the benchmark, two runs of the same
+  set stopped so, at NanoPlot's image (Seqera's registry) and then at
+  Merqury's (quay.io).
 - **Medaka on R9.4.1 reads, under Docker and Podman**: Medaka downloads R9's
   model (`r941_min_sup_g507`), which its image lacks, and keeps it in
   `$HOME/.medaka`; the step's user has no home in the image (`HOME=/`), so it
