@@ -49,7 +49,7 @@ fixed.) A pull request that ticks a box, or adds one, updates these tables
 | M0 · Foundations | 8 of 9 | (none) | (none) | 0.5.0 |
 | M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | 0.5.0: done |
 | M2 · The pool, split | 7 of 11 | passes | passes | 0.5.0, in part |
-| M3 · Chromosomes | 7 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
+| M3 · Chromosomes | 8 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
 | M4 · Annotation | 9 of 9 | passes | passes | 0.5.0, in part; the rest unreleased |
 | M5 · Expression and tracks | 2 of 3 | passes | passes | 0.5.0, in part; one box unreleased |
 | M6 · Reports and extras | 4 of 9 | (none) | (none) | 0.5.0, in part; one box unreleased |
@@ -402,9 +402,13 @@ its Hi-C maps.
         not for a library made without an enzyme;
       - HapHiC (local), opt-in, for species with a `ploidy` of 2 or more and
         an `n_chromosomes`.
-- [ ] **Layouts as AGP:** `plexembler agp`: instaGRAAL's `final_info_frags.txt`
+- [x] **Layouts as AGP:** `plexembler agp`: instaGRAAL's `final_info_frags.txt`
       to AGP (until instaGRAAL writes one, T4); AGP to FASTA, checked against the
-      contigs.
+      contigs. Done: the fragments of a contig that follow each other merged
+      into one component; each component checked against the contigs (its
+      contig, its bounds, no part twice), and the parts the layout leaves out
+      kept as unplaced sequences, so that no base is lost. The pipeline runs
+      it once instaGRAAL is a candidate (above).
 - [x] **Each join scored:** `plexembler junctions`: the pairs across each
       join against the species' own contact decay P(s), from the pairs within
       its contigs, and the joins they do not support (`genome/qc/junctions/`).

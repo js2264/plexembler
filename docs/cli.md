@@ -424,6 +424,43 @@ plexembler finalize yahs_scaffolds_final.fa -a yahs_scaffolds_final.agp --cut Sc
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
 
+### `agp` { #agp }
+
+Writes a scaffolder's layout of a species' contigs as an AGP, and its
+scaffolds, checked against the contigs. The layout is instaGRAAL's
+`info_frags.txt` (its `final_info_frags.txt`), until instaGRAAL writes an AGP
+of its own: a `>` line per new scaffold, then a row per restriction fragment
+(its contig, its ID, its orientation, 1 or -1, and its start and end in the
+contig, 0-based, the end excluded, as instaGRAAL takes them). The fragments of
+one contig that follow each other along it, the same way round, are one
+component of the AGP, and `--gap` bases of `N` join two components. Or the
+layout is an AGP already: YaHS's, or one curated in PretextView or Juicebox.
+
+The layout is checked against the contigs: each component's contig among
+them, its part within the contig, no part of a contig in two components, and
+each scaffold's lines one after the other, a component as long as its part. A
+part of a contig the layout leaves out (instaGRAAL drops the fragments it
+cannot place) is a sequence of its own at the end, `unplaced_<n>`, which the
+log counts: no base of the contigs is lost.
+
+```bash
+plexembler agp final_info_frags.txt -c Scer.contigs.fa.gz -p Scer -o Scer/instagraal/
+```
+
+It writes `Scer.agp`, and `Scer.fa.gz`, the scaffolds it lays out, which
+[`finalize`](#finalize) takes as they are, with that AGP; and its log.
+
+| Option | Default | Description |
+|---|---|---|
+| `LAYOUT` | (required) | instaGRAAL's info_frags.txt, or an AGP. |
+| `-c, --contigs` | (required) | The contigs the layout lays out, plain or gzipped FASTA. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the AGP, the scaffolds and the log. |
+| `--gap` | `100` | instaGRAAL's layout: the gap between two components, in bases. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
 ### `junctions` { #junctions }
 
 Scores each join of a genome's scaffolds by its Hi-C pairs: the species'

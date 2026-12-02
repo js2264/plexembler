@@ -110,6 +110,11 @@ follow [semantic versioning](https://semver.org).
   maps, and their true places are in `truth/<species>.centromeres.tsv`.
   Milestone 6's checks, reported: each centromere found within 20 kb, and two
   chromosomes joined end to end found holding two, their join cut.
+- **Layouts as AGP** (milestone 3): `plexembler agp`, a new command, writes
+  instaGRAAL's layout (`info_frags.txt`) as an AGP, or takes an AGP, checks it
+  against the contigs (each part within its contig, none used twice), keeps
+  each part the layout leaves out as an unplaced sequence, and writes the
+  scaffolds it lays out.
 
 ### Fixed
 

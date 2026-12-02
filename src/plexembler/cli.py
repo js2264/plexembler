@@ -89,6 +89,7 @@ _QUIET = click.option(
     "Genomes",
     commands=[
         "finalize",
+        "agp",
         "junctions",
         "telomeres",
         "centromeres",
@@ -1013,6 +1014,69 @@ def finalize_command(
             finalize(fasta, prefix, outdir, agp, n_chromosomes, min_chromosome, cuts)
         except ValueError as error:
             raise click.ClickException(str(error)) from error
+
+
+@cli.command(name="agp", context_settings=CONTEXT_SETTINGS)
+@click.argument("layout", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "-c",
+    "--contigs",
+    required=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="The contigs the layout lays out, plain or gzipped FASTA.",
+)
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the AGP, the scaffolds and the log.",
+)
+@click.option(
+    "--gap",
+    type=click.IntRange(1),
+    default=100,
+    show_default=True,
+    help="instaGRAAL's layout: the gap between two components, in bases.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def agp_command(
+    layout: Path,
+    contigs: Path,
+    prefix: str,
+    outdir: Path,
+    gap: int,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Write a scaffolder's layout as an AGP, and its scaffolds, checked against the contigs."""
+    from .agp import lay_out, write_outputs
+
+    _refuse_existing([outdir / f"{prefix}.{kind}" for kind in ("agp", "fa.gz")], force)
+    parameters = {
+        "layout": layout,
+        "contigs": contigs,
+        "prefix": prefix,
+        "outdir": outdir,
+        "gap": gap,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            scaffolds, sequences = lay_out(layout, contigs, gap)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+        write_outputs(scaffolds, sequences, outdir, prefix)
 
 
 @cli.command(name="junctions", context_settings=CONTEXT_SETTINGS)
