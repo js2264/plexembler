@@ -138,6 +138,7 @@ workflow EXPRESSION {
     salmon        = SALMON_QUANT.out.results           // channel: [ val(meta), path(folder) ], each pooled library's quantification
     rnaseq_tracks = BAMCOVERAGE_FORWARD.out.bigwig.mix(BAMCOVERAGE_REVERSE.out.bigwig) // channel: [ val(meta), path(bigwig) ]
     ont_tracks    = BAMCOVERAGE_ONT.out.bigwig         // channel: [ val(meta), path(bigwig) ]
+    ont_bam       = MINIMAP2_ONT_GENOME.out.bam.join(MINIMAP2_ONT_GENOME.out.index) // channel: [ val(meta), path(bam), path(bai) ], each species' nanopore reads on its genome
     wgs_tracks    = BAMCOVERAGE_WGS.out.bigwig         // channel: [ val(meta), path(bigwig) ], a WGS library's each
     multiqc_files = ch_multiqc_files                   // channel: path
 }

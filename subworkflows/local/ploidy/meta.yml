@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "ploidy"
+description: Each species' ploidy, heterozygosity and aneuploidy on its final genome - its chromosomes' copies from depth (mosdepth), its heterozygous sites' allele balance (Clair3, bcftools), Smudgeplot on its WGS reads' k-mers (FastK), weighed by plexembler ploidy
+keywords:
+  - ploidy
+  - heterozygosity
+  - aneuploidy
+components:
+  - mosdepth
+  - clair3
+  - bcftools/mpileup
+  - fastk/fastk
+  - smudgeplot/hetmers
+  - smudgeplot/all
+  - plexembler/ploidy
+input:
+  - ch_genome:
+      type: file
+      description: |
+        Each species' final genome, bgzipped, and its indexes. Structure: [ val(meta), path(fasta), path(fai), path(gzi) ]
+  - ch_names:
+      type: file
+      description: |
+        Each genome's names, lengths and roles. Structure: [ val(meta), path(tsv) ]
+  - ch_ont_bam:
+      type: file
+      description: |
+        Each species' nanopore reads on its genome. Structure: [ val(meta), path(bam), path(bai) ]
+  - ch_wgs_bams:
+      type: file
+      description: |
+        Each species' WGS pairs on its genome, a library's each (meta.library). Structure: [ val(meta), path(bam), path(bai) ]
+  - ch_wgs_reads:
+      type: file
+      description: |
+        Each species' WGS reads, by library and part (meta.id the species). Structure: [ val(meta), [ path(fastq) ] ]
+  - clair3_model:
+      type: string
+      description: |
+        Clair3's model, or null for the chemistry's (R10: r1041_e82_400bps_sup_v520; R9: r941_prom_sup_g5014)
+  - min_hetmers:
+      type: integer
+      description: |
+        The rows of Smudgeplot's table of k-mer pairs it needs, at least, to draw its smudges
+output:
+  - table:
+      type: file
+      description: |
+        Each chromosome's and organelle's copies and allele balance. Structure: [ val(meta), path(tsv) ]
+  - json:
+      type: file
+      description: |
+        Each verdict and its evidence. Structure: [ val(meta), path(json) ]
+  - balance:
+      type: file
+      description: |
+        The heterozygous sites, binned by their allele balance. Structure: [ val(meta), path(tsv) ]
+  - smudgeplot:
+      type: file
+      description: |
+        Smudgeplot's plots. Structure: [ val(meta), [ path(png) ] ]
+  - multiqc_files:
+      type: file
+      description: |
+        The files MultiQC reads. Structure: [ path(file) ]
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

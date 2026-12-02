@@ -104,6 +104,14 @@ nextflow_pipeline {
                 { assert path("$outputDir/pools/pool/hic/pool.screened.metacool").exists() },
                 { assert path("$outputDir/pools/pool/hic/pool.genome.metacool").exists() },
                 { assert path("$outputDir/pools/pool/hic/qc/pool.genome.qc.species.tsv").exists() },
+                // Its ploidy: the test data's species are haploid, as the
+                // samplesheet says; the nanopore reads' variants, Clair3's,
+                // and the WGS library's, bcftools'.
+                { assert path("$outputDir/species/sp1/genome/qc/ploidy/sp1.ploidy.json").json.declared == 1 },
+                { assert path("$outputDir/species/sp2/genome/qc/ploidy/sp2.ploidy.json").json.ploidy == 1 },
+                { assert path("$outputDir/species/sp1/genome/qc/ploidy/sp1.ploidy.tsv").readLines()[0].startsWith('sequence\trole\tlength_bp\tdepth_') },
+                { assert path("$outputDir/species/sp1/genome/qc/ploidy/sp1.ont.vcf.gz").exists() },
+                { assert path("$outputDir/species/sp1/genome/qc/ploidy/sp1.wgs.vcf.gz").exists() },
                 { assert path("$outputDir/species/sp1/tracks/sp1.ont.bigWig").exists() },
                 { assert path("$outputDir/species/sp1/tracks/sp1.rna-ypd-1.forward.bigWig").exists() },
                 // Its WGS pairs, split on its genome, as its depth's track.
@@ -150,6 +158,7 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp2/expression/sp2.ambiguous.tsv").exists() },
                 { assert path("$outputDir/pools/pool/hic/pool.genome.metacool").exists() },
                 { assert path("$outputDir/pools/pool/hic/pool.screened.metacool").exists() },
+                { assert path("$outputDir/species/sp2/genome/qc/ploidy/sp2.ploidy.json").exists() },
                 { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('SOURMASH_DOWNLOAD') },
                 { assert path("$outputDir/species/sp1/closest/sp1.closest.tsv").exists() },
                 { assert path("$outputDir/species/sp1/closest/sp1.dotplot.svg").exists() },

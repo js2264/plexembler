@@ -1,5 +1,6 @@
 """`plexembler report`: a species' report, from the files the pipeline wrote."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -74,6 +75,25 @@ def files(tmp_path: Path) -> list[Path]:
             "Scer_chr02\t1000000\t400000\t430000\t415000\t10000\t0.00\t1.40\t0.30\t100000\tuncertain\n",
         ),
         write(
+            tmp_path / "Scer.ploidy.json",
+            json.dumps(
+                {
+                    "species": "Scer", "declared": 2, "ploidy": 2,
+                    "balance": {
+                        "ont": {"sites": 900, "per_kb": 0.6, "ploidy": 2, "fits": {}},
+                        "wgs-1": {"sites": 1200, "per_kb": 0.8, "ploidy": 2, "fits": {}},
+                        "wgs-2": {"sites": 1300, "per_kb": 0.85, "ploidy": 3, "fits": {}},
+                    },
+                    "smudgeplot": {"smudge": "AB", "ploidy": 2, "share": 0.9},
+                    "depth": {"ont": {"median": 40.0}},
+                    "aneuploid": [
+                        {"sequence": "Scer_chr02", "call": "gain", "copies": {"ont": 3.1}}
+                    ],
+                    "organelles": {"Scer_chrM": {"ont": 52.0, "wgs-1": 61.5}},
+                }
+            ),
+        ),
+        write(
             tmp_path / "Scer.scaffold.selection.tsv",
             "candidate\tkept\tsequences\tchromosomes\tlong_scaffolds\tn_chromosomes\tt2t\tjoins\t"
             "unsupported_joins\tthin_joins\tscaffold_n50\ttotal_length\treason\n"
@@ -119,6 +139,20 @@ def test_the_report(files):
         "dicentric": 0,
         "uncertain": 1,
         "resolution_bp": 10000,
+    }
+    # The WGS libraries' likeliest ploidy, the most heterozygous of them, and
+    # the mitochondrion's copies by WGS depth.
+    assert report.sections["ploidy"] == {
+        "declared": 2,
+        "counted_as": 2,
+        "nanopore": 2,
+        "wgs": 2,
+        "smudgeplot": 2,
+        "heterozygous_per_kb_nanopore": 0.6,
+        "heterozygous_per_kb_wgs": 0.85,
+        "aneuploid": 1,
+        "aneuploid_chromosomes": "Scer_chr02 (gain)",
+        "mitochondrion_copies": 61.5,
     }
     assert report.sections["scaffold"] == {
         "candidates": 2,
@@ -188,6 +222,7 @@ def test_a_species_with_its_genome_alone(tmp_path: Path, files):
     assert "telomeres" not in report.sections
     assert report.tables["chromosomes"].rows[0][4:] == (None, None, None, None)
     assert "centromeres" not in report.sections
+    assert "ploidy" not in report.sections
     assert "expression" not in report.sections
 
 

@@ -72,6 +72,10 @@ output:
       type: file
       description: |
         Each species' nanopore depth. Structure: [ val(meta), path(bigwig) ]
+  - ont_bam:
+      type: file
+      description: |
+        Each species' nanopore reads on its genome. Structure: [ val(meta), path(bam), path(bai) ]
   - wgs_tracks:
       type: file
       description: |

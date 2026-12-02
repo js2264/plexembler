@@ -137,6 +137,21 @@ follow [semantic versioning](https://semver.org).
   written again as the screen assigned them, `<pool>.screened.metacool`: a
   moved contig in its new species, a dropped one in none (metacooler
   `reassign`).
+- **Each species' ploidy, heterozygosity and aneuploidy** (milestone 6):
+  `plexembler ploidy`, a new command, weighs three kinds of evidence on the
+  final genome: each chromosome's copies, from the depth of the nanopore reads
+  and of each WGS library in windows of 10 kb (mosdepth); the heterozygous
+  sites' allele balance, Clair3's on the nanopore reads and bcftools' on each
+  WGS library, fitted as nQuire does by a mixture of binomials for a ploidy of
+  2, 3 or 4; and Smudgeplot on the WGS reads' k-mers (FastK).
+  `species/<species>/genome/qc/ploidy/`: a table of chromosomes and organelles
+  (their copies, heterozygous sites and balance, and each chromosome gained or
+  lost), the variants, Smudgeplot's plots, and the verdicts, which the report
+  gives (a `ploidy` section) and MultiQC's table too. The samplesheet's
+  `ploidy` is checked against each estimate, and the log warns when they
+  differ, and of each chromosome gained or lost. On by default;
+  `--skip_ploidy` leaves it out, and `--clair3_model` names Clair3's model
+  (by default, by chemistry).
 
 ### Fixed
 

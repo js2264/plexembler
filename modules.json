@@ -21,6 +21,11 @@
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
+          "bcftools/mpileup": {
+            "branch": "master",
+            "git_sha": "b489eb2587cb508cc9eef65c53f04f7419b5f6d9",
+            "installed_by": ["modules"]
+          },
           "braker3": {
             "branch": "master",
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
@@ -66,6 +71,11 @@
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
+          "clair3": {
+            "branch": "master",
+            "git_sha": "26158711fff073dc363a93d192962119b5dec21e",
+            "installed_by": ["modules"]
+          },
           "cooler/cload": {
             "branch": "master",
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
@@ -83,6 +93,11 @@
             "installed_by": ["modules"]
           },
           "eggnogmapper": {
+            "branch": "master",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+            "installed_by": ["modules"]
+          },
+          "fastk/fastk": {
             "branch": "master",
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
@@ -172,6 +187,11 @@
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
+          "mosdepth": {
+            "branch": "master",
+            "git_sha": "4bb3a64846ec51065b2b275b813ce27f8afae10c",
+            "installed_by": ["modules"]
+          },
           "multiqc": {
             "branch": "master",
             "git_sha": "868791e991feaaeff234b79f7910b6b442627529",
@@ -249,6 +269,16 @@
             "installed_by": ["modules"]
           },
           "skani/triangle": {
+            "branch": "master",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+            "installed_by": ["modules"]
+          },
+          "smudgeplot/all": {
+            "branch": "master",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+            "installed_by": ["modules"]
+          },
+          "smudgeplot/hetmers": {
             "branch": "master",
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]

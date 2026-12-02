@@ -309,14 +309,15 @@ STATIONS = [
     Station(625, (Y_BRANCH,), tool("featureCounts", "Salmon")),
     Station(740, (Y_BRANCH,), own("expression")),
     Station(855, (Y_BRANCH,), tool("deepTools")),
-    # 6. The reports.
+    # 6. The reports: each species' ploidy, its closest known genome.
+    Station(1008, (Y3,), [[("Clair3", "")], [("ploidy", "own")]], "above"),
     Station(
-        1075,
+        1095,
         (Y3,),
         [[("sourmash", "")], [("closest", "own")], [("dotplot", "own")]],
         "above",
     ),
-    Station(1170, (Y3,), own("report"), "above"),
+    Station(1180, (Y3,), own("report"), "above"),
     Station(1268, (Y3,), [[("browser", "own")], [("chromosomix", "")]], "above"),
     Station(1365, (Y3,), tool("MultiQC"), "above"),
 ]

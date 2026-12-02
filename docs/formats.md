@@ -230,6 +230,10 @@ MultiQC column changes or goes.
 | `telomeres` | `internal`, `ends_joined` | tracts; pairs of tracts |  |
 | `centromeres` | `found`, `searched`, `dicentric`, `uncertain` | chromosomes |  |
 | `centromeres` | `resolution_bp` | bp |  |
+| `ploidy` | `declared`, `counted_as`, `nanopore`, `wgs`, `smudgeplot` | sets of chromosomes |  |
+| `ploidy` | `heterozygous_per_kb_nanopore`, `heterozygous_per_kb_wgs` | sites per kb |  |
+| `ploidy` | `aneuploid`, `aneuploid_chromosomes` | chromosomes |  |
+| `ploidy` | `mitochondrion_copies` | copies per cell |  |
 | `annotation` | `genes` |  | Genes |
 | `annotation` | `transcripts`, `genes_with_introns` |  |  |
 | `annotation` | `proteins_busco_complete` | % | BUSCO, proteins (%) |
@@ -263,7 +267,14 @@ sequence's ([`plexembler telomeres`](cli.md#telomeres)). The `centromeres`
 section counts the chromosomes searched, those whose centromere was found (a
 dicentric one included), and the bin size it was found at
 ([`plexembler centromeres`](cli.md#centromeres)); without a Rabl configuration
-in the Hi-C, none is found, and `resolution_bp` is `NA`. The `closest_genome` section's
+in the Hi-C, none is found, and `resolution_bp` is `NA`. The `ploidy` section
+([`plexembler ploidy`](cli.md#ploidy)) gives the samplesheet's ploidy
+(`declared`), the one the copies were counted with (`counted_as`), the ploidy
+the nanopore reads' allele balance says (Clair3's), the WGS reads' (bcftools',
+the likeliest of the libraries'; 1 for haploid, or homozygous) and
+Smudgeplot's; each one's heterozygous sites per kb of the chromosomes; the
+chromosomes gained or lost (each `name (gain)`); and the mitochondrion's copies
+per cell, by the WGS reads' depth, else the nanopore reads'. The `closest_genome` section's
 `species_aligned` and `reference_aligned` are the shares of each genome aligned
 to the other, and its `identity` the species' sequences' identity, weighed by
 their aligned bases.

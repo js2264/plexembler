@@ -127,8 +127,9 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <circle class="station" cx="625.0" cy="830.0" r="9"/>
 <circle class="station" cx="740.0" cy="830.0" r="9"/>
 <circle class="station" cx="855.0" cy="830.0" r="9"/>
-<circle class="station" cx="1075.0" cy="730.0" r="9"/>
-<circle class="station" cx="1170.0" cy="730.0" r="9"/>
+<circle class="station" cx="1008.0" cy="730.0" r="9"/>
+<circle class="station" cx="1095.0" cy="730.0" r="9"/>
+<circle class="station" cx="1180.0" cy="730.0" r="9"/>
 <circle class="station" cx="1268.0" cy="730.0" r="9"/>
 <circle class="station" cx="1365.0" cy="730.0" r="9"/>
 </g>
@@ -208,10 +209,12 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <text class="label" x="625.0" y="877.5"><tspan>Salmon</tspan></text>
 <text class="label" x="740.0" y="858.0"><tspan class="own">expression</tspan></text>
 <text class="label" x="855.0" y="858.0"><tspan>deepTools</tspan></text>
-<text class="label" x="1075.0" y="673.0"><tspan>sourmash</tspan></text>
-<text class="label" x="1075.0" y="692.5"><tspan class="own">closest</tspan></text>
-<text class="label" x="1075.0" y="712.0"><tspan class="own">dotplot</tspan></text>
-<text class="label" x="1170.0" y="712.0"><tspan class="own">report</tspan></text>
+<text class="label" x="1008.0" y="692.5"><tspan>Clair3</tspan></text>
+<text class="label" x="1008.0" y="712.0"><tspan class="own">ploidy</tspan></text>
+<text class="label" x="1095.0" y="673.0"><tspan>sourmash</tspan></text>
+<text class="label" x="1095.0" y="692.5"><tspan class="own">closest</tspan></text>
+<text class="label" x="1095.0" y="712.0"><tspan class="own">dotplot</tspan></text>
+<text class="label" x="1180.0" y="712.0"><tspan class="own">report</tspan></text>
 <text class="label" x="1268.0" y="692.5"><tspan class="own">browser</tspan></text>
 <text class="label" x="1268.0" y="712.0"><tspan>chromosomix</tspan></text>
 <text class="label" x="1365.0" y="712.0"><tspan>MultiQC</tspan></text>

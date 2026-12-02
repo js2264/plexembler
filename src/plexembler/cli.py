@@ -93,6 +93,7 @@ _QUIET = click.option(
         "junctions",
         "telomeres",
         "centromeres",
+        "ploidy",
         "genes",
         "code",
         "mito",
@@ -1546,6 +1547,180 @@ def _labels(
             raise click.BadParameter(f"{value!r} is not LIBRARY=LABEL")
         labels[library] = label
     return labels
+
+
+@cli.command(name="ploidy", context_settings=CONTEXT_SETTINGS)
+@click.argument("names", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the tables, the verdicts' JSON and the log.",
+)
+@click.option(
+    "-d",
+    "--depth",
+    "depth",
+    multiple=True,
+    callback=_labels,
+    help="A library's depth in windows of the genome, SOURCE=FILE (mosdepth "
+    "--by's regions.bed.gz): each sequence's copies.",
+)
+@click.option(
+    "-c",
+    "--calls",
+    "calls",
+    multiple=True,
+    callback=_labels,
+    help="A caller's variants on the genome, SOURCE=VCF, each sample's AD in it "
+    "(Clair3's, bcftools'): the heterozygous sites' allele balance.",
+)
+@click.option(
+    "-s",
+    "--smudgeplot",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Smudgeplot's report (smudge_report.tsv): the smudge holding the most "
+    "k-mer pairs.",
+)
+@click.option(
+    "--ploidy",
+    "declared",
+    type=click.IntRange(1),
+    help="The species' ploidy, the samplesheet's: the copies are counted with "
+    "it, and each estimate is checked against it. Without it, the allele "
+    "balance's.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def ploidy_command(
+    names: Path,
+    prefix: str,
+    outdir: Path,
+    depth: dict[str, str],
+    calls: dict[str, str],
+    smudgeplot: Path | None,
+    declared: int | None,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Weigh a species' ploidy, heterozygosity and aneuploidy, from its reads on
+    its genome: copies from depth, allele balance, Smudgeplot."""
+    from .ploidy import (
+        judge,
+        read_sequences,
+        read_sites,
+        read_smudgeplot,
+        read_windows,
+        write_outputs,
+    )
+
+    if not depth and not calls and smudgeplot is None:
+        raise click.UsageError("Give --depth, --calls or --smudgeplot.")
+    _refuse_existing(
+        [outdir / f"{prefix}.{kind}" for kind in ("ploidy.tsv", "ploidy.json")],
+        force,
+    )
+    parameters = {
+        "names": names,
+        "prefix": prefix,
+        "outdir": outdir,
+        "depth": ",".join(f"{k}={v}" for k, v in depth.items()),
+        "calls": ",".join(f"{k}={v}" for k, v in calls.items()),
+        "smudgeplot": smudgeplot,
+        "ploidy": declared,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            sequences = read_sequences(names)
+            windows = {k: read_windows(Path(v)) for k, v in depth.items()}
+            sites = {k: read_sites(Path(v)) for k, v in calls.items()}
+            smudge = read_smudgeplot(smudgeplot) if smudgeplot else None
+            found = judge(prefix, sequences, windows, sites, smudge, declared)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+        write_outputs(found, outdir, prefix)
+        for balance in found.balances:
+            logger.info(
+                "%s: %s heterozygous sites, %.3f per kb: %s",
+                balance.source,
+                f"{len(balance.sites):,}",
+                balance.per_kb,
+                "haploid, or homozygous"
+                if not balance.fits
+                else f"ploidy {balance.ploidy} (BIC "
+                + ", ".join(f"{f.ploidy}: {f.bic:,.0f}" for f in balance.fits)
+                + ")",
+            )
+        if smudge is not None:
+            logger.info(
+                "Smudgeplot: %s, %.0f %% of the k-mer pairs: ploidy %d",
+                smudge.name,
+                100 * smudge.share,
+                smudge.ploidy,
+            )
+        elif smudgeplot is not None:
+            logger.info("Smudgeplot: no smudge")
+        estimates = [(b.source, b.ploidy) for b in found.balances]
+        if smudge is not None:
+            estimates.append(("Smudgeplot", smudge.ploidy))
+        if declared is not None:
+            for source, ploidy in estimates:
+                if ploidy == 1 and declared > 1:
+                    logger.info(
+                        "%s: %s finds no heterozygosity: homozygous, as a "
+                        "ploidy of %d can be, or haploid",
+                        prefix,
+                        source,
+                        declared,
+                    )
+                elif ploidy != declared:
+                    logger.warning(
+                        "%s: %s says ploidy %d, where the samplesheet gives %d",
+                        prefix,
+                        source,
+                        ploidy,
+                        declared,
+                    )
+        for copies in found.copies:
+            logger.info(
+                "%s: the chromosomes' median depth, %.1f, taken as %s",
+                copies.source,
+                copies.median,
+                "1 copy" if found.ploidy == 1 else f"{found.ploidy} copies",
+            )
+        for sequence in found.aneuploid:
+            logger.warning(
+                "%s: %s, %s copies where the genome has %d",
+                sequence.name,
+                found.aneuploidy(sequence.name),
+                " and ".join(
+                    f"{c.copies[sequence.name]:.2f} ({c.source})"
+                    for c in found.copies
+                    if sequence.name in c.copies
+                ),
+                found.ploidy,
+            )
+        for sequence in found.sequences:
+            if sequence.role == "organelle":
+                for copies in found.copies:
+                    if sequence.name in copies.copies:
+                        logger.info(
+                            "%s: %.1f copies per cell (%s)",
+                            sequence.name,
+                            copies.copies[sequence.name],
+                            copies.source,
+                        )
 
 
 @cli.command(name="code", context_settings=CONTEXT_SETTINGS)
