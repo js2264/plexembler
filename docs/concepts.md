@@ -41,18 +41,18 @@ flowchart LR
   split --> down[per species: screening, polishing, scaffolding, maps, annotation, expression]
 ```
 
-The WGS and Hi-C libraries are split twice, each time on the newest version of
-the contigs: on the nanopore-polished contigs, for the screen, which weighs
-their Hi-C contacts; then on the screened contigs, whose pairs polish each
-species with its short reads, scaffold it with its Hi-C pairs and, aligned
-again to its genome, make its Hi-C map. A species whose DNA another species'
-contigs hold (bleed-through, assembled) loses those pairs in the first split,
-ambiguous between the two, and has them in the second, once the screen has
-moved or dropped those contigs: the second split's shares are the ones each
-species' report gives. The RNA-seq libraries are
-split once, on the final genomes, for the gene models and the expression. A
-third split of the WGS and Hi-C, on the final genomes, is to come
-([the plan](plan.md#m3-chromosomes-v030)).
+The WGS and Hi-C libraries are split three times, each time on the newest
+version of the contigs: on the nanopore-polished contigs, for the screen,
+which weighs their Hi-C contacts; then on the screened contigs, whose pairs
+polish each species with its short reads, scaffold it with its Hi-C pairs and,
+aligned again to its genome, make its Hi-C map; then on the final genomes,
+whose shares are the ones each species' report gives, and whose WGS pairs,
+kept as each species' alignments on its genome, make its depth's track. A
+species whose DNA another species' contigs hold (bleed-through, assembled)
+loses those pairs in the first split, ambiguous between the two, and has them
+in the second, once the screen has moved or dropped those contigs. The RNA-seq
+libraries are split once, on the final genomes, for the gene models and the
+expression.
 
 A read that maps as well on two species is **ambiguous**, and goes to neither.
 The fraction of ambiguous reads of each pair of species is reported: it grows

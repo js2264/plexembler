@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "plexembler_functions"
+description: Gathers each gene's functions, eggNOG-mapper's and InterProScan's, in a table
+keywords:
+  - functional annotation
+  - go
+  - annotation
+tools:
+  - "plexembler":
+      description: "The companion package of js2264/plexembler"
+      homepage: "https://js2264.github.io/plexembler/"
+      documentation: "https://js2264.github.io/plexembler/cli/#functions"
+      tool_dev_url: "https://github.com/js2264/plexembler"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The species' meta map
+    - eggnog:
+        type: file
+        description: eggNOG-mapper's annotations, or []
+        pattern: "*.emapper.annotations"
+    - interproscan:
+        type: file
+        description: InterProScan's TSV, or []
+        pattern: "*.tsv"
+output:
+  table:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.functions.tsv:
+          type: file
+          description: "A row per gene: its name, description, COG, GO, EC, KEGG, Pfam and InterPro"
+          pattern: "*.functions.tsv"
+  log:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - "*.log":
+          type: file
+          description: The command's log
+          pattern: "*.log"
+  versions_plexembler:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: The tool's version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: The tool's version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

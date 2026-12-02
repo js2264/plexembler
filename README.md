@@ -28,7 +28,8 @@ map, its expression table and its report.
 > plexembler is being built, milestone by milestone: today it makes each
 > species' contigs, splits the pooled libraries between the species, screens
 > and polishes the contigs, scaffolds them into chromosomes with Hi-C, annotates
-> their repeats and genes, writes their expression tables, tracks, reports
+> their repeats, genes, non-coding RNAs and mitochondria (and, given their
+> databases, their genetic code and genes' functions), writes their expression tables, tracks, reports
 > and a chromosomix store, and finds each species' closest known genome in
 > sourmash's database of NCBI's fungi and draws its dotplot against it. Each milestone has steps still to come:
 > [the implementation plan](https://js2264.github.io/plexembler/plan/) says

@@ -21,6 +21,10 @@ File                                      What the report takes from it
 ``<species>.telomeres.tsv``               its chromosomes' telomeres
 ``<species>.genes.tsv``                   its genes
 ``short_summary.*.<species>.proteins*``   BUSCO on its proteins
+``<species>.genetic_code.tsv``            its genetic code, Codetta's
+``<species>.omark.sum``                   OMArk on its proteins
+``<species>.functions.tsv``               its genes' functions
+``<species>.mito.tsv``                    its mitochondrion's genes
 ``<species>.counts.tsv``                  its pairs on genes, by library
 ``<species>.closest.tsv``                 its closest known genomes
 ``<species>.dotplot.tsv``                 its alignment to the closest one
@@ -117,6 +121,10 @@ class Inputs:
     telomeres: Path | None = None
     genes: Path | None = None
     proteins_busco: Path | None = None
+    genetic_code: Path | None = None
+    omark: Path | None = None
+    functions: Path | None = None
+    mito: Path | None = None
     counts: Path | None = None
     closest: Path | None = None
     dotplot: Path | None = None
@@ -153,6 +161,14 @@ def sort_files(files: list[Path], species: str) -> Inputs:
             found.telomeres = path
         elif name == f"{species}.genes.tsv":
             found.genes = path
+        elif name == f"{species}.genetic_code.tsv":
+            found.genetic_code = path
+        elif name == f"{species}.omark.sum":
+            found.omark = path
+        elif name == f"{species}.functions.tsv":
+            found.functions = path
+        elif name == f"{species}.mito.tsv":
+            found.mito = path
         elif name == f"{species}.counts.tsv":
             found.counts = path
         elif name == f"{species}.closest.tsv":
@@ -337,7 +353,16 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
             "thin": joins.count("thin"),
         }
 
-    annotation: dict = {"genes": None, "proteins_busco_complete": None}
+    # The steps behind a database (Codetta's, OMAmer's, eggNOG's or
+    # InterProScan's) that did not run: NA (docs/plan.md, Decisions).
+    annotation: dict = {
+        "genes": None,
+        "proteins_busco_complete": None,
+        "genetic_code": None,
+        "omark_single": None,
+        "omark_consistent": None,
+        "genes_with_function": None,
+    }
     if inputs.genes is not None:
         rows = read_tsv(inputs.genes)
         annotation["genes"] = len(rows)
@@ -346,7 +371,40 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
     if inputs.proteins_busco is not None:
         busco = read_busco(inputs.proteins_busco)
         annotation["proteins_busco_complete"] = busco.complete
+    if inputs.genetic_code is not None:
+        rows = read_tsv(inputs.genetic_code)
+        if rows:
+            annotation["genetic_code"] = number(rows[0]["used"])
+            annotation["genetic_code_inferred"] = number(rows[0]["table"])
+            annotation["genetic_code_verdict"] = rows[0]["verdict"]
+            annotation["genetic_code_disagreements"] = rows[0]["disagreements"]
+    if inputs.omark is not None:
+        annotation.update(read_omark(inputs.omark))
+    if inputs.functions is not None:
+        rows = read_tsv(inputs.functions)
+        annotation["genes_with_function"] = len(rows)
+        annotation["genes_named"] = sum(r["name"] != "NA" for r in rows)
+        annotation["genes_with_go"] = sum(r["go"] != "NA" for r in rows)
     report.sections["annotation"] = annotation
+
+    if inputs.mito is not None:
+        rows = read_tsv(inputs.mito)
+        kinds = [r["kind"] for r in rows]
+        report.sections["mitochondrion"] = {
+            "sequence": rows[0]["sequence"] if rows else None,
+            "genes": len(rows),
+            "proteins": kinds.count("protein"),
+            "rrnas": kinds.count("rRNA"),
+            "trnas": kinds.count("tRNA"),
+            "other_rnas": kinds.count("ncRNA"),
+        }
+        report.tables["mitochondrion"] = Rows(
+            ["gene", "kind", "start", "end", "strand", "exons"],
+            [
+                (r["name"], r["kind"], int(r["start"]), int(r["end"]), r["strand"], int(r["exons"]))
+                for r in rows
+            ],
+        )  # fmt: skip
 
     if inputs.counts is not None:
         with inputs.counts.open(encoding="utf-8") as handle:
@@ -371,6 +429,39 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
             inputs.dotplot_figure.read_text(encoding="utf-8")
         )
     return report
+
+
+#: OMArk's summary lines: completeness (single, duplicated, missing) and
+#: consistency (consistent, inconsistent, contaminants, unknown), in %.
+_OMARK_COMPLETENESS = re.compile(r"^#S:([\d.]+)%,D:([\d.]+)%.*,M:([\d.]+)%")
+_OMARK_CONSISTENCY = re.compile(
+    r"^#A:([\d.]+)%.*,I:([\d.]+)%.*,C:([\d.]+)%.*,U:([\d.]+)%"
+)
+
+
+def read_omark(path: Path) -> dict[str, float]:
+    """OMArk's summary (``.sum``): its proteome's completeness and
+    consistency, in % of its conserved HOGs and of its proteins."""
+    found: dict[str, float] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if match := _OMARK_COMPLETENESS.match(line):
+            single, duplicated, missing = map(float, match.groups())
+            found |= {
+                "omark_single": single,
+                "omark_duplicated": duplicated,
+                "omark_missing": missing,
+            }
+        elif match := _OMARK_CONSISTENCY.match(line):
+            consistent, inconsistent, contaminants, unknown = map(float, match.groups())
+            found |= {
+                "omark_consistent": consistent,
+                "omark_inconsistent": inconsistent,
+                "omark_contaminants": contaminants,
+                "omark_unknown": unknown,
+            }
+    if not found:
+        logger.warning("%s: no OMArk summary in it", path)
+    return found
 
 
 def scaffold_candidates(report: Report, rows: list[dict[str, str]]) -> None:

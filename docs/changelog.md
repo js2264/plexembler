@@ -50,9 +50,46 @@ follow [semantic versioning](https://semver.org).
   in `species/<species>/hic/qc/`, and as sections of MultiQC's report.
   `--skip_map_checks` leaves it out. chromosomix has no conda package: conda's
   profiles leave it out, and refuse `--skip_map_checks false` at the start.
+- **The annotation, completed** (milestone 4). Each species' genetic code is
+  inferred from its genome by [Codetta](https://github.com/kshulgina/codetta)
+  with `--codetta_db` (Codetta's Pfam, `Pfam-A_enone.hmm`): `plexembler
+  code`, a new command, names NCBI's table it fits, the code a species is
+  translated with when its samplesheet's `genetic_code` is NA, and a warning
+  when the samplesheet gives another (`annotation/genetic_code/`). Codetta is
+  in plexembler's image, with HMMER. Its genes' functions, with
+  `--eggnog_db` (eggNOG-mapper) or `--interproscan_db` (InterProScan), or
+  both, gathered by `plexembler functions`, a new command, in
+  `<species>.functions.tsv`: names, GO terms, KEGG orthologues, EC numbers,
+  Pfam and InterPro. Its non-coding RNAs, Rfam's families too, with
+  `--rfam_cm` (Infernal's `cmscan`). Its mitochondrion's genes, with the
+  yeast mitochondrial code, by MFannot (`--mito_annotator mfannot`, the
+  default; `none` to leave it out), written as GFF3 and a table by `plexembler
+  mito`, a new command (`annotation/mitochondrion/`): on C. glabrata's, its 8
+  proteins, the 3 ORFs of cox1's introns, both rRNAs, RNase P's RNA and 23
+  tRNAs. And the annotation's checks: AGAT's statistics of the genes, and
+  OMArk with `--omamer_db` (OMAmer's `LUCA.h5`). The species' report gives the
+  code, OMArk's completeness and consistency, the genes with a function, and
+  the mitochondrion's genes. Codetta and MFannot have no conda package: conda's
+  profiles refuse `--codetta_db` and `--mito_annotator mfannot`, and leave
+  MFannot out.
+- **Each species' WGS depth, as a track** (milestones 3 and 5): the pool is
+  split a third time, on the final genomes (`pools/<pool>/deconvolution/genome/`):
+  each species' WGS pairs kept as its alignments on its genome, with no second
+  alignment, and each library's depth written as `<species>.<library>.bigWig`
+  in `species/<species>/tracks/`, and in the browser's store; Hi-C's pairs
+  counted alone. Each species' share of each library, in its report and in
+  MultiQC, is now that third split's, on its genome, where it was the screened
+  contigs'. `plexembler split --write` (`reads`, `alignments` or `none`) says
+  what is written of each species' pairs.
 
 ### Fixed
 
+- **Medaka on R9.4.1 reads, under Docker and Podman**: Medaka downloads R9's
+  model (`r941_min_sup_g507`), which its image lacks, and keeps it in
+  `$HOME/.medaka`; the step's user has no home in the image (`HOME=/`), so it
+  could keep it nowhere, and stopped with `sequence item 0: expected str
+  instance, PosixPath found`, its own error message failing. Its `HOME` is now
+  `/tmp` there. Found on the real pool's *S. pombe*, on GitHub's runner.
 - **Whole chromosomes joined end to end**: on a real pool, YaHS joined
   *S. pombe*'s chrI to its chrII, and *S. cerevisiae*'s chrIX to its chrI,
   drawn by the contacts between telomeres; `plexembler junctions` called each

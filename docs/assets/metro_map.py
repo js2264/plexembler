@@ -28,7 +28,7 @@ FONT = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif"
 Y_RNA_TOP = 76
 Y_HIC_1, Y_WGS_1 = 141, 206
 Y1, Y2, Y3 = 296, 508, 730
-Y_BRANCH = Y3 + 80  # the RNA-seq's branch, for the expression
+Y_BRANCH = Y3 + 100  # the RNA-seq's branch, for the expression
 Y_RNA_BOTTOM = Y3 + 178
 XR, XL = 1392, 72  # the trunk's vertical, in the right and the left U-turn
 X_LOOP = 1468  # the RNA-seq loop's right side
@@ -264,17 +264,43 @@ STATIONS = [
     Station(574, (Y2,), own("finalize", "select"), "above"),
     Station(484, (Y2,), tool("gfastats", "BUSCO", "Merqury"), "above"),
     Station(394, (Y2,), [[("tidk", "")], [("telomeres", "own")]], "above"),
+    # The pool split on the final genomes: each species' WGS depth.
+    Station(298, (Y2,), [[("bwa-mem2", "")], [("split", "own")]], "above"),
     Station(624, (Y2 + S,), tool("bwa-mem2", "pairtools")),
     Station(538, (Y2 + S,), tool("cooler")),
     Station(444, (Y2 + S,), tool("chromosomix"), optional=True),
     Station(336, (Y2 + S,), own("junctions")),
     # 5. The annotation; the expression and the tracks.
-    Station(250, (Y3, Y3 + S), [[("STAR", "")], [("split", "own")]], "above"),
-    Station(365, (Y3,), tool("RepeatModeler", "RepeatMasker"), "above"),
-    Station(480, (Y3, Y3 + S), [[("BRAKER3", "")], [("AUGUSTUS", "muted")]], "above"),
-    Station(590, (Y3,), own("genes"), "above"),
-    Station(695, (Y3,), tool("BUSCO"), "above"),
-    Station(800, (Y3,), tool("tRNAscan-SE", "barrnap"), "above"),
+    Station(232, (Y3, Y3 + S), [[("STAR", "")], [("split", "own")]], "above"),
+    Station(328, (Y3,), tool("RepeatModeler", "RepeatMasker"), "above"),
+    Station(446, (Y3, Y3 + S), [[("BRAKER3", "")], [("AUGUSTUS", "muted")]], "above"),
+    Station(
+        540,
+        (Y3,),
+        [[("Codetta", "muted")], [("code", "own")], [("genes", "own")]],
+        "above",
+    ),
+    Station(
+        615, (Y3,), [[("BUSCO", "")], [("AGAT", "")], [("OMArk", "muted")]], "above"
+    ),
+    Station(
+        705,
+        (Y3,),
+        [[("tRNAscan-SE", "")], [("barrnap", "")], [("Infernal", "muted")]],
+        "above",
+    ),
+    Station(
+        805,
+        (Y3,),
+        [
+            [("eggNOG-mapper", "muted")],
+            [("InterProScan", "muted")],
+            [("functions", "own")],
+        ],
+        "below",
+        optional=True,
+    ),
+    Station(905, (Y3,), [[("MFannot", "")], [("mito", "own")]], "above"),
     Station(625, (Y_BRANCH,), tool("featureCounts")),
     Station(740, (Y_BRANCH,), own("expression")),
     Station(855, (Y_BRANCH,), tool("deepTools")),

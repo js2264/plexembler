@@ -92,6 +92,9 @@ _QUIET = click.option(
         "junctions",
         "telomeres",
         "genes",
+        "code",
+        "mito",
+        "functions",
         "expression",
         "closest",
         "dotplot",
@@ -543,6 +546,14 @@ def ani_command(
     show_default=True,
     help="The gzip level of the FASTQ files.",
 )
+@click.option(
+    "--write",
+    type=click.Choice(["reads", "alignments", "none"]),
+    default=None,
+    help="What is written of each species' pairs: reads (FASTQ, holding pairs out), "
+    "alignments (SAM of its own sequences) or none (the tables alone). "
+    "[default: alignments for rnaseq, reads otherwise]",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -557,6 +568,7 @@ def split_command(
     holdout: float,
     dedup: bool,
     compress_level: int,
+    write: str | None,
     force: bool,
     verbose: bool,
     quiet: bool,
@@ -576,6 +588,7 @@ def split_command(
         "holdout": holdout,
         "dedup": dedup,
         "compress_level": compress_level,
+        "write": write,
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
@@ -591,6 +604,7 @@ def split_command(
                     holdout,
                     dedup,
                     compress_level,
+                    write,
                 )
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error
@@ -1311,6 +1325,161 @@ def _labels(
             raise click.BadParameter(f"{value!r} is not LIBRARY=LABEL")
         labels[library] = label
     return labels
+
+
+@cli.command(name="code", context_settings=CONTEXT_SETTINGS)
+@click.argument("codetta", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the table and the log.",
+)
+@click.option(
+    "-g",
+    "--genetic-code",
+    type=click.Choice([str(c) for c in GENETIC_CODES]),
+    help="The genetic code the samplesheet gives, checked against the inference.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def code_command(
+    codetta: Path,
+    prefix: str,
+    outdir: Path,
+    genetic_code: str | None,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Name NCBI's translation table that Codetta's inferred genetic code fits."""
+    from .code import infer
+
+    _refuse_existing([outdir / f"{prefix}.genetic_code.tsv"], force)
+    parameters = {
+        "codetta": codetta,
+        "prefix": prefix,
+        "outdir": outdir,
+        "genetic_code": genetic_code,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            infer(codetta, outdir, prefix, int(genetic_code) if genetic_code else None)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+
+
+@cli.command(name="mito", context_settings=CONTEXT_SETTINGS)
+@click.argument(
+    "masterfile", type=click.Path(exists=True, dir_okay=False, path_type=Path)
+)
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs and starts every gene's name.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the GFF3, the table of genes and the log.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def mito_command(
+    masterfile: Path,
+    prefix: str,
+    outdir: Path,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Write the mitochondrial genes MFannot found as GFF3 and a table."""
+    from .mito import annotate
+
+    _refuse_existing([outdir / f"{prefix}.mito.gff3"], force)
+    parameters = {
+        "masterfile": masterfile,
+        "prefix": prefix,
+        "outdir": outdir,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            annotate(masterfile, outdir, prefix)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+
+
+@cli.command(name="functions", context_settings=CONTEXT_SETTINGS)
+@click.option(
+    "-e",
+    "--eggnog",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="eggNOG-mapper's annotations (.emapper.annotations).",
+)
+@click.option(
+    "-i",
+    "--interproscan",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="InterProScan's table (TSV).",
+)
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the table of functions and the log.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def functions_command(
+    eggnog: Path | None,
+    interproscan: Path | None,
+    prefix: str,
+    outdir: Path,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Gather each gene's functions, eggNOG-mapper's and InterProScan's, in a table."""
+    from .functions import annotate
+
+    _refuse_existing([outdir / f"{prefix}.functions.tsv"], force)
+    parameters = {
+        "eggnog": eggnog,
+        "interproscan": interproscan,
+        "prefix": prefix,
+        "outdir": outdir,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            annotate(outdir, prefix, eggnog, interproscan)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
 
 
 @cli.command(name="expression", context_settings=CONTEXT_SETTINGS)

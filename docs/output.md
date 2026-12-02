@@ -16,8 +16,9 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   │                  <species>.softmasked.fa, qc/ (its telomeres among its checks);
 │   │                  later <species>.chrM.fa.gz
 │   ├── annotation/    (now) <species>.gtf.gz, <species>.gff3.gz, <species>.proteins.faa.gz,
-│   │                  <species>.cds.fna.gz, <species>.genes.tsv, repeats/, ncrna/, qc/;
-│   │                  later <species>.functions.tsv, centromeres.bed, chrM.gff3
+│   │                  <species>.cds.fna.gz, <species>.genes.tsv, <species>.functions.tsv,
+│   │                  repeats/, ncrna/, qc/, genetic_code/, functions/, mitochondrion/;
+│   │                  later centromeres.bed
 │   ├── rnaseq/        (now) <species>.<library>.bam (+ .bai): its pairs of each pooled
 │   │                  RNA-seq library, on its genome
 │   ├── hic/           (now) <species>.mcool, <species>.pairs.gz and their stats; qc/,
@@ -27,8 +28,8 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   ├── closest/       (now) its closest known genomes, and its dotplot
 │   │                  against the first: <species>.closest.tsv, <species>.dotplot.svg
 │   ├── variation/     heterozygous sites, ploidy and per-chromosome depth
-│   ├── tracks/        (now) coverage of the RNA-seq, by strand, and the nanopore reads'
-│   │                  depth (bigWig); later the WGS'
+│   ├── tracks/        (now) coverage of the RNA-seq, by strand, and the WGS
+│   │                  libraries' and the nanopore reads' depth (bigWig)
 │   ├── contigs/       (now) <species>.contigs.fa.gz: screened, its organelle named
 │   │                  <species>_chrM; then polished with its short reads (polish/)
 │   ├── polish/        (now) the short-read polishing's choice; the Hi-C reads' digestion
@@ -44,8 +45,8 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   ├── qc/            fastqc/ (now): the pooled libraries
 │   ├── ani/           (now) the identity between the pool's species (skani)
 │   ├── deconvolution/ (now) each library split between the species, on their
-│   │                  contigs/ and on their screened/ contigs: their shares,
-│   │                  ambiguous pairs, pairs between species, epsilon
+│   │                  contigs/, their screened/ contigs and their final genome/:
+│   │                  their shares, ambiguous pairs, pairs between species, epsilon
 │   ├── screen/        (now) each contig's verdict: kept, moved, dropped, organelle
 │   ├── hic/           the pool's map, a .metacool whose genomes are its species
 │   └── comparative/   orthogroups, species tree, synteny
@@ -144,12 +145,17 @@ and the pairs held out of the polishing, `<species>.<library>.holdout_R{1,2}.fas
 
 The pool is split again once its contigs are screened, in
 `pools/<pool>/deconvolution/screened/`, with the same files: the pairs each
-species is polished and scaffolded with. Each species' share of each library,
-in its report and in MultiQC, is that second split's. In the first, a species
-whose DNA another species' contigs hold (bleed-through, assembled) loses those
-pairs, ambiguous between the two: on the benchmark's easy set, *N. glabratus*
-had 4,794 of the WGS library's pairs in the first split, and 326,616 in the
+species is polished and scaffolded with. In the first, a species whose DNA
+another species' contigs hold (bleed-through, assembled) loses those pairs,
+ambiguous between the two: on the benchmark's easy set, *N. glabratus* had
+4,794 of the WGS library's pairs in the first split, and 326,616 in the
 second.
+
+And a third time on the final genomes, in `pools/<pool>/deconvolution/genome/`,
+with the same tables: each species' share of each library, in its report and in
+MultiQC, is that third split's. Each species' WGS pairs are kept there as its
+alignments on its genome, its depth's track (`species/<species>/tracks/`), and
+Hi-C's pairs are counted alone: no FASTQ, no pair held out.
 
 ### Short-read polishing
 
@@ -305,7 +311,10 @@ predicted by [BRAKER3](https://github.com/Gaius-Augustus/BRAKER) (`--fungus`)
 with its RNA-seq alignments and `--orthodb_proteins`, or by
 [AUGUSTUS](https://github.com/Gaius-Augustus/Augustus) ab initio with
 `--augustus_species` when it has neither; named and written by
-[`plexembler genes`](cli.md#genes); its tRNAs and rRNAs.
+[`plexembler genes`](cli.md#genes), translated with its genetic code, the
+samplesheet's or [Codetta](https://github.com/kshulgina/codetta)'s; its
+tRNAs, rRNAs and other non-coding RNAs; its genes' functions; its
+mitochondrion's genes; and the annotation's checks.
 
 - `species/<species>/annotation/`: the genes, `<species>.gff3.gz` and
   `<species>.gtf.gz`, named `<species>_000010`, … in the genome's order; the
@@ -320,7 +329,31 @@ with its RNA-seq alignments and `--orthodb_proteins`, or by
 - `species/<species>/annotation/ncrna/`: [tRNAscan-SE](https://github.com/UCSC-LoweLab/tRNAscan-SE)'s
   tRNAs (`trnascan/<species>.tsv`, `.gff`, `.stats`) and
   [barrnap](https://github.com/tseemann/barrnap)'s rRNAs (`barrnap/<species>.gff`).
+  With `--rfam_cm`, [Infernal](http://eddylab.org/infernal/)'s hits of Rfam's
+  families (`rfam/<species>.rfam.tbl.gz`, `.txt.gz`: cmscan's table and its
+  alignments).
+- `species/<species>/annotation/genetic_code/`, with `--codetta_db`:
+  Codetta's inference (`<species>.codetta.genetic_code.out`) and the table it
+  fits, `<species>.genetic_code.tsv` ([format](formats.md#genetic-code)), and
+  the command's log.
+- `species/<species>/annotation/<species>.functions.tsv`, with `--eggnog_db`
+  or `--interproscan_db`: each gene's functions
+  ([format](formats.md#functions-table)); in `functions/`, eggNOG-mapper's
+  own (`eggnog/<species>.emapper.annotations`, `.seed_orthologs`, `.hits`)
+  and InterProScan's (`interproscan/<species>.interproscan.tsv`).
+- `species/<species>/annotation/mitochondrion/`: the mitochondrion's genes,
+  by [MFannot](https://github.com/BFL-lab/Mfannot) (`--mito_annotator
+  mfannot`): `<species>.mito.gff3` and `<species>.mito.tsv`
+  ([format](formats.md#mito-table)), MFannot's masterfile
+  (`<species>.mfannot.new`) and log.
 - `species/<species>/annotation/qc/busco/`: BUSCO on the proteins.
+- `species/<species>/annotation/qc/agat/`: AGAT's statistics of the genes
+  (`<species>.agat.stats.txt`).
+- `species/<species>/annotation/qc/omark/`, with `--omamer_db`:
+  [OMArk](https://github.com/DessimozLab/OMArk)'s summary
+  (`<species>.omark.sum`: the completeness and the consistency of the
+  proteins), its results (`<species>_omark/`) and OMAmer's placements
+  (`<species>.omamer`).
 - `species/<species>/candidates/genes/`: the predictor's own files
   (`braker3/braker.gtf`, `.aa`, `.codingseq`, `.log`; `augustus/<species>.augustus.gff3`).
 
@@ -340,8 +373,10 @@ by [featureCounts](https://subread.sourceforge.net) (exons, by gene,
   summary.
 - `species/<species>/tracks/`: [deepTools](https://deeptools.readthedocs.io)'
   bigWigs: each library's coverage of the genes on each strand, in counts per
-  million (`<species>.<library>.forward.bigWig`, `.reverse.bigWig`), and the
-  nanopore reads' depth on the genome (`<species>.ont.bigWig`).
+  million (`<species>.<library>.forward.bigWig`, `.reverse.bigWig`); each WGS
+  library's depth on the genome, its pairs split on the final genomes
+  (`<species>.<library>.bigWig`); and the nanopore reads' depth on the genome
+  (`<species>.ont.bigWig`).
 
 ### The closest known genome
 

@@ -1,0 +1,33 @@
+nextflow_process {
+
+    name "Test process MFANNOT"
+    script "../main.nf"
+    process "MFANNOT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "mfannot"
+
+    // MFannot's real run needs a mitochondrion, which the test data have not:
+    // the benchmark runs it on three yeasts'. Its masterfile is read by
+    // PLEXEMBLER_MITO, tested with one.
+    test("a genome and its mitochondrion's name - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id: 'sp1' ], file('${moduleDir}/main.nf'), 'sp1_chrM' ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.masterfile[0][1]).readLines()[0] == '>sp1_chrM' },
+            )
+        }
+    }
+}

@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "codetta"
+description: Infers a genome's genetic code with Codetta, and names NCBI's table it fits
+keywords:
+  - genetic code
+  - translation table
+  - genome
+tools:
+  - "codetta":
+      description: "Genetic code inference from nucleotide sequences"
+      homepage: "https://github.com/kshulgina/codetta"
+      documentation: "https://github.com/kshulgina/codetta"
+      tool_dev_url: "https://github.com/kshulgina/codetta"
+      doi: "10.7554/eLife.71402"
+      licence: ["BSD-3-Clause"]
+      identifier: ""
+  - "plexembler":
+      description: "The companion package of js2264/plexembler"
+      homepage: "https://js2264.github.io/plexembler/"
+      documentation: "https://js2264.github.io/plexembler/cli/#code"
+      tool_dev_url: "https://github.com/js2264/plexembler"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The species' meta map; its genetic_code, checked against the inference
+    - genome:
+        type: file
+        description: The species' genome
+        pattern: "*.{fa,fasta,fna}{,.gz}"
+  - profiles:
+      type: file
+      description: Codetta's profile HMMs, a .hmm, and hmmpress's files beside it if any
+      pattern: "*.{hmm,h3f,h3i,h3m,h3p}"
+output:
+  table:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.genetic_code.tsv:
+          type: file
+          description: The inference, the table it fits, its disagreements, the code given and the verdict
+          pattern: "*.genetic_code.tsv"
+  inference:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.codetta.genetic_code.out:
+          type: file
+          description: Codetta's inference
+          pattern: "*.codetta.genetic_code.out"
+  log:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - "*.log":
+          type: file
+          description: plexembler code's log
+          pattern: "*.log"
+  versions_codetta:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - codetta:
+          type: string
+          description: The tool
+      - "echo \"$CODETTA_VERSION\"":
+          type: eval
+          description: The tool's version
+  versions_plexembler:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: The tool's version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - codetta:
+          type: string
+          description: The tool
+      - "echo \"$CODETTA_VERSION\"":
+          type: eval
+          description: The tool's version
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: The tool's version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

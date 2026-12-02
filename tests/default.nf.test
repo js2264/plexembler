@@ -14,10 +14,10 @@ nextflow_pipeline {
 
         then {
             def selection = path("$outputDir/species/sp1/assembly/sp1.assembly.selection.tsv").readLines()
-            // sp1's pairs of each library: in the pool's split on the screened
-            // contigs, which its genome is built from, and in its report.
-            def screened = ['hic', 'wgs'].collectEntries { library ->
-                def row = path("$outputDir/pools/pool/deconvolution/screened/pool.${library}.split.tsv").readLines()
+            // sp1's pairs of each library: in the pool's split on the final
+            // genomes, and in its report.
+            def split = ['hic', 'wgs'].collectEntries { library ->
+                def row = path("$outputDir/pools/pool/deconvolution/genome/pool.${library}.split.tsv").readLines()
                     .collect { line -> line.split('\t') }
                     .find { fields -> fields[0] == 'sp1' }
                 [library, row ? row[1] : null]
@@ -84,15 +84,18 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/rnaseq/sp1.rna-ypd-1.bam").exists() },
                 { assert path("$outputDir/species/sp1/annotation/sp1.genes.tsv").readLines().size() > 5 },
                 { assert path("$outputDir/species/sp2/annotation/sp2.proteins.faa.gz").exists() },
+                { assert path("$outputDir/species/sp1/annotation/qc/agat/sp1.agat.stats.txt").exists() },
                 // Its expression and tracks (M5).
                 { assert path("$outputDir/species/sp1/expression/sp1.counts.tsv").readLines()[0] == 'gene\tlength_bp\tYPD_1' },
                 { assert path("$outputDir/species/sp1/tracks/sp1.ont.bigWig").exists() },
                 { assert path("$outputDir/species/sp1/tracks/sp1.rna-ypd-1.forward.bigWig").exists() },
+                // Its WGS pairs, split on its genome, as its depth's track.
+                { assert path("$outputDir/species/sp1/tracks/sp1.wgs.bigWig").exists() },
                 // Its report, and the store of the results (M6): its share of
-                // each library, the screened split's.
+                // each library, the split on the final genomes'.
                 { assert path("$outputDir/species/sp1/sp1.report.txt").text.contains('[genome]') },
-                { assert screened.every { _library, pairs -> pairs } },
-                { assert reported.subMap(['hic', 'wgs']) == screened },
+                { assert split.every { _library, pairs -> pairs } },
+                { assert reported.subMap(['hic', 'wgs']) == split },
                 { assert path("$outputDir/chromosomix.store.json").json.entries.size() == 4 },
                 { assert path("$outputDir/multiqc/multiqc_report.html").exists() },
                 { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('flye') },
@@ -124,6 +127,8 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/hic/qc/sp1_1000.mapreport.report.html").exists() },
                 { assert path("$outputDir/species/sp1/annotation/sp1.gff3.gz").exists() },
                 { assert path("$outputDir/species/sp1/expression/sp1.tpm.tsv").exists() },
+                { assert path("$outputDir/species/sp1/tracks/sp1.wgs.bigWig").exists() },
+                { assert path("$outputDir/pools/pool/deconvolution/genome/pool.wgs.split.tsv").exists() },
                 { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('SOURMASH_DOWNLOAD') },
                 { assert path("$outputDir/species/sp1/closest/sp1.closest.tsv").exists() },
                 { assert path("$outputDir/species/sp1/closest/sp1.dotplot.svg").exists() },

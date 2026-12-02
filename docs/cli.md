@@ -259,6 +259,12 @@ ambiguous. RNA-seq keeps its duplicates and holds no pair out.
 samtools view -h poolA.rna-ypd-1.bam | plexembler split - -p poolA -o split/ -l rna-ypd-1 -t rnaseq
 ```
 
+`--write` says what is written of each species' pairs: `reads`, its FASTQ
+files (WGS and Hi-C's default); `alignments`, its SAM, as for RNA-seq; or
+`none`, the tables alone. On the pool's final genomes, the pipeline writes
+each species' WGS alignments, its depth's track with no second alignment,
+and Hi-C's tables alone. Only `reads` holds pairs out.
+
 | Option | Default | Description |
 |---|---|---|
 | `SAM` | (required) | The alignments, SAM, gzipped or not; `-` for stdin. |
@@ -271,6 +277,7 @@ samtools view -h poolA.rna-ypd-1.bam | plexembler split - -p poolA -o split/ -l 
 | `--holdout` | `0.1` | The share of the library's pairs kept apart, for the QV guard. |
 | `--dedup/--no-dedup` | on | Drop a Hi-C library's duplicate pairs. |
 | `--compress-level` | `1` | The gzip level of the FASTQ files. |
+| `--write` | `alignments` for rnaseq, `reads` otherwise | What is written of each species' pairs: reads (FASTQ, holding pairs out), alignments (SAM of its own sequences) or none (the tables alone). |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
@@ -608,6 +615,82 @@ the genetic code may be wrong.
 | `-o, --outdir` | (required) | The folder of the annotation and the log. |
 | `-g, --genetic-code` | `1` | NCBI's translation table of the species' genes, any of them: 12 for the CUG-Ser clade, 26 for CUG-Ala. |
 | `-s, --source` | `plexembler` | The GFF3 and GTF files' second column: what predicted the genes. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `code` { #code }
+
+Names NCBI's translation table that a species' genetic code fits, as Codetta
+(Shulgina and Eddy 2021) inferred it from its genome: for each table, the
+codons Codetta gave an amino acid that the table translates otherwise (a stop
+included); the table with the fewest, on a tie the one given if it is among
+them, else the lowest number (1 before 11, whose amino acids are the same).
+The pipeline runs Codetta with `--codetta_db` and translates a species' genes
+with the table it names when the samplesheet's `genetic_code` is `NA`.
+
+```bash
+plexembler code Scer.codetta.genetic_code.out -p Scer -o Scer/ -g 1
+```
+
+It writes `Scer.genetic_code.tsv` ([format](formats.md#genetic-code)): the
+inference, the table, its disagreements, the code given and the verdict:
+`inferred` (none given), `agrees` or `differs`. When they differ, the log
+warns, and the code given is kept.
+
+| Option | Default | Description |
+|---|---|---|
+| `CODETTA` | (required) | Codetta's output (`--inference_output`), whose last lines are its inference. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the table and the log. |
+| `-g, --genetic-code` | | The genetic code the samplesheet gives, checked against the inference. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `functions` { #functions }
+
+Gathers each gene's functions from eggNOG-mapper's annotations (names, COG
+categories, GO terms, EC numbers, KEGG orthologues, Pfam domains) and
+InterProScan's matches (InterPro's entries, their GO terms, Pfam's
+accessions), either or both, a row per gene: its proteins' findings together.
+
+```bash
+plexembler functions -e Scer.emapper.annotations -i Scer.tsv -p Scer -o Scer/
+```
+
+It writes `Scer.functions.tsv` ([format](formats.md#functions-table)) and its
+log.
+
+| Option | Default | Description |
+|---|---|---|
+| `-e, --eggnog` | | eggNOG-mapper's annotations (`.emapper.annotations`). |
+| `-i, --interproscan` | | InterProScan's table (TSV). |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the table of functions and the log. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `mito` { #mito }
+
+Writes the genes MFannot found on a species' mitochondrion, with the yeast
+mitochondrial code (table 3), from its masterfile: each gene with its exons,
+named after MFannot's (`cox1`, `rns`, `trnA(ugc)`) and prefixed with the
+species, `Scer_mt_cox1`.
+
+```bash
+plexembler mito Scer.mfannot.new -p Scer -o Scer/
+```
+
+It writes `Scer.mito.gff3` and `Scer.mito.tsv`
+([format](formats.md#mito-table)) and its log.
+
+| Option | Default | Description |
+|---|---|---|
+| `MASTERFILE` | (required) | MFannot's masterfile (`-o`): the sequence, its features' ends as comments. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs and starts every gene's name. |
+| `-o, --outdir` | (required) | The folder of the GFF3, the table of genes and the log. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |

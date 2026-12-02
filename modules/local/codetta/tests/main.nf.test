@@ -1,0 +1,35 @@
+nextflow_process {
+
+    name "Test process CODETTA"
+    script "../main.nf"
+    process "CODETTA"
+
+    tag "modules"
+    tag "modules_local"
+    tag "codetta"
+
+    // Codetta's real run needs a database of protein profiles (Pfam's, in
+    // the pipeline): only its stub here; `plexembler code`, its last step,
+    // is tested by pytest (tests/test_code.py).
+    test("a genome and its profiles - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id: 'sp1', genetic_code: 12 ], file('${moduleDir}/main.nf') ]
+                input[1] = [ file('${moduleDir}/meta.yml') ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.table[0][1]).readLines()[1].split('\t')[6] == '12' },
+                { assert process.out.inference.size() == 1 },
+            )
+        }
+    }
+}
