@@ -1,0 +1,63 @@
+nextflow_workflow {
+
+    name "Test subworkflow PLOIDY"
+    script "../main.nf"
+    workflow "PLOIDY"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "ploidy"
+
+    test("a species with WGS reads and one without - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                // A file per input, each under its own name: Nextflow 26.04.0
+                // refuses to stage two files under one name in a task.
+                def data = '${moduleDir}/../../../tests/data'
+                def fasta = [
+                    sp1: file(data + '/truth/sp1.fa', checkIfExists: true),
+                    sp2: file(data + '/truth/sp2.fa', checkIfExists: true),
+                ]
+                def sp1 = [ id: 'sp1', pool: 'pool', ploidy: 1, chemistry: 'r10' ]
+                def sp2 = [ id: 'sp2', pool: 'pool', ploidy: null, chemistry: 'r9' ]
+                input[0] = channel.of(
+                    [ sp1, fasta.sp1, file(data + '/species.csv'), file(data + '/libraries.csv') ],
+                    [ sp2, fasta.sp2, file(data + '/species.csv'), file(data + '/libraries.csv') ],
+                )
+                input[1] = channel.of(
+                    [ sp1, file(data + '/make_test_data.py') ],
+                    [ sp2, file(data + '/make_test_data.py') ],
+                )
+                input[2] = channel.of(
+                    [ sp1, file(data + '/sp1.ont.fastq.gz'), file('${moduleDir}/main.nf') ],
+                    [ sp2, file(data + '/sp2.ont.fastq.gz'), file('${moduleDir}/main.nf') ],
+                )
+                input[3] = channel.of(
+                    [ [ id: 'sp1', pool: 'pool', library: 'wgs', type: 'wgs', stage: 'genome' ], file(data + '/pool_wgs_R1.fastq.gz'), file(data + '/pool_wgs_R2.fastq.gz') ],
+                )
+                input[4] = channel.of(
+                    [ [ id: 'sp1', pool: 'pool', library: 'wgs', type: 'wgs', holdout: false ], [ file(data + '/pool_wgs_R1.fastq.gz'), file(data + '/pool_wgs_R2.fastq.gz') ] ],
+                    [ [ id: 'sp1', pool: 'pool', library: 'wgs', type: 'wgs', holdout: true ], [ file(data + '/pool_hic_R1.fastq.gz'), file(data + '/pool_hic_R2.fastq.gz') ] ],
+                )
+                input[5] = null
+                input[6] = 100
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                // Each species' verdicts, once.
+                { assert workflow.out.json.collect { meta, _json -> meta.id }.sort() == ['sp1', 'sp2'] },
+                { assert workflow.out.multiqc_files.size() == 2 },
+                // The stub's table of k-mer pairs is empty: no smudges.
+                { assert workflow.out.smudgeplot.size() == 0 },
+            )
+        }
+    }
+}

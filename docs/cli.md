@@ -734,6 +734,75 @@ browser's; and its log.
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
 
+### `ploidy` { #ploidy }
+
+Weighs a species' ploidy, heterozygosity and aneuploidy, from its reads on its
+genome, three ways:
+
+- **Copies, from depth** (`--depth SOURCE=FILE`, a library's each): mosdepth's
+  mean depth in windows of the genome (`mosdepth --by`, its
+  `regions.bed.gz`). A sequence's depth is the median of its windows'; its
+  copies, the species' ploidy times its depth over the median of every
+  chromosome's windows. A chromosome of 5 windows or more whose copies round to
+  another number than the ploidy is `gain` or `loss` when every library says
+  so, `uncertain` when they disagree, `none` otherwise; a mitochondrion's copies
+  are per cell, as a chromosome's.
+- **The allele balance** (`--calls SOURCE=VCF`, a caller's each): each
+  heterozygous site's second allele's share of its reads, from its `AD`
+  (summed over the VCF's samples), on the chromosomes. A single-base site that
+  passed its filters is heterozygous with 10 reads or more on its two main
+  alleles, 3 or more and a tenth on its second; a site deeper than 2.5 times
+  the median one's, a collapsed repeat, is left out. As nQuire weighs it (Weiß
+  et al. 2018), the balance tells the ploidy: around 1/2 for a diploid, 1/3
+  for a triploid, 1/4 and 1/2 for a tetraploid. The sites' reads are fitted,
+  for each ploidy, 2, 3 and 4, by a mixture of binomials at its fractions,
+  folded at a half, and a uniform share of noise, by EM; the ploidy of the
+  smallest BIC wins. On simulated sites of 15 to 40 reads, it told each of the
+  three apart; a tetraploid whose sites all sit at a half (AABB) looks
+  diploid. Fewer than 50 heterozygous sites, or fewer than 0.1 per kb of the
+  chromosomes, says `1`: haploid, or homozygous, which the balance cannot tell
+  apart.
+- **Smudgeplot** (`--smudgeplot`): its report's smudge holding the most pairs
+  of k-mers one base apart, from the WGS reads: `AB` a diploid's, `AAB` a
+  triploid's, `AAAB` or `AABB` a tetraploid's.
+
+The copies are counted with `--ploidy`, the samplesheet's, or else with the
+callers' most frequent ploidy, or else 1; the log warns of an estimate other
+than `--ploidy`, and of each chromosome gained or lost (a homozygous species of
+a ploidy of 2 or more is said, not warned of).
+
+```bash
+plexembler ploidy Scer.names.tsv -p Scer -o Scer/ \
+    -d ont=Scer.ont.regions.bed.gz -d wgs=Scer.wgs.regions.bed.gz \
+    -c ont=Scer.ont.vcf.gz -c wgs=Scer.wgs.vcf.gz \
+    -s Scer.smudge_report.tsv --ploidy 2
+```
+
+The names are [`finalize`](#finalize)'s table: its chromosomes and organelles.
+It writes `Scer.ploidy.tsv`, a row per chromosome and organelle (`sequence`,
+`role`, `length_bp`; by library `depth_<source>` and `copies_<source>`; by
+caller `heterozygous_<source>`, `per_kb_<source>` and `balance_<source>`, the
+median balance of its heterozygous sites; `aneuploidy`);
+`Scer.allele_balance.tsv`, the heterozygous sites by caller in bins of 0.02 of
+their balance, from 0 to 0.5; `Scer.ploidy.json`, each verdict and its
+evidence (each caller's sites, per kb, ploidy and each fit's log-likelihood,
+BIC and noise; Smudgeplot's smudge and its share; the chromosomes gained or
+lost; the organelles' copies), which [`report`](#report) reads;
+`Scer.ploidy_mqc.tsv`, its row of MultiQC's table; and its log.
+
+| Option | Default | Description |
+|---|---|---|
+| `NAMES` | (required) | The genome's table of names (plexembler finalize's): its chromosomes and organelles. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the tables, the verdicts' JSON and the log. |
+| `-d, --depth` | | A library's depth in windows of the genome, SOURCE=FILE (mosdepth --by's regions.bed.gz): each sequence's copies. |
+| `-c, --calls` | | A caller's variants on the genome, SOURCE=VCF, each sample's AD in it (Clair3's, bcftools'): the heterozygous sites' allele balance. |
+| `-s, --smudgeplot` | | Smudgeplot's report (smudge_report.tsv): the smudge holding the most k-mer pairs. |
+| `--ploidy` | | The species' ploidy, the samplesheet's: the copies are counted with it, and each estimate is checked against it. Without it, the allele balance's. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
 ### `genes` { #genes }
 
 Names a species' gene models and writes its annotation. It reads a predictor's

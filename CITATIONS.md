@@ -196,6 +196,30 @@ Every tool a step of the pipeline runs, added with its step ([docs/plan.md](docs
 
   > Pertea G, Pertea M. GFF Utilities: GffRead and GffCompare. F1000Res. 2020 Apr 28;9:ISCB Comm J-304. doi: 10.12688/f1000research.23297.2.
 
+- [Clair3](https://doi.org/10.1038/s43588-022-00387-x)
+
+  > Zheng Z, Li S, Su J, Leung AW, Lam TW, Luo R. Symphonizing pileup and full-alignment for deep learning-based long-read variant calling. Nat Comput Sci. 2022 Dec;2(12):797-803. doi: 10.1038/s43588-022-00387-x.
+
+- [BCFtools](https://doi.org/10.1093/gigascience/giab008)
+
+  > Danecek P, Bonfield JK, Liddle J, Marshall J, Ohan V, Pollard MO, Whitwham A, Keane T, McCarthy SA, Davies RM, Li H. Twelve years of SAMtools and BCFtools. GigaScience. 2021 Feb 16;10(2):giab008. doi: 10.1093/gigascience/giab008.
+
+- [mosdepth](https://doi.org/10.1093/bioinformatics/btx699)
+
+  > Pedersen BS, Quinlan AR. Mosdepth: quick coverage calculation for genomes and exomes. Bioinformatics. 2018 Mar 1;34(5):867-868. doi: 10.1093/bioinformatics/btx699.
+
+- [FastK](https://github.com/thegenemyers/FASTK)
+
+  > Myers G. FastK: a k-mer counter for high-quality assembly data sets.
+
+- [Smudgeplot](https://doi.org/10.1038/s41467-020-14998-3)
+
+  > Ranallo-Benavidez TR, Jaron KS, Schatz MC. GenomeScope 2.0 and Smudgeplot for reference-free profiling of polyploid genomes. Nat Commun. 2020 Mar 18;11(1):1432. doi: 10.1038/s41467-020-14998-3.
+
+- [nQuire](https://doi.org/10.1186/s12859-018-2128-z), whose model `plexembler ploidy` fits
+
+  > Weiß CL, Pais M, Cano LM, Kamoun S, Burbano HA. nQuire: a statistical framework for ploidy estimation using next generation sequencing. BMC Bioinformatics. 2018 Apr 4;19(1):122. doi: 10.1186/s12859-018-2128-z.
+
 - [deepTools](https://doi.org/10.1093/nar/gkw257)
 
   > Ramírez F, Ryan DP, Grüning B, Bhardwaj V, Kilpert F, Richter AS, Heyne S, Dündar F, Manke T. deepTools2: a next generation web server for deep-sequencing data analysis. Nucleic Acids Res. 2016 Jul 8;44(W1):W160-5. doi: 10.1093/nar/gkw257.

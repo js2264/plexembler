@@ -64,7 +64,7 @@ Huva,poolA,ont/Huva.fastq.gz,NA,NA,NA,NA
 | `ont` | yes | The species' nanopore reads: FASTQ, gzipped or not, or Dorado's unaligned BAM (`.bam`), whose tags are kept. | |
 | `chemistry` | no | The nanopore chemistry: `r10` (R10.4.1, Dorado SUP or HAC) or `r9` (R9.4.1 and older). It sets Flye's mode (`--nano-hq`, `--nano-raw`), Medaka's model and chopper's lowest quality. | told from the reads' median quality, NanoPlot's: Q15 and above is `r10` |
 | `genome_size` | no | The expected genome size, in bases, with an optional `k`, `m` or `g` (`12m`). The nanopore reads are capped at `--ont_max_depth` times it. | estimated from the nanopore reads by LRGE (`species/<species>/estimates/`) |
-| `ploidy` | no | The expected ploidy. A haploid species' assemblies keep no other haplotype's contigs (Flye's `--no-alt-contigs`, hifiasm's `-l0`). | haploid; GenomeScope2's fit of the nanopore k-mers hints at heterozygosity (nanopore errors inflate it), the species' own short reads tell it (milestone 2), and allele balance (milestone 6) |
+| `ploidy` | no | The expected ploidy. A haploid species' assemblies keep no other haplotype's contigs (Flye's `--no-alt-contigs`, hifiasm's `-l0`). | haploid; GenomeScope2's fit of the nanopore k-mers hints at heterozygosity (nanopore errors inflate it), the species' own short reads tell it (milestone 2), and its allele balance and Smudgeplot check it ([ploidy](#ploidy)) |
 | `n_chromosomes` | no | The expected number of nuclear chromosomes: the genome's longest scaffolds, that many, are named its chromosomes ([`plexembler finalize`](cli.md#finalize)); HapHiC's input (to come). | every scaffold of `--min_chromosome` bases (100 kb) or more is a chromosome |
 | `busco_lineage` | no | A BUSCO lineage (`busco --list-datasets`), such as `saccharomycetes_odb12`. | `--busco_lineage`: `auto_euk` by default, BUSCO's choice |
 | `genetic_code` | no | The NCBI translation table of the nuclear genes, any of them: `1`, `12` for the CUG-Ser clade, `26` for the CUG-Ala clade, `6` for most ciliates. The proteins are translated with it ([`plexembler genes`](cli.md#genes)). | `1`; with `--codetta_db`, the code Codetta infers from the genome ([annotation](#annotation)) |
@@ -372,6 +372,22 @@ Each species' tracks go beside them: each RNA-seq library's coverage on each
 strand, each WGS library's depth and the nanopore reads' depth, as bigWig.
 The WGS pairs are the pool's, split a third time on the final genomes: each
 species' own, kept as its alignments on its genome.
+
+## Ploidy
+
+Each species' ploidy, heterozygosity and aneuploidy (milestone 6 of the
+[plan](plan.md); [the parameters](parameters.md#ploidy-options)) are weighed
+on its final genome, three ways: each chromosome's copies, from the depth of its
+nanopore reads and of each of its WGS libraries in windows of 10 kb
+(mosdepth); its heterozygous sites' allele balance, Clair3's on its nanopore
+reads (its model by chemistry, or `--clair3_model`, one of those Clair3's
+package holds) and bcftools' on each WGS library; and Smudgeplot on its WGS
+reads' k-mers, when they hold enough pairs one base apart
+([`plexembler ploidy`](cli.md#ploidy)). The samplesheet's `ploidy` is checked
+against each: the run's log for the species warns of an estimate that differs,
+and of each chromosome gained or lost; its report and MultiQC's table give
+them. A haploid's heterozygous sites are too few to fit: its balance says `1`,
+haploid or homozygous. `--skip_ploidy` leaves the step out.
 
 ## Reports and the browser
 

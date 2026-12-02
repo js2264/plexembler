@@ -396,6 +396,24 @@
                 }
             }
         },
+        "ploidy_options": {
+            "title": "Ploidy options",
+            "type": "object",
+            "fa_icon": "fas fa-clone",
+            "description": "Each species' ploidy, heterozygosity and aneuploidy, from its reads on its genome (milestone 6).",
+            "properties": {
+                "clair3_model": {
+                    "type": "string",
+                    "description": "Clair3's model, one of those its package holds; by default r1041_e82_400bps_sup_v520 for R10 reads, r941_prom_sup_g5014 for R9.",
+                    "fa_icon": "fas fa-brain"
+                },
+                "skip_ploidy": {
+                    "type": "boolean",
+                    "description": "Leave out each species' ploidy: its chromosomes' copies from depth, its heterozygous sites' allele balance (Clair3, bcftools) and Smudgeplot.",
+                    "fa_icon": "fas fa-forward"
+                }
+            }
+        },
         "institutional_config_options": {
             "title": "Institutional config options",
             "type": "object",
@@ -560,6 +578,9 @@
         },
         {
             "$ref": "#/$defs/closest_genome_options"
+        },
+        {
+            "$ref": "#/$defs/ploidy_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

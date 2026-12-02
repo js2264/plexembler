@@ -98,6 +98,15 @@ Each species' closest genome in a sourmash database, and a dotplot of its genome
 | `sourmash_ksize` | The k-mer size of --sourmash_db's sketches, as its file's name says: 51 for sourmash's current eukaryote databases; 21, 31 or 51 for its GenBank 2022.03 ones. (accepted: `21`\|`31`\|`51`) <details><summary>Help</summary><small>The shorter the k-mers, the further the search reaches: for a yeast's genome, k=51 finds genomes down to about 90 % identity, k=21 down to about 80 %.</small></details>| `integer` | 51 |  |  |
 | `skip_closest_genome` | Leave out each species' closest known genome and its dotplot, and so the database's download and the network both need. | `boolean` |  |  |  |
 
+## Ploidy options
+
+Each species' ploidy, heterozygosity and aneuploidy, from its reads on its genome (milestone 6).
+
+| Parameter | Description | Type | Default | Required | Hidden |
+|-----------|-----------|-----------|-----------|-----------|-----------|
+| `clair3_model` | Clair3's model, one of those its package holds; by default r1041_e82_400bps_sup_v520 for R10 reads, r941_prom_sup_g5014 for R9. | `string` |  |  |  |
+| `skip_ploidy` | Leave out each species' ploidy: its chromosomes' copies from depth, its heterozygous sites' allele balance (Clair3, bcftools) and Smudgeplot. | `boolean` |  |  |  |
+
 ## Institutional config options
 
 Parameters used to describe centralised config profiles. These should not be edited.

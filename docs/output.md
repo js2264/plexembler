@@ -13,8 +13,8 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   │                  the table of candidates
 │   ├── genome/        (now) <species>.fa.gz (+ .fai, .gzi), <species>.agp,
 │   │                  <species>.chrom.sizes, <species>.names.tsv,
-│   │                  <species>.softmasked.fa, qc/ (its telomeres and centromeres
-│   │                  among its checks); later <species>.chrM.fa.gz
+│   │                  <species>.softmasked.fa, qc/ (its telomeres, centromeres
+│   │                  and ploidy among its checks); later <species>.chrM.fa.gz
 │   ├── annotation/    (now) <species>.gtf.gz, <species>.gff3.gz, <species>.proteins.faa.gz,
 │   │                  <species>.cds.fna.gz, <species>.transcripts.fasta,
 │   │                  <species>.genes.tsv, <species>.functions.tsv, repeats/, ncrna/,
@@ -272,6 +272,20 @@ from its contigs, named the same way.
   or `uncertain`), and `<species>.centromeres.bed`, a track of the browser's.
   Without a Rabl configuration in the Hi-C (too few pairs, or cells out of
   it), none is found: each chromosome's row says `none`, and the log says why.
+  And `ploidy/`, its ploidy, heterozygosity and aneuploidy
+  ([`plexembler ploidy`](cli.md#ploidy); off with `--skip_ploidy`):
+  `<species>.ploidy.tsv`, each chromosome's and organelle's depth and copies by
+  library (mosdepth, in windows of 10 kb: the nanopore reads, `ont`, and each
+  WGS library, `wgs`, or its ID when the species has several), its
+  heterozygous sites and their allele balance by caller, and its aneuploidy
+  (`gain`, `loss`, `none`, `uncertain`); `<species>.allele_balance.tsv`, the
+  heterozygous sites by their balance; `<species>.ploidy.json`, each verdict
+  and its evidence; the variants themselves, Clair3's on the nanopore reads
+  (`<species>.ont.vcf.gz`, its model by chemistry, `--clair3_model`) and
+  bcftools' on each WGS library (`<species>.<source>.vcf.gz`), with their
+  indexes; and `smudgeplot/`, Smudgeplot's plots and report from the WGS
+  reads' k-mers (FastK), when they hold 100 rows or more of pairs one base
+  apart: a haploid's hold too few.
 - `species/<species>/candidates/scaffold/telomeres/`: the contigs'
   telomeres, which the joins are weighed against (`<species>.telomeres.tsv`,
   as the genome's), tidk explore's candidate repeats

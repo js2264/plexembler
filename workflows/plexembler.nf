@@ -27,6 +27,7 @@ include { PLEXEMBLER_CENTROMERES as CENTROMERES_GENOME } from '../modules/local/
 include { RNASEQ                 } from '../subworkflows/local/rnaseq'
 include { ANNOTATION             } from '../subworkflows/local/annotation'
 include { EXPRESSION             } from '../subworkflows/local/expression'
+include { PLOIDY                 } from '../subworkflows/local/ploidy'
 include { PLEXEMBLER_REPORT      } from '../modules/local/plexembler/report/main'
 include { PLEXEMBLER_BROWSER     } from '../modules/local/plexembler/browser/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
@@ -321,6 +322,26 @@ workflow PLEXEMBLER {
     ch_multiqc_files = ch_multiqc_files.mix(EXPRESSION.out.multiqc_files)
 
     //
+    // SUBWORKFLOW: each species' ploidy, heterozygosity and aneuploidy: its
+    // chromosomes' copies from depth, its heterozygous sites' allele balance
+    // (Clair3, bcftools), Smudgeplot on its WGS reads
+    //
+    def ch_ploidy = channel.empty()
+    if (!params.skip_ploidy) {
+        PLOIDY(
+            SCAFFOLD.out.genome.join(SCAFFOLD.out.fai).join(SCAFFOLD.out.gzi),
+            SCAFFOLD.out.names,
+            EXPRESSION.out.ont_bam,
+            POOL_DECONVOLVE_GENOME.out.bams.filter { meta, _bam, _bai -> meta.type == 'wgs' },
+            POOL_DECONVOLVE_SCREENED.out.reads.filter { meta, _reads -> meta.type == 'wgs' },
+            params.clair3_model,
+            100,
+        )
+        ch_ploidy = PLOIDY.out.json
+        ch_multiqc_files = ch_multiqc_files.mix(PLOIDY.out.multiqc_files)
+    }
+
+    //
     // MODULE: each species' report, from the files the pipeline wrote for it
     // and its pool
     //
@@ -341,6 +362,7 @@ workflow PLEXEMBLER {
         .mix(ANNOTATION.out.codes.map { meta, table -> [meta.id, table] })
         .mix(ANNOTATION.out.omark.map { meta, summary -> [meta.id, summary] })
         .mix(EXPRESSION.out.counts.map { meta, table -> [meta.id, table] })
+        .mix(ch_ploidy.map { meta, summary -> [meta.id, summary] })
         .mix(ch_closest_files.map { meta, file -> [meta.id, file] })
     def ch_pool_files = POOL_DECONVOLVE_GENOME.out.table.map { meta, table -> [meta.pool, table] }
         .mix(RNASEQ.out.table.map { meta, table -> [meta.pool, table] })

@@ -1,0 +1,101 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "plexembler_ploidy"
+description: Weighs a species' ploidy, heterozygosity and aneuploidy, from its reads on its genome (copies from depth, allele balance, Smudgeplot)
+keywords:
+  - ploidy
+  - heterozygosity
+  - aneuploidy
+tools:
+  - "plexembler":
+      description: "The companion package of js2264/plexembler"
+      homepage: "https://js2264.github.io/plexembler/"
+      documentation: "https://js2264.github.io/plexembler/cli/#ploidy"
+      tool_dev_url: "https://github.com/js2264/plexembler"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The species' meta map, its ploidy the samplesheet's (or null)
+    - names:
+        type: file
+        description: The genome's table of names (plexembler finalize's), its chromosomes and organelles
+        pattern: "*.names.tsv"
+    - depths:
+        type: file
+        description: mosdepth's windows of each library on the genome, named <species>.<source>.regions.bed.gz; optional
+        pattern: "*.regions.bed.gz"
+    - calls:
+        type: file
+        description: Each caller's variants on the genome, with each sample's AD, named <species>.<source>.vcf.gz; optional
+        pattern: "*.vcf{,.gz}"
+    - smudgeplot:
+        type: file
+        description: Smudgeplot's report; optional
+        pattern: "*.smudge_report.tsv"
+output:
+  table:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.ploidy.tsv:
+          type: file
+          description: Each chromosome and organelle, its depth and copies by library, its heterozygous sites and their balance by caller, its aneuploidy
+          pattern: "*.ploidy.tsv"
+  balance:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.allele_balance.tsv:
+          type: file
+          description: The heterozygous sites by caller, binned by their second allele's share of their reads
+          pattern: "*.allele_balance.tsv"
+  json:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.ploidy.json:
+          type: file
+          description: Each verdict on the species' ploidy, and its evidence
+          pattern: "*.ploidy.json"
+  multiqc:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.ploidy_mqc.tsv:
+          type: file
+          description: The species' row of MultiQC's table
+          pattern: "*_mqc.tsv"
+  log:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - "*.log":
+          type: file
+          description: The command's log
+          pattern: "*.log"
+  versions_plexembler:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

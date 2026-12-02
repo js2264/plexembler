@@ -20,6 +20,7 @@ File                                      What the report takes from it
 ``<species>.junctions.tsv``               its scaffolds' joins
 ``<species>.telomeres.tsv``               its chromosomes' telomeres
 ``<species>.centromeres.tsv``             its chromosomes' centromeres
+``<species>.ploidy.json``                 its ploidy, heterozygosity, aneuploidy
 ``<species>.genes.tsv``                   its genes
 ``short_summary.*.<species>.proteins*``   BUSCO on its proteins
 ``<species>.genetic_code.tsv``            its genetic code, Codetta's
@@ -129,6 +130,7 @@ class Inputs:
     junctions: Path | None = None
     telomeres: Path | None = None
     centromeres: Path | None = None
+    ploidy: Path | None = None
     genes: Path | None = None
     proteins_busco: Path | None = None
     genetic_code: Path | None = None
@@ -171,6 +173,8 @@ def sort_files(files: list[Path], species: str) -> Inputs:
             found.telomeres = path
         elif name == f"{species}.centromeres.tsv":
             found.centromeres = path
+        elif name == f"{species}.ploidy.json":
+            found.ploidy = path
         elif name == f"{species}.genes.tsv":
             found.genes = path
         elif name == f"{species}.genetic_code.tsv":
@@ -193,6 +197,40 @@ def sort_files(files: list[Path], species: str) -> Inputs:
             logger.debug("%s: not a file the report reads", name)
     found.splits.sort()
     return found
+
+
+def ploidy_section(summary: dict) -> dict:
+    """The ``ploidy`` section, from ``plexembler ploidy``'s verdicts: the
+    nanopore reads' balance (its source ``ont``), the WGS reads' (the
+    likeliest of their libraries'), Smudgeplot's, and the mitochondrion's
+    copies by the WGS reads' depth, else the nanopore reads'."""
+    balance = summary.get("balance") or {}
+    nanopore = balance.get("ont")
+    wgs = [value for source, value in sorted(balance.items()) if source != "ont"]
+    wgs_ploidies = [value["ploidy"] for value in wgs]
+    smudge = summary.get("smudgeplot")
+    aneuploid = summary.get("aneuploid") or []
+    organelles = summary.get("organelles") or {}
+    copies = next(iter(organelles.values()), {})
+    mitochondrion = next(
+        (copies[s] for s in sorted(copies, key=lambda s: s == "ont") if copies[s]),
+        None,
+    )
+    return {
+        "declared": summary.get("declared"),
+        "counted_as": summary.get("ploidy"),
+        "nanopore": nanopore["ploidy"] if nanopore else None,
+        "wgs": max(set(wgs_ploidies), key=wgs_ploidies.count) if wgs else None,
+        "smudgeplot": smudge["ploidy"] if smudge else None,
+        "heterozygous_per_kb_nanopore": nanopore["per_kb"] if nanopore else None,
+        "heterozygous_per_kb_wgs": max((v["per_kb"] for v in wgs), default=None),
+        "aneuploid": len(aneuploid),
+        "aneuploid_chromosomes": ", ".join(
+            f"{row['sequence']} ({row['call']})" for row in aneuploid
+        )
+        or None,
+        "mitochondrion_copies": mitochondrion,
+    }
 
 
 def build(species: str, pool: str | None, files: list[Path]) -> Report:
@@ -351,6 +389,10 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
                 None,
             ),
         }
+    if inputs.ploidy is not None:
+        report.sections["ploidy"] = ploidy_section(
+            json.loads(inputs.ploidy.read_text(encoding="utf-8"))
+        )
     if telomeres:
         report.sections["telomeres"] = {
             "both_ends": sum(r["telomeres"] == "both" for r in telomeres.values()),

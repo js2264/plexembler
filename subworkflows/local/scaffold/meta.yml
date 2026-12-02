@@ -45,6 +45,10 @@ output:
       type: file
       description: |
         Its index. Structure: [ val(meta), path(fai) ]
+  - gzi:
+      type: file
+      description: |
+        The bgzipped genome's index. Structure: [ val(meta), path(gzi) ]
   - sizes:
       type: file
       description: |

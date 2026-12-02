@@ -52,7 +52,7 @@ fixed.) A pull request that ticks a box, or adds one, updates these tables
 | M3 · Chromosomes | 8 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
 | M4 · Annotation | 9 of 9 | passes | passes | 0.5.0, in part; the rest unreleased |
 | M5 · Expression and tracks | 3 of 3 | passes | passes | 0.5.0, in part; two boxes unreleased |
-| M6 · Reports and extras | 4 of 9 | (none) | (none) | 0.5.0, in part; one box unreleased |
+| M6 · Reports and extras | 5 of 9 | (none) | (none) | 0.5.0, in part; two boxes unreleased |
 
 | Track | Boxes ticked |
 |---|---|
@@ -649,9 +649,20 @@ Spearman's ρ ≥ 0.9 for every species.
       in its table of chromosomes), the pool's report.
 - [ ] **Contamination, further:** EukCC; a GC × depth plot of the contigs,
       labelled by Tiara, FCS-GX and the screen.
-- [ ] **Ploidy, heterozygosity, aneuploidy:** Clair3 (nanopore) and bcftools (WGS)
+- [x] **Ploidy, heterozygosity, aneuploidy:** Clair3 (nanopore) and bcftools (WGS)
       → allele balance; `mosdepth` by chromosome → copy number; Smudgeplot on the
-      species' WGS reads.
+      species' WGS reads. Done: `plexembler ploidy` on the final genome
+      (`genome/qc/ploidy/`, on by default, `--skip_ploidy`): each chromosome's
+      copies from the median depth of its windows of 10 kb, by library, a
+      chromosome gained or lost when every library says so; the heterozygous
+      sites' balance fitted, as nQuire does (Weiß et al. 2018), by a mixture of
+      binomials at each ploidy's fractions (2, 3, 4) and a share of noise, the
+      smallest BIC winning, which told the three apart on simulated sites of 15
+      to 40 reads; fewer than 0.1 sites per kb says haploid, or homozygous;
+      Clair3's model by chemistry (`--clair3_model`), every contig called, no
+      phasing; Smudgeplot when its table of k-mer pairs holds 100 rows or more,
+      a haploid's too few, on which it fails. The samplesheet's ploidy checked
+      against each estimate, in the log, the report and MultiQC.
 - [x] **Centromeres from Hi-C:** `plexembler centromeres`, from the
       inter-chromosomal contacts of the Rabl configuration, as centurion does
       (Varoquaux et al. 2015; Marie-Nelly et al. 2014) → `centromeres.bed`.

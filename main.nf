@@ -49,6 +49,8 @@ params {
     // The closest known genome
     sourmash_ksize: Integer
     skip_closest_genome: Boolean
+    // Ploidy
+    skip_ploidy: Boolean
     // Generic options (--help takes a parameter's name too, so stays untyped)
     version: Boolean
     monochrome_logs: Boolean
