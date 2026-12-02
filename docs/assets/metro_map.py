@@ -317,9 +317,9 @@ STATIONS = [
         [[("sourmash", "")], [("closest", "own")], [("dotplot", "own")]],
         "above",
     ),
-    Station(1180, (Y3,), own("report"), "above"),
-    Station(1268, (Y3,), [[("browser", "own")], [("chromosomix", "")]], "above"),
-    Station(1365, (Y3,), tool("MultiQC"), "above"),
+    Station(1180, (Y3,), [[("report", "own")], [("pool-report", "own")]], "above"),
+    Station(1296, (Y3,), [[("browser", "own")], [("chromosomix", "")]], "above"),
+    Station(1372, (Y3,), tool("MultiQC"), "below"),
 ]
 
 SECTIONS = [

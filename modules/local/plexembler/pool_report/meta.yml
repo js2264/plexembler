@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "plexembler_pool_report"
+description: Writes a pool's report - its species, linked to their reports, each library's split between them, the identity between them, the screen, its Hi-C map and the reads its species share - from the files the pipeline wrote for it and for its species
+keywords:
+  - report
+  - multiqc
+  - genome
+tools:
+  - "plexembler":
+      description: "The companion package of js2264/plexembler"
+      homepage: "https://js2264.github.io/plexembler/"
+      documentation: "https://js2264.github.io/plexembler/cli/#pool-report"
+      tool_dev_url: "https://github.com/js2264/plexembler"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The pool's meta map (meta.id; meta.types, each library's LIBRARY=TYPE)
+    - files:
+        type: file
+        description: The files the pipeline wrote for the pool and for its species (their report.txt), each known by its name
+        pattern: "*"
+output:
+  txt:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${meta.id}.report.txt:
+          type: file
+          description: Every number of the report
+          pattern: "*.report.txt"
+  html:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${meta.id}.report.html:
+          type: file
+          description: The report's page
+          pattern: "*.report.html"
+  multiqc:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${meta.id}.report_mqc.yaml:
+          type: file
+          description: The pool's row of MultiQC's General Statistics
+          pattern: "*_mqc.yaml"
+  log:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - "*.log":
+          type: file
+          description: The command's log
+          pattern: "*.log"
+  versions_plexembler:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

@@ -220,6 +220,7 @@ MultiQC column changes or goes.
 | `genome` | `chromosomes` |  | Chromosomes |
 | `genome` | `t2t` | chromosomes | T2T |
 | `genome` | `chromosomes_bp`, `organelles`, `unplaced` | bp; sequences |  |
+| `genome` | `rdna_loci` | loci |  |
 | `quality` | `busco_complete` | % | BUSCO (%) |
 | `quality` | `busco_single`, `busco_duplicated`, `busco_fragmented`, `busco_missing`, `busco_n` | %; genes |  |
 | `quality` | `qv` | Phred | QV |
@@ -252,8 +253,9 @@ And its tables: `candidates` (each assembly candidate's `candidate`, `kept`,
 (the species' `pairs` and `share` of each pooled library), `chromosomes` (each
 sequence's `name`, `length_bp`, `role`, `original_name`, its telomeres:
 `left_telomere_bp`, `right_telomere_bp`, 0 for none, and
-`internal_telomeres`, and `centromere_bp`, its centromere's peak, `NA` for
-none or an uncertain one), `scaffold_candidates` (each scaffolding candidate's
+`internal_telomeres`, `centromere_bp`, its centromere's peak, `NA` for
+none or an uncertain one, and `rdna_bp`, the middle of its first rDNA locus,
+`NA` for none), `scaffold_candidates` (each scaffolding candidate's
 `candidate`, `kept`, `long_scaffolds`, `t2t`, `joins`, `thin_joins`,
 `scaffold_n50`), `mitochondrion` (each of its genes' `gene`, `kind`,
 `start`, `end`, `strand`, `exons`), `expression` (each
@@ -277,7 +279,9 @@ chromosomes gained or lost (each `name (gain)`); and the mitochondrion's copies
 per cell, by the WGS reads' depth, else the nanopore reads'. The `closest_genome` section's
 `species_aligned` and `reference_aligned` are the shares of each genome aligned
 to the other, and its `identity` the species' sequences' identity, weighed by
-their aligned bases.
+their aligned bases. The genome's `rdna_loci` counts its rDNA loci, barrnap's
+18S, 5.8S and 28S genes within 20 kb of each other (`NA` without barrnap's
+genes).
 
 ### `<sample>.report_mqc.yaml` { #report_mqcyaml }
 
@@ -286,9 +290,48 @@ the species' row of its General Statistics table, the columns above.
 
 ### `<sample>.report.html` { #reporthtml }
 
-A page to read the run with. Its plots are drawn by plotly.js, which it loads
-from its CDN: offline, it keeps its numbers and tables. With the species'
-closest known genome, its dotplot is one of them.
+A page to read the run with, plexembler's own template on chromokit's report
+kit: a section for the species' contigs, its share of the pool, its
+chromosomes, their scaffolding, its genome's quality, its genes, their
+expression, its ploidy and its closest known genome, a section the report
+lacks left out. Its plots are drawn by plotly.js, which it loads from its CDN:
+offline, it keeps its numbers and tables. They are its karyotype (each
+chromosome and organelle to scale, its telomeres, its centromere, two on a
+dicentric one, and its rDNA loci), its share of each library, its
+chromosomes' copies and its heterozygous sites' allele balance, and, with its
+closest known genome, the dotplot.
+
+## The report of a pool
+
+`<pool>.report.txt`, `<pool>.report_mqc.yaml` and `<pool>.report.html`
+([`plexembler pool-report`](cli.md#pool-report)), in `pools/<pool>/`, as a
+species' three files are. Its `format_version` changes as a species' does.
+
+| Section | Key | Unit | MultiQC column |
+|---|---|---|---|
+| `report` | `format_version`, `sample`, `pool`, `files`, `plexembler_pool_report_version`, `written` |  |  |
+| `pool` | `species` |  | Species |
+| `pool` | `libraries` |  | Libraries |
+| `pool` | `closest_ani` | % | Closest ANI (%) |
+| `pool` | `hic_between_species_pct` | % of its contacts | Hi-C between species (%) |
+
+And its tables: `species` (each species' `length_mb`, `chromosomes`, `t2t`,
+`busco_complete`, `qv` and `genes`, from its own report), `libraries` (each
+library's `type`, `pairs`, and the shares of them kept for a species,
+ambiguous, between species, divergent and unmapped, `kept_pct`,
+`ambiguous_pct`, `between_species_pct`, `divergent_pct`, `unmapped_pct`, and
+the split's `epsilon`), `shares` (each species' `pairs` and `share` of each
+library), `ani` (each two species' `ani` and the `verdict` on them:
+`plexembler ani`'s), `screen` (each species' contigs kept, moved, dropped and
+its organelle's), `hic_map` (each species' contacts within it, as a ratio of
+its own, `contacts_within_ratio`, and its `contacts_with_others`, metacooler's
+checks) and `shared_reads` (by species and RNA-seq library, named as the
+expression tables name its column, its `genes` with reads in it and those
+whose reads another species' transcripts explain too, a quarter of them or
+more, `genes_shared` and `shared_pct`). `closest_ani` is the highest ANI of
+two species of the pool; `hic_between_species_pct`, the share of the pool's
+Hi-C contacts, on its final genomes, between two of its species. Its MultiQC
+file's id is `plexembler_pool_report`.
 
 ## Logs
 

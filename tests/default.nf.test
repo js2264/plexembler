@@ -108,6 +108,9 @@ nextflow_pipeline {
                 // samplesheet says; the nanopore reads' variants, Clair3's,
                 // and the WGS library's, bcftools'.
                 { assert path("$outputDir/species/sp1/genome/qc/ploidy/sp1.ploidy.json").json.declared == 1 },
+                // The pool's report, its species linked to their own pages.
+                { assert path("$outputDir/pools/pool/pool.report.txt").text.contains('[table: libraries]') },
+                { assert path("$outputDir/pools/pool/pool.report.html").text.contains('href="../../species/sp1/sp1.report.html"') },
                 { assert path("$outputDir/species/sp2/genome/qc/ploidy/sp2.ploidy.json").json.ploidy == 1 },
                 { assert path("$outputDir/species/sp1/genome/qc/ploidy/sp1.ploidy.tsv").readLines()[0].startsWith('sequence\trole\tlength_bp\tdepth_') },
                 { assert path("$outputDir/species/sp1/genome/qc/ploidy/sp1.ont.vcf.gz").exists() },
@@ -159,6 +162,7 @@ nextflow_pipeline {
                 { assert path("$outputDir/pools/pool/hic/pool.genome.metacool").exists() },
                 { assert path("$outputDir/pools/pool/hic/pool.screened.metacool").exists() },
                 { assert path("$outputDir/species/sp2/genome/qc/ploidy/sp2.ploidy.json").exists() },
+                { assert path("$outputDir/pools/pool/pool.report.html").exists() },
                 { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('SOURMASH_DOWNLOAD') },
                 { assert path("$outputDir/species/sp1/closest/sp1.closest.tsv").exists() },
                 { assert path("$outputDir/species/sp1/closest/sp1.dotplot.svg").exists() },

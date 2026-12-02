@@ -29,6 +29,7 @@ include { ANNOTATION             } from '../subworkflows/local/annotation'
 include { EXPRESSION             } from '../subworkflows/local/expression'
 include { PLOIDY                 } from '../subworkflows/local/ploidy'
 include { PLEXEMBLER_REPORT      } from '../modules/local/plexembler/report/main'
+include { PLEXEMBLER_POOL_REPORT } from '../modules/local/plexembler/pool_report/main'
 include { PLEXEMBLER_BROWSER     } from '../modules/local/plexembler/browser/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
@@ -337,7 +338,7 @@ workflow PLEXEMBLER {
             params.clair3_model,
             100,
         )
-        ch_ploidy = PLOIDY.out.json
+        ch_ploidy = PLOIDY.out.json.mix(PLOIDY.out.table).mix(PLOIDY.out.balance)
         ch_multiqc_files = ch_multiqc_files.mix(PLOIDY.out.multiqc_files)
     }
 
@@ -359,6 +360,7 @@ workflow PLEXEMBLER {
         .mix(ANNOTATION.out.proteins_busco.map { meta, summary -> [meta.id, summary] })
         .mix(ANNOTATION.out.functions.map { meta, table -> [meta.id, table] })
         .mix(ANNOTATION.out.mito_genes.map { meta, table -> [meta.id, table] })
+        .mix(ANNOTATION.out.rrnas.map { meta, gff -> [meta.id, gff] })
         .mix(ANNOTATION.out.codes.map { meta, table -> [meta.id, table] })
         .mix(ANNOTATION.out.omark.map { meta, summary -> [meta.id, summary] })
         .mix(EXPRESSION.out.counts.map { meta, table -> [meta.id, table] })
@@ -379,6 +381,30 @@ workflow PLEXEMBLER {
         .map { id, files, pool -> [[id: id, pool: pool], files] }
     PLEXEMBLER_REPORT(ch_report)
     ch_multiqc_files = ch_multiqc_files.mix(PLEXEMBLER_REPORT.out.multiqc.map { _meta, yaml -> yaml })
+
+    //
+    // MODULE: each pool's report: its species, linked to their reports; each
+    // library's split between them; the identity between them; the screen;
+    // its Hi-C map; the RNA-seq reads its species share
+    //
+    def ch_pool_report_files = POOL_DECONVOLVE_GENOME.out.split.map { meta, json -> [meta.pool, json] }
+        .mix(RNASEQ.out.split.map { meta, json -> [meta.pool, json] })
+        .mix(CONTIGS.out.ani.map { meta, table -> [meta.id, table] })
+        .mix(SCREEN.out.table.map { meta, table -> [meta.pool ?: meta.id, table] })
+        .mix(POOL_DECONVOLVE_GENOME.out.pool_checks.map { meta, table -> [meta.pool, table] })
+        .mix(PLEXEMBLER_REPORT.out.txt.map { meta, txt -> [meta.pool, txt] })
+        .mix(EXPRESSION.out.ambiguous.map { meta, table -> [meta.pool, table] })
+        .groupTuple()
+    def ch_library_types = ch_libraries
+        .map { meta, _reads -> [meta.pool, "${meta.id}=${meta.type}".toString()] }
+        .groupTuple()
+    PLEXEMBLER_POOL_REPORT(
+        ch_pool_report_files
+            .join(ch_library_types, remainder: true)
+            .filter { row -> row.size() == 3 && row[1] != null }
+            .map { pool, files, types -> [[id: pool, types: types ?: []], files] }
+    )
+    ch_multiqc_files = ch_multiqc_files.mix(PLEXEMBLER_POOL_REPORT.out.multiqc.map { _meta, yaml -> yaml })
 
     //
     // MODULE: chromosomix's store of the results: each species' genome, map

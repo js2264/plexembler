@@ -152,6 +152,18 @@ follow [semantic versioning](https://semver.org).
   differ, and of each chromosome gained or lost. On by default;
   `--skip_ploidy` leaves it out, and `--clair3_model` names Clair3's model
   (by default, by chemistry).
+- **The reports, their own pages** (milestone 6): each species' page is now
+  plexembler's own template on chromokit's report kit, a section per step,
+  its values labelled, and plots: its karyotype (each chromosome and organelle
+  to scale, with its telomeres, centromere and rDNA loci, from barrnap's rRNA
+  genes), its share of each library, its chromosomes' copies and its allele
+  balance. Its report gains a key, `rdna_loci`, and its table of chromosomes
+  a column, `rdna_bp`. And each pool has its report,
+  `pools/<pool>/<pool>.report.html` (`plexembler pool-report`, a new
+  command): its species, each linked to its own page, each library's pairs by
+  what became of them, the ANI and the Hi-C contacts between its species, the
+  screen, and the genes whose reads another species explains too; with its
+  `.report.txt` and its row of MultiQC's.
 
 ### Fixed
 

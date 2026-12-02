@@ -21,6 +21,9 @@ File                                      What the report takes from it
 ``<species>.telomeres.tsv``               its chromosomes' telomeres
 ``<species>.centromeres.tsv``             its chromosomes' centromeres
 ``<species>.ploidy.json``                 its ploidy, heterozygosity, aneuploidy
+``<species>.ploidy.tsv``                  its chromosomes' copies (a plot)
+``<species>.allele_balance.tsv``          its heterozygous sites' balance (a plot)
+``<species>_<kingdom>.gff``               barrnap's rRNA genes: its rDNA loci
 ``<species>.genes.tsv``                   its genes
 ``short_summary.*.<species>.proteins*``   BUSCO on its proteins
 ``<species>.genetic_code.tsv``            its genetic code, Codetta's
@@ -48,11 +51,14 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import __version__
+from . import __version__, figures
 from ._report import Report, Tool, report_section, write_report
 from .select import read_busco, read_qv
 
 logger = logging.getLogger(__name__)
+
+#: The pages' templates, each extending the report kit's base.
+TEMPLATES = Path(__file__).resolve().parent / "templates"
 
 TOOL = Tool(
     name="plexembler",
@@ -70,6 +76,7 @@ TOOL = Tool(
     id="plexembler_report",
     description="each species' genome, its quality, genes and expression (plexembler report)",
     docs="https://js2264.github.io/plexembler/formats/#the-report-of-a-species",
+    template=TEMPLATES / "species.html.j2",
 )  # fmt: skip
 
 
@@ -110,6 +117,46 @@ def centromere_at(row: dict[str, str] | None) -> int | None:
     return int(row["position"])
 
 
+def centromere_positions(row: dict[str, str]) -> list[int]:
+    """A chromosome's centromeres, as the karyotype draws them: none for an
+    uncertain one or none found, two for a dicentric one."""
+    position = centromere_at(row)
+    if position is None:
+        return []
+    second = row.get("second_position")
+    if row.get("verdict") == "dicentric" and second not in (None, "", "NA"):
+        return [position, int(second)]
+    return [position]
+
+
+def ploidy_plots(report: Report, inputs: Inputs, ploidy: int) -> None:
+    """The chromosomes' copies, by library, and the heterozygous sites'
+    allele balance, by caller (plexembler ploidy's tables)."""
+    if inputs.ploidy_table is not None:
+        rows = [r for r in read_tsv(inputs.ploidy_table) if r["role"] == "chromosome"]
+        sources = [
+            column.removeprefix("copies_")
+            for column in (rows[0] if rows else {})
+            if column.startswith("copies_")
+        ]
+        drawn = figures.copies(
+            [r["sequence"] for r in rows],
+            {s: [number(r[f"copies_{s}"]) for r in rows] for s in sources},
+            ploidy,
+        )
+        if drawn is not None:
+            report.plots["plot-copies"] = drawn
+    if inputs.allele_balance is not None:
+        rows = read_tsv(inputs.allele_balance)
+        callers = [c for c in (rows[0] if rows else {}) if c != "balance"]
+        drawn = figures.allele_balance(
+            [float(r["balance"]) for r in rows],
+            {c: [int(r[c]) for r in rows] for c in callers},
+        )
+        if drawn is not None:
+            report.plots["plot-balance"] = drawn
+
+
 def finite(value: float | None) -> float | None:
     """A number the report can write: ``None`` for a missing or infinite one."""
     return None if value is None or math.isinf(value) else value
@@ -131,6 +178,9 @@ class Inputs:
     telomeres: Path | None = None
     centromeres: Path | None = None
     ploidy: Path | None = None
+    ploidy_table: Path | None = None
+    allele_balance: Path | None = None
+    rrna: Path | None = None
     genes: Path | None = None
     proteins_busco: Path | None = None
     genetic_code: Path | None = None
@@ -175,6 +225,12 @@ def sort_files(files: list[Path], species: str) -> Inputs:
             found.centromeres = path
         elif name == f"{species}.ploidy.json":
             found.ploidy = path
+        elif name == f"{species}.ploidy.tsv":
+            found.ploidy_table = path
+        elif name == f"{species}.allele_balance.tsv":
+            found.allele_balance = path
+        elif re.fullmatch(rf"{escaped}_(euk|bac|arc|mito)\.gff", name):
+            found.rrna = path
         elif name == f"{species}.genes.tsv":
             found.genes = path
         elif name == f"{species}.genetic_code.tsv":
@@ -297,6 +353,20 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
                 shares.append((library, int(row["pairs"]), number(row["share"])))
     if shares:
         report.tables["libraries"] = Rows(["library", "pairs", "share"], shares)
+        drawn = figures.bars(
+            [library for library, _pairs, _share in shares],
+            [
+                None if share is None else round(100 * share, 2)
+                for _l, _p, share in shares
+            ],
+            "Its share of the pairs kept (%)",
+            [
+                f"{'NA' if share is None else f'{100 * share:.1f} %'}, {pairs:,} pairs"
+                for _library, pairs, share in shares
+            ],
+        )
+        if drawn is not None:
+            report.plots["plot-libraries"] = drawn
 
     if inputs.screen is not None:
         verdicts: dict[str, int] = {}
@@ -326,6 +396,14 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
         if inputs.centromeres is not None
         else {}
     )
+    loci = (
+        figures.read_rrna(inputs.rrna.read_text(encoding="utf-8").splitlines())
+        if inputs.rrna is not None
+        else []
+    )
+    rdna = {}
+    for locus in loci:
+        rdna.setdefault(locus.sequence, (locus.start + locus.end) // 2)
     if inputs.names is not None:
         rows = read_tsv(inputs.names)
         length = sum(int(r["length_bp"]) for r in rows)
@@ -346,6 +424,7 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
             ),
             "organelles": sum(r["role"] == "organelle" for r in rows),
             "unplaced": sum(r["role"] == "unplaced" for r in rows),
+            "rdna_loci": len(loci) if inputs.rrna is not None else None,
         }
         report.tables["chromosomes"] = Rows(
             [
@@ -357,6 +436,7 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
                 "right_telomere_bp",
                 "internal_telomeres",
                 "centromere_bp",
+                "rdna_bp",
             ],
             [
                 (
@@ -368,10 +448,26 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
                     number(telomeres.get(r["name"], {}).get("right_bp")),
                     number(telomeres.get(r["name"], {}).get("internal")),
                     centromere_at(centromeres.get(r["name"])),
+                    rdna.get(r["name"]),
                 )
                 for r in rows
             ],
         )
+        drawn = figures.karyotype(
+            [(r["name"], int(r["length_bp"]), r["role"]) for r in rows],
+            {
+                name: (int(row["left_bp"]), int(row["right_bp"]))
+                for name, row in telomeres.items()
+            },
+            {
+                name: centromere_positions(row)
+                for name, row in centromeres.items()
+                if centromere_positions(row)
+            },
+            loci,
+        )
+        if drawn is not None:
+            report.plots["plot-karyotype"] = drawn
     report.sections["genome"] = genome
     if inputs.centromeres is not None:
         called = [r["verdict"] for r in centromeres.values()]
@@ -390,9 +486,10 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
             ),
         }
     if inputs.ploidy is not None:
-        report.sections["ploidy"] = ploidy_section(
-            json.loads(inputs.ploidy.read_text(encoding="utf-8"))
-        )
+        summary = json.loads(inputs.ploidy.read_text(encoding="utf-8"))
+        report.sections["ploidy"] = ploidy_section(summary)
+        if inputs.ploidy_table is not None:
+            ploidy_plots(report, inputs, int(summary.get("ploidy") or 1))
     if telomeres:
         report.sections["telomeres"] = {
             "both_ends": sum(r["telomeres"] == "both" for r in telomeres.values()),
