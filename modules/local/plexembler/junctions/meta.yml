@@ -31,7 +31,7 @@ input:
         pattern: "*.telomeres.tsv"
     - centromeres:
         type: file
-        description: The AGP's scaffolds' centromeres (plexembler centromeres' table), the weakest join between a scaffold's two unsupported; optional
+        description: The AGP's scaffolds' centromeres (plexembler centromeres' table), the likeliest fusion between a scaffold's two unsupported; optional
         pattern: "*.centromeres.tsv"
 output:
   table:

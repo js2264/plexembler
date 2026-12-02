@@ -15,7 +15,10 @@ components:
   - pairtools/sort
   - pairtools/dedup
   - plexembler/junctions
+  - plexembler/centromeres
   - plexembler/finalize
+  - plexembler/select_scaffold
+  - plexembler/telomeres
 input:
   - ch_contigs:
       type: file
@@ -25,6 +28,14 @@ input:
       type: file
       description: |
         Each species' split reads (pool_deconvolve). Structure: [ val(meta), [ path(R1), path(R2) ] ]
+  - ch_telomeres:
+      type: file
+      description: |
+        Each species' contigs' telomeres (telomeres). Structure: [ val(meta), path(tsv) ]
+  - ch_repeat:
+      type: file
+      description: |
+        Each species' telomeric repeat (telomeres). Structure: [ val(meta), path(tsv) ]
 output:
   - genome:
       type: file
@@ -50,6 +61,18 @@ output:
       type: file
       description: |
         YaHS's joins, scored by the Hi-C pairs on the contigs before the unsupported ones are cut. Structure: [ val(meta), path(tsv) ]
+  - centromeres:
+      type: file
+      description: |
+        YaHS's scaffolds' centromeres, from the pairs on the contigs. Structure: [ val(meta), path(tsv) ]
+  - selection:
+      type: file
+      description: |
+        The scaffolding candidates, and the one kept. Structure: [ val(meta), path(tsv) ]
+  - multiqc_files:
+      type: file
+      description: |
+        The files MultiQC reads. Structure: [ path(file) ]
   - hic:
       type: file
       description: |

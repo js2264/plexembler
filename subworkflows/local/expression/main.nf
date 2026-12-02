@@ -63,11 +63,13 @@ workflow EXPRESSION {
     GFFREAD_TRANSCRIPTS(ch_gffread.gtf, ch_gffread.fasta)
     CAT_TRANSCRIPTS(poolFiles(GFFREAD_TRANSCRIPTS.out.gffread_fasta, 'transcripts'))
     CAT_GTF(poolFiles(ch_gtf, 'genes'))
+    // A pool's index, when it has RNA-seq libraries to quantify.
     SALMON_INDEX(
         CAT_TRANSCRIPTS.out.file_out
             .map { meta, fasta -> [meta.pool, meta, fasta] }
             .join(ch_pool_genomes.map { meta, fasta -> [meta.pool, fasta] })
-            .map { _pool, meta, transcripts, genome -> [meta, transcripts, genome] }
+            .join(ch_reads.map { meta, _reads -> meta.pool }.unique().map { pool -> [pool, true] })
+            .map { _pool, meta, transcripts, genome, _quantified -> [meta, transcripts, genome] }
     )
     def ch_quant = ch_reads
         .map { meta, reads -> [meta.pool, meta, reads] }

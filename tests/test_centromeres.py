@@ -275,10 +275,53 @@ def test_the_table_and_its_bed(tmp_path: Path):
         len((tmp_path / "none" / "Scer.centromeres.tsv").read_text().splitlines()) == 1
     )
     assert (tmp_path / "none" / "Scer.centromeres.bed").read_text() == ""
+    # None found: each sequence searched, its verdict none, read back as no
+    # centromere.
+    flat = simulate(tmp_path / "flat.pairs", rabl=0.0)
+    kept, tried = find(flat, 10_000)
+    assert kept is None
+    write_outputs(kept, tmp_path / "flat", "Scer", tried)
+    rows = [
+        line.split("\t")
+        for line in (tmp_path / "flat" / "Scer.centromeres.tsv")
+        .read_text()
+        .splitlines()
+    ]
+    assert [row[0] for row in rows[1:]] == [c.sequence for c in tried[0].centromeres]
+    assert {row[-1] for row in rows[1:]} == {"none"} and rows[1][2] == "NA"
+    assert read_table(tmp_path / "flat" / "Scer.centromeres.tsv") == []
+    assert (tmp_path / "flat" / "Scer.centromeres.bed").read_text() == ""
     bad = tmp_path / "bad.tsv"
     bad.write_text("sequence\tposition\n", encoding="ascii")
     with pytest.raises(ValueError, match="second_position"):
         read_table(bad)
+
+
+def test_a_verdict_read_back_as_written(tmp_path: Path):
+    from plexembler.centromeres import Search
+
+    # A second peak of 0.597, written 0.60, stays a centromere; an agreement
+    # of 0.4975, written 0.50, stays uncertain.
+    near = Centromere(
+        "Scer_chr01",
+        400_000,
+        100_000,
+        150_000,
+        125_000,
+        10_000,
+        1.0,
+        3.0,
+        0.597,
+        300_000,
+    )
+    doubtful = Centromere(
+        "Scer_chr02", 400_000, 100_000, 150_000, 125_000, 10_000, 0.4975, 3.0, 0.1, None
+    )
+    assert (near.verdict, doubtful.verdict) == ("centromere", "uncertain")
+    write_outputs(Search(10_000, [near, doubtful]), tmp_path, "Scer")
+    again = read_table(tmp_path / "Scer.centromeres.tsv")
+    assert [(c.second_peak, c.agree) for c in again] == [(0.6, 1.0), (0.1, 0.5)]
+    assert [c.verdict for c in again] == ["centromere", "uncertain"]
 
 
 def test_an_uncertain_centromere_left_out_of_the_bed(tmp_path: Path):
@@ -352,14 +395,16 @@ def junction(position: int, observed: int, expected: float, verdict: str) -> Jun
     return Junction("scaffold_1", left, right, observed, expected, verdict)
 
 
-def test_the_weakest_join_between_two_centromeres_is_cut():
+def test_the_fusion_between_two_centromeres_is_cut():
     dicentric = Centromere(
         "scaffold_1", 700_000, 120_000, 160_000, 140_000, 10_000, 1.0, 5.0, 0.9, 610_000
     )
+    # A fusion between two chromosome ends: few pairs expected, fewer seen
+    # (thin); the joins within the arms hold half their pairs or more.
     found = [
         junction(100_000, 50, 40.0, "supported"),  # before the first centromere
         junction(300_000, 30, 40.0, "supported"),
-        junction(400_000, 2, 4.0, "thin"),  # the fusion: ends, few pairs
+        junction(400_000, 2, 4.0, "thin"),
         junction(500_000, 20, 40.0, "supported"),
     ]
     between_centromeres(found, [dicentric])
@@ -370,6 +415,26 @@ def test_the_weakest_join_between_two_centromeres_is_cut():
         "unsupported",
         "supported",
     ]
+    # A fusion judged, far short of its pairs (12 of 40), before thin joins
+    # inside an arm, whose few pairs, or none expected, tell little.
+    found = [
+        junction(300_000, 0, 0.0, "thin"),
+        junction(400_000, 1, 4.0, "thin"),
+        junction(500_000, 12, 40.0, "supported"),
+    ]
+    between_centromeres(found, [dicentric])
+    assert [j.centromeres for j in found] == ["between", "between", "cut"]
+    # A telomere on either side marks two chromosome ends joined: the fusion,
+    # whatever its pairs.
+    ends = junction(400_000, 3, 5.0, "thin")
+    ends.right_telomere = 300
+    found = [junction(300_000, 8, 40.0, "supported"), ends]
+    between_centromeres(found, [dicentric])
+    assert ends.centromeres == "cut" and ends.verdict == "unsupported"
+    # Only thin joins: the one shortest of its pairs.
+    found = [junction(300_000, 0, 0.0, "thin"), junction(400_000, 1, 6.0, "thin")]
+    between_centromeres(found, [dicentric])
+    assert [j.centromeres for j in found] == ["between", "cut"]
     # Unless one between them is unsupported already: it is the one cut.
     found = [
         junction(300_000, 1, 40.0, "unsupported"),
@@ -378,11 +443,11 @@ def test_the_weakest_join_between_two_centromeres_is_cut():
     between_centromeres(found, [dicentric])
     assert [j.verdict for j in found] == ["unsupported", "thin"]
     assert [j.centromeres for j in found] == ["between", "between"]
-    # No pair expected counts as none seen; one centromere cuts nothing.
+    # A join with no pair expected alone between them: it is the one cut.
     none = junction(450_000, 0, 0.0, "thin")
-    found = [junction(300_000, 10, 40.0, "supported"), none]
-    between_centromeres(found, [dicentric])
+    between_centromeres([none], [dicentric])
     assert none.verdict == "unsupported" and none.centromeres == "cut"
+    # One centromere cuts nothing.
     single = Centromere(
         "scaffold_1", 700_000, 120_000, 160_000, 140_000, 10_000, 1.0, 5.0, 0.2, 610_000
     )

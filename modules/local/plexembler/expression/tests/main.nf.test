@@ -20,7 +20,7 @@ nextflow_process {
                     ['Geneid', 'Chr', 'Start', 'End', 'Strand', 'Length', 'sp1.rna-ypd-1.bam'].join('\\t'),
                     ['sp1_000010', 'sp1_chr01', 11, 1010, '+', 1000, 30].join('\\t'),
                 ].join('\\n') + '\\n'
-                input[0] = [ [ id: 'sp1', labels: ['rna-ypd-1=YPD_1'] ], counts ]
+                input[0] = [ [ id: 'sp1', labels: ['rna-ypd-1=YPD_1'] ], counts, [] ]
                 """
             }
         }
@@ -30,6 +30,50 @@ nextflow_process {
                 { assert process.success },
                 { assert path(process.out.counts[0][1]).readLines() == ['gene\tlength_bp\tYPD_1', 'sp1_000010\t1000\t30'] },
                 { assert path(process.out.tpm[0][1]).readLines()[1] == 'sp1_000010\t1000000.000' },
+                // Without Salmon's folder, no table of shared reads.
+                { assert process.out.ambiguous.size() == 0 },
+            )
+        }
+    }
+
+    test("a species' counts and its pool's library, quantified by Salmon") {
+
+        when {
+            process {
+                """
+                // Two of sp1's genes; Salmon's TPM of the pool's library, sp2's
+                // gene among them; and its equivalence classes, sp1_000020's
+                // reads shared with sp2_000010.
+                def counts = file("\${launchDir}/sp1.featureCounts.tsv")
+                counts.text = [
+                    '# Program:featureCounts',
+                    ['Geneid', 'Chr', 'Start', 'End', 'Strand', 'Length', 'sp1.rna-ypd-1.bam'].join('\\t'),
+                    ['sp1_000010', 'sp1_chr01', 11, 1010, '+', 1000, 30].join('\\t'),
+                    ['sp1_000020', 'sp1_chr01', 2001, 2500, '-', 500, 10].join('\\t'),
+                ].join('\\n') + '\\n'
+                def folder = file("\${launchDir}/rna-ypd-1")
+                folder.resolve('aux_info').mkdirs()
+                folder.resolve('quant.genes.sf').text = [
+                    'Name\\tLength\\tEffectiveLength\\tTPM\\tNumReads',
+                    'sp1_000010\\t1000\\t850\\t300000\\t30',
+                    'sp1_000020\\t500\\t350\\t100000\\t10',
+                    'sp2_000010\\t800\\t650\\t600000\\t40',
+                ].join('\\n') + '\\n'
+                folder.resolve('aux_info/eq_classes.txt').text = [
+                    '3', '2', 'sp1_000010-T1', 'sp1_000020-T1', 'sp2_000010-T1',
+                    '1 0 30', '2 1 2 10',
+                ].join('\\n') + '\\n'
+                input[0] = [ [ id: 'sp1', labels: ['rna-ypd-1=YPD_1'] ], counts, [ folder ] ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                // Salmon's TPM, within sp1's genes.
+                { assert path(process.out.tpm[0][1]).readLines() == ['gene\tYPD_1', 'sp1_000010\t750000.000', 'sp1_000020\t250000.000'] },
+                { assert path(process.out.ambiguous[0][1]).readLines() == ['gene\tYPD_1', 'sp1_000010\t0.000', 'sp1_000020\t1.000'] },
             )
         }
     }
@@ -41,7 +85,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id: 'sp1' ], file('${moduleDir}/main.nf') ]
+                input[0] = [ [ id: 'sp1' ], file('${moduleDir}/main.nf'), [] ]
                 """
             }
         }

@@ -118,7 +118,7 @@ it applies.
 | Benchmark checks | A misassembly is a misjoin between two pieces over 10 kb each, QUAST's translocations included (a subtelomere's copy at a contig's end is not one); epsilon is judged on the screened contigs, the first split's, before the screen, reported (2026-11-27) |
 | Benchmark gate | The easy set gates the benchmarks; the medium and hard sets are reported, and the medium set does not become the gate when the pipeline passes it (2026-12-01) |
 | Telomeres at a join | A join is cut for its telomeres only when both of its sides hold one; a telomere on one side alone is not enough (2026-12-01) |
-| Centromeres | Found from the Hi-C contacts between chromosomes (the Rabl configuration), and checked on the benchmark, whose Hi-C now clusters each species' centromeres (its data's version 5); milestone 6's checks, each centromere within 20 kb and two chromosomes joined end to end found holding two, are reported, M6 having no "Done when" (2026-12-02). A scaffold holding two centromeres has its weakest join between them cut, as worth trying while it works (2026-12-02) |
+| Centromeres | Found from the Hi-C contacts between chromosomes (the Rabl configuration), and checked on the benchmark, whose Hi-C now clusters each species' centromeres (its data's version 5); milestone 6's checks, each centromere within 20 kb and two chromosomes joined end to end found holding two, are reported, M6 having no "Done when" (2026-12-02). A scaffold holding two centromeres has the join between them likeliest their fusion cut (a telomere at it, else the odds of its pairs across), as worth trying while it works (2026-12-02) |
 | Hi-C polishing | The fallback of a pool without WGS, never a rival to WGS's (2026-11-27): a pool with WGS polishes with it. Milestone 2 asks that it never leave a genome with more errors and be kept when it fixes some; its gain against WGS's is reported, 80 % its aim |
 | Upstream | hicstuff, instaGRAAL, chromosomix and metacooler are attached: their changes are prepared there (T4, T7), and worked around here until they are released |
 | The package's container | An image on GHCR per release, `ghcr.io/js2264/plexembler:X.Y.Z`, built from the released wheel; PyPI later (T1), from 0.5.0 on (T8) |
@@ -451,7 +451,8 @@ its Hi-C maps.
       to its chrI, each join `thin`, the coverage rule trusting next to no bin
       near a chromosome's end (docs/real-runs.md). And a scaffold holding two
       centromeres (`plexembler centromeres` on the same pairs, M6) has the
-      weakest join between them cut (`plexembler junctions --centromeres`):
+      join between them likeliest their fusion cut (`plexembler junctions
+      --centromeres`):
       on a real map of *S. cerevisiae*, each of 12 fusions of two chromosomes
       end to end held a second centromere 0.79 or more of the first, each
       normal chromosome 0.18 at most.
@@ -662,8 +663,8 @@ Spearman's ρ ≥ 0.9 for every species.
       million, growing or quiescent; *S. pombe*'s 3, each interval holding its
       centromere. On the benchmark's simulated Hi-C, each species' within
       5 kb in every set. YaHS's scaffolds' centromeres too
-      (`candidates/scaffold/centromeres/`), whose two in one scaffold cut its
-      weakest join between them (M3).
+      (`candidates/scaffold/centromeres/`), whose two in one scaffold cut the
+      join between them likeliest their fusion (M3).
 - [x] **Each species' closest known genome, and a dotplot against it**
       (by default; `--skip_closest_genome` to go without): the genome's k-mers against a sourmash database of
       genomes (sourmash's prepared NCBI ones; `sourmash gather`), its closest

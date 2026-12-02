@@ -58,7 +58,8 @@ whose contacts with the others' centromeres are the most enriched
   pairs), and each of 12 fusions of two of its chromosomes end to end, 0.79
   or more: a sequence whose second peak reaches ``DICENTRIC`` holds two
   centromeres, two chromosomes joined (``dicentric``), and ``plexembler
-  junctions --centromeres`` cuts the weakest join between them.
+  junctions --centromeres`` cuts the join between them likeliest their
+  fusion.
 
 The pairs are 4DN pairs (pairtools'), on the genome; or, with ``--agp``, on
 the contigs a scaffolder laid out, each mate placed on its scaffold through
@@ -144,9 +145,13 @@ class Centromere:
     enrichment: float
     second_peak: float
     second_position: int | None
+    #: The verdict a table gives, read back as written (its numbers rounded).
+    called: str | None = None
 
     @property
     def verdict(self) -> str:
+        if self.called is not None:
+            return self.called
         if self.agree < MIN_AGREE:
             return "uncertain"
         return "dicentric" if self.second_peak >= DICENTRIC else "centromere"
@@ -647,8 +652,14 @@ def find(
     return None, tried
 
 
-def write_outputs(kept: Search | None, outdir: Path, prefix: str) -> None:
-    """The table of centromeres and their BED."""
+def write_outputs(
+    kept: Search | None,
+    outdir: Path,
+    prefix: str,
+    tried: list[Search] | None = None,
+) -> None:
+    """The table of centromeres and their BED. When none was found, each
+    sequence searched (``tried``'s) is a row of its own, its verdict ``none``."""
     outdir.mkdir(parents=True, exist_ok=True)
     found = kept.centromeres if kept is not None else []
     with (outdir / f"{prefix}.centromeres.tsv").open("w", encoding="ascii") as sink:
@@ -656,6 +667,9 @@ def write_outputs(kept: Search | None, outdir: Path, prefix: str) -> None:
             "sequence\tlength_bp\tstart\tend\tposition\tresolution_bp\tagree\t"
             "enrichment\tsecond_peak\tsecond_position\tverdict\n"
         )
+        if kept is None and tried:
+            for c in tried[0].centromeres:
+                sink.write(f"{c.sequence}\t{c.length}\t" + "NA\t" * 8 + "none\n")
         for c in found:
             sink.write(
                 f"{c.sequence}\t{c.length}\t{c.start}\t{c.end}\t{c.position}\t"
@@ -679,7 +693,8 @@ def write_outputs(kept: Search | None, outdir: Path, prefix: str) -> None:
 
 
 def read_table(path: Path) -> list[Centromere]:
-    """``<prefix>.centromeres.tsv``, as written."""
+    """``<prefix>.centromeres.tsv``, as written, each verdict as it says: the
+    sequences where none was found left out."""
     found = []
     with path.open(encoding="ascii") as handle:
         header = handle.readline().rstrip("\n").split("\t")
@@ -689,6 +704,8 @@ def read_table(path: Path) -> list[Centromere]:
                 raise ValueError(f"{path}: no column {wanted}")
         for line in handle:
             cells = line.rstrip("\n").split("\t")
+            if cells[column["verdict"]] == "none":
+                continue
             second = cells[column["second_position"]]
             found.append(
                 Centromere(
@@ -702,6 +719,7 @@ def read_table(path: Path) -> list[Centromere]:
                     enrichment=float(cells[column["enrichment"]]),
                     second_peak=float(cells[column["second_peak"]]),
                     second_position=int(second) if second else None,
+                    called=cells[column["verdict"]],
                 )
             )
     return found

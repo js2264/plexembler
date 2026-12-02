@@ -100,9 +100,11 @@ follow [semantic versioning](https://semver.org).
   within 9 kb, and *S. pombe*'s three, each in its interval.
 - **A scaffold holding two centromeres is cut** (milestone 3): YaHS's scaffolds'
   centromeres are found from the pairs on the contigs
-  (`species/<species>/candidates/scaffold/centromeres/`), and the weakest join
-  between a scaffold's two is unsupported, and cut (`plexembler junctions
-  --centromeres`, a new option). On a real map of *S. cerevisiae*, each of 12
+  (`species/<species>/candidates/scaffold/centromeres/`), and the join
+  between a scaffold's two likeliest their fusion (a telomere at it, else the
+  fewest pairs across for those expected, a thin join's few pairs telling
+  little) is unsupported, and cut (`plexembler junctions --centromeres`, a new
+  option). On a real map of *S. cerevisiae*, each of 12
   fusions of two chromosomes end to end held a second centromere, no normal
   chromosome one. The table of joins has a new column, `centromeres`.
 - **The benchmark's data, version 5**: its Hi-C clusters each species'

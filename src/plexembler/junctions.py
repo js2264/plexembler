@@ -39,8 +39,8 @@ join of an AGP (docs/plan.md, M3):
   contacts between telomeres the Rabl configuration makes.
 - with ``--centromeres``, the scaffolds' centromeres (``plexembler
   centromeres`` on the same pairs and AGP): a scaffold holding two
-  centromeres is two chromosomes joined, and the weakest join between them,
-  the fewest pairs across for those expected, is ``unsupported``, unless one
+  centromeres is two chromosomes joined, and the join between them
+  likeliest their fusion (``fusion_rank``) is ``unsupported``, unless one
   there already is. A fusion's join lies between the two chromosomes' ends,
   where few pairs are expected and fewer seen; the joins inside a chromosome
   arm see about as many as expected.
@@ -137,7 +137,7 @@ class Junction:
     left_telomere: int | None = None
     right_telomere: int | None = None
     #: Against its scaffold's centromeres: ``no``, ``between`` two of them,
-    #: or ``cut``, the weakest join between them; None without centromeres.
+    #: or ``cut``, the likeliest fusion between them; None without centromeres.
     centromeres: str | None = None
 
     @property
@@ -497,7 +497,7 @@ def score(
     (its contigs' other orientations tried too); with ``on_contigs``, the
     pairs on the AGP's contigs; with ``telomeres`` (each contig's length and
     its telomeres', at its start and at its end), a join of two telomeres
-    unsupported; with ``centromeres`` (the scaffolds'), the weakest join
+    unsupported; with ``centromeres`` (the scaffolds'), the likeliest fusion
     between a scaffold's two centromeres unsupported."""
     layout = read_agp(agp)
     found = junctions(layout)
@@ -591,10 +591,30 @@ def score(
     return found
 
 
+#: The ratio of pairs across a join of two chromosomes to those expected
+#: within one: a fusion's, which a join's pairs are weighed for.
+FUSION_RATIO = 0.2
+
+
+def fusion_rank(junction: Junction) -> tuple[int, float]:
+    """How likely a join between two centromeres is their chromosomes'
+    fusion, the likeliest least: a telomere on either side of it, two
+    chromosome ends joined; then the odds of its pairs across, Poisson, for a
+    fusion (``FUSION_RATIO`` of those expected) against within a chromosome
+    (all of them). A judged join far short of its pairs ranks first, one
+    that holds them last, and a thin one, whose few pairs tell little either
+    way (none, when none was expected), between them."""
+    telomere = bool(junction.left_telomere or junction.right_telomere)
+    odds = junction.expected * (1 - FUSION_RATIO) + junction.observed * math.log(
+        FUSION_RATIO
+    )
+    return (0 if telomere else 1, -odds)
+
+
 def between_centromeres(found: list[Junction], centromeres: list[Centromere]) -> None:
-    """Each join between a scaffold's two centromeres marked, and the
-    weakest of them, the lowest ratio (no pair expected counting as none
-    seen), unsupported, unless one there already is."""
+    """Each join between a scaffold's two centromeres marked, and the one
+    likeliest their chromosomes' fusion (``fusion_rank``) unsupported, unless
+    one there already is."""
     dicentric = {
         c.sequence: (
             min(c.position, c.second_position),
@@ -613,15 +633,9 @@ def between_centromeres(found: list[Junction], centromeres: list[Centromere]) ->
     for joins in between.values():
         if any(j.verdict == "unsupported" for j in joins):
             continue
-        weakest = min(
-            joins,
-            key=lambda j: (
-                0.0 if math.isnan(j.ratio) else j.ratio,
-                j.verdict != "thin",
-            ),
-        )
-        weakest.verdict = "unsupported"
-        weakest.centromeres = "cut"
+        fusion = min(joins, key=fusion_rank)
+        fusion.verdict = "unsupported"
+        fusion.centromeres = "cut"
 
 
 def telomere_at(

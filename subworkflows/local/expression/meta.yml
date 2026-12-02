@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
 name: "expression"
-description: "Each species' counts and TPM, genes by RNA-seq libraries (featureCounts, plexembler expression), and its tracks (deepTools): each library's coverage by strand, the nanopore reads' depth"
+description: "Each species' counts and TPM, genes by RNA-seq libraries (featureCounts; Salmon's TPM on the pooled libraries; plexembler expression), and its tracks (deepTools): each library's coverage by strand, the nanopore reads' and each WGS library's depth"
 keywords:
   - rna-seq
   - expression
@@ -10,6 +10,10 @@ components:
   - plexembler/expression
   - deeptools/bamcoverage
   - minimap2/align
+  - gffread
+  - find/concatenate
+  - salmon/index
+  - salmon/quant
 input:
   - ch_bams:
       type: file
@@ -27,6 +31,18 @@ input:
       type: file
       description: |
         Each species' nanopore reads. Structure: [ val(meta), path(fastq) ]
+  - ch_wgs_bams:
+      type: file
+      description: |
+        Each species' alignments of each WGS library, on its genome. Structure: [ val(meta), path(bam), path(bai) ]
+  - ch_reads:
+      type: file
+      description: |
+        Each pooled RNA-seq library (meta.id the library, meta.pool). Structure: [ val(meta), [ path(R1), path(R2) ] ]
+  - ch_pool_genomes:
+      type: file
+      description: |
+        Each pool's genomes, as one plain FASTA, the decoys of Salmon's index (meta.pool). Structure: [ val(meta), path(fasta) ]
   - strandedness:
       type: string
       description: |
@@ -39,7 +55,15 @@ output:
   - tpm:
       type: file
       description: |
-        Each species' TPM. Structure: [ val(meta), path(tsv) ]
+        Each species' TPM, Salmon's where its pool's libraries were quantified. Structure: [ val(meta), path(tsv) ]
+  - ambiguous:
+      type: file
+      description: |
+        Each gene's share of its reads another species' transcripts could explain too, by library. Structure: [ val(meta), path(tsv) ]
+  - salmon:
+      type: directory
+      description: |
+        Each pooled library's quantification by Salmon. Structure: [ val(meta), path(folder) ]
   - rnaseq_tracks:
       type: file
       description: |
@@ -48,6 +72,10 @@ output:
       type: file
       description: |
         Each species' nanopore depth. Structure: [ val(meta), path(bigwig) ]
+  - wgs_tracks:
+      type: file
+      description: |
+        Each WGS library's depth on each species' genome. Structure: [ val(meta), path(bigwig) ]
   - multiqc_files:
       type: file
       description: |

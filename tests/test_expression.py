@@ -148,8 +148,14 @@ def test_the_command_with_salmon(counts, tmp_path: Path, plain):
         "Scer_000010\t0.000\tNA",
         "Scer_000020\t0.400\tNA",
     ]
+    # A library none of its pairs are in: no column of the counts, and its
+    # Salmon's left out.
     unknown = CliRunner().invoke(
         cli, [*arguments[:-1], f"rna-heat-1={folder}", "--force"]
     )
-    assert unknown.exit_code == 1
-    assert "Salmon's libraries not in the counts: rna-heat-1" in plain(unknown.output)
+    assert unknown.exit_code == 0, unknown.output
+    log = plain(sorted(outdir.glob("Scer.plexembler_*.log"))[-1].read_text())
+    assert "Scer: none of its pairs in rna-heat-1, Salmon's TPM of it left out" in log
+    assert (outdir / "Scer.tpm.tsv").read_text().splitlines()[0] == (
+        "gene\tYPD_1\trna-gal-1"
+    )

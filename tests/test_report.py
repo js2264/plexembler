@@ -158,6 +158,28 @@ def test_the_report(files):
     assert report.tables["candidates"].rows[1][3] is None
 
 
+def test_no_centromere_found(tmp_path: Path, files):
+    names = next(f for f in files if f.name == "Scer.names.tsv")
+    table = tmp_path / "none" / "Scer.centromeres.tsv"
+    table.parent.mkdir()
+    table.write_text(
+        "sequence\tlength_bp\tstart\tend\tposition\tresolution_bp\tagree\t"
+        "enrichment\tsecond_peak\tsecond_position\tverdict\n"
+        "Scer_chr01\t1500000\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tnone\n"
+        "Scer_chr02\t1000000\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tnone\n",
+        encoding="ascii",
+    )
+    report = build("Scer", None, [names, table])
+    assert report.sections["centromeres"] == {
+        "found": 0,
+        "searched": 2,
+        "dicentric": 0,
+        "uncertain": 0,
+        "resolution_bp": None,
+    }
+    assert {row[-1] for row in report.tables["chromosomes"].rows} == {None}
+
+
 def test_a_species_with_its_genome_alone(tmp_path: Path, files):
     names = next(f for f in files if f.name == "Scer.names.tsv")
     report = build("Scer", None, [names])

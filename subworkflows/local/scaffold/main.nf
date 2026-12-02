@@ -7,7 +7,7 @@
 // scored by the same pairs, parsed and deduplicated on the contigs and placed
 // on the scaffolds through YaHS's AGP, a join of two contig ends that each hold
 // a telomere unsupported whatever its pairs (plexembler junctions --contigs,
-// the contigs' telomeres from TELOMERES), and the weakest join between a
+// the contigs' telomeres from TELOMERES), and the likeliest fusion between a
 // scaffold's two centromeres too (plexembler centromeres, on the same pairs).
 // Two candidates, each finished
 // (plexembler finalize) and its telomeres found: YaHS's scaffolds, once the
@@ -114,8 +114,8 @@ workflow SCAFFOLD {
     PAIRTOOLS_SORT_CONTIGS(PAIRTOOLS_PARSE_CONTIGS.out.pairsam)
     PAIRTOOLS_DEDUP_CONTIGS(PAIRTOOLS_SORT_CONTIGS.out.sorted)
     // YaHS's scaffolds' centromeres, from the same pairs placed through its
-    // AGP: a scaffold holding two is two chromosomes joined, and the weakest
-    // join between them is cut
+    // AGP: a scaffold holding two is two chromosomes joined, and the
+    // likeliest fusion between them is cut
     def ch_layout = PAIRTOOLS_DEDUP_CONTIGS.out.pairs.join(YAHS_RESCAFFOLD.out.scaffolds_agp)
     CENTROMERES_SCAFFOLDS(ch_layout.map { meta, pairs, agp -> [meta, pairs, agp, []] })
     JUNCTIONS_SCAFFOLDS(

@@ -518,7 +518,8 @@ def test_the_command_with_telomeres(agp, tmp_path: Path, plain):
 
 def test_the_command_with_centromeres(agp, tmp_path: Path):
     """Scer_chr01 holds two centromeres, in Scer_a and in Scer_b: the join
-    between them, supported by its pairs, is the weakest there, and cut."""
+    between them, supported by its pairs, is the likeliest fusion there, the
+    only one, and cut."""
     pairs = pairs_file(tmp_path / "Scer.pairs")
     table = tmp_path / "scaffolds.centromeres.tsv"
     table.write_text(
@@ -541,6 +542,6 @@ def test_the_command_with_centromeres(agp, tmp_path: Path):
     ]
     log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
     assert (
-        "the join of Scer_a and Scer_b at 40000 lies between the scaffold's two centromeres"
-        in log
+        "the join of Scer_a and Scer_b at 40000 lies between the scaffold's two "
+        "centromeres, the likeliest fusion there" in log
     )

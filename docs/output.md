@@ -271,7 +271,7 @@ from its contigs, named the same way.
   (`centromere`, `dicentric`: two chromosomes joined, which its log warns of,
   or `uncertain`), and `<species>.centromeres.bed`, a track of the browser's.
   Without a Rabl configuration in the Hi-C (too few pairs, or cells out of
-  it), none is found, and the log says why.
+  it), none is found: each chromosome's row says `none`, and the log says why.
 - `species/<species>/candidates/scaffold/telomeres/`: the contigs'
   telomeres, which the joins are weighed against (`<species>.telomeres.tsv`,
   as the genome's), tidk explore's candidate repeats
@@ -289,7 +289,7 @@ from its contigs, named the same way.
 - `species/<species>/candidates/scaffold/centromeres/`: the centromeres of
   YaHS's scaffolds (`<species>.centromeres.tsv`, as the genome's above), from
   the pairs on the contigs: a scaffold holding two is two chromosomes joined,
-  and the weakest join between them is cut.
+  and the join between them likeliest their fusion is cut.
 - `species/<species>/candidates/scaffold/junctions/`: each join of YaHS's
   second pass scored, in its names (`<species>.junctions.tsv`, as the genome's
   above); those `unsupported` are the ones cut, and the genome's log
@@ -298,8 +298,8 @@ from its contigs, named the same way.
 
 The genome is what YaHS makes of the contigs, its unsupported joins cut and
 otherwise uncurated: a join too thin to judge stays (unless a contig of five
-windows or more fits it reversed, it joins two telomeres, or it is the weakest
-between a scaffold's two centromeres), the chromosomes are its
+windows or more fits it reversed, it joins two telomeres, or it is the likeliest
+fusion between a scaffold's two centromeres), the chromosomes are its
 longest scaffolds whatever they hold. The joins' scores say where to look
 first, on the map, and a chromosome with two centromeres, where two were
 joined.

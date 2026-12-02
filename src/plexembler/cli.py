@@ -1144,7 +1144,7 @@ def agp_command(
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="The scaffolds' centromeres (plexembler centromeres' table, on the same "
     "pairs and AGP): a scaffold holding two is two chromosomes joined, and the "
-    "weakest join between them is unsupported.",
+    "join between them likeliest their fusion is unsupported.",
 )
 @_FORCE
 @_VERBOSE
@@ -1199,7 +1199,7 @@ def junctions_command(
             if junction.centromeres == "cut":
                 logger.warning(
                     "%s: the join of %s and %s at %d lies between the scaffold's two "
-                    "centromeres, the weakest join there: %d pairs across, "
+                    "centromeres, the likeliest fusion there: %d pairs across, "
                     "%.0f expected",
                     junction.scaffold,
                     junction.left.name,
@@ -1424,7 +1424,7 @@ def centromeres_command(
             kept, tried = find(pairs, resolution, agp, chromosomes, min_length)
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error
-        write_outputs(kept, outdir, prefix)
+        write_outputs(kept, outdir, prefix, tried)
         if kept is None:
             logger.warning(
                 "%s: no centromere found: %s",
@@ -1775,11 +1775,15 @@ def expression_command(
         try:
             table = read_featurecounts(counts, prefix, labels)
             folders = {labels.get(k, k): Path(v) for k, v in salmon.items()}
-            unknown = sorted(set(folders) - set(table.libraries))
-            if unknown:
-                raise ValueError(
-                    f"Salmon's libraries not in the counts: {', '.join(unknown)}"
+            # A library none of the species' pairs are in has no column in the
+            # counts (the split writes none of its pairs): Salmon's is left out.
+            for library in sorted(set(folders) - set(table.libraries)):
+                logger.warning(
+                    "%s: none of its pairs in %s, Salmon's TPM of it left out",
+                    prefix,
+                    library,
                 )
+                del folders[library]
             write_outputs(table, outdir, prefix, min_count, folders)
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error

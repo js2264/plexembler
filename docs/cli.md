@@ -516,13 +516,18 @@ chromosome, as between subtelomeric Y′ elements.
 
 With `--centromeres`, the scaffolds' centromeres ([`centromeres`](#centromeres)'
 table, on the same pairs and AGP), a scaffold that holds two centromeres is
-two chromosomes joined, and the weakest join between its two, the lowest
-ratio of pairs across (none expected counts as none seen), is `unsupported`,
-unless a join there already is. A fusion's join lies between the two
-chromosomes' ends, where the pairs expected are few and those seen fewer; the
-joins inside a chromosome arm see about as many as expected. It needs no
+two chromosomes joined, and the join between its two likeliest their fusion
+is `unsupported`, unless one there already is. A join with a telomere on
+either side, two chromosome ends joined, comes first; then the odds of its
+pairs across, Poisson, for a fusion (a fifth of the pairs expected) against
+within a chromosome (all of them): a judged join far short of its pairs first,
+one that holds them last, and a thin join, whose few pairs tell little either
+way, between them. On the real pool, YaHS's two fusions were thin, at
+chromosome ends where the coverage rule trusts next to no bin; the joins
+inside a chromosome arm see about as many pairs as expected. It needs no
 telomere: a fusion whose ends were not assembled to their telomeres is cut
-too.
+too. A join between the two already unsupported is cut whichever it is: the
+centromeres then end up apart, though a fusion beside it would stay.
 
 ```bash
 plexembler junctions Scer.pairs.gz -a Scer.agp -p Scer -o Scer/
@@ -558,7 +563,7 @@ otherwise, `NA` without `--centromeres`), its MultiQC table and its log.
 | `--min-expected` | `10.0` | The pairs a join is expected to have, below which it is too thin to judge. |
 | `--contigs` | off | The pairs are on the AGP's contigs: each mate is placed on its scaffold through the AGP (a scaffolder's joins, before the genome is written). |
 | `-t, --telomeres` | | The AGP's contigs' telomeres (plexembler telomeres' table): a join between two contig ends that each hold a telomere joins two chromosome ends, and is unsupported whatever its pairs. |
-| `-c, --centromeres` | | The scaffolds' centromeres (plexembler centromeres' table, on the same pairs and AGP): a scaffold holding two is two chromosomes joined, and the weakest join between them is unsupported. |
+| `-c, --centromeres` | | The scaffolds' centromeres (plexembler centromeres' table, on the same pairs and AGP): a scaffold holding two is two chromosomes joined, and the join between them likeliest their fusion is unsupported. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
@@ -687,8 +692,8 @@ Varoquaux et al. 2015).
   0.42 with 300,000 pairs), and each of 12 fusions of two of its chromosomes
   end to end, 0.79 or more: a chromosome whose second peak reaches 0.6 holds
   two centromeres, two chromosomes joined (`dicentric`), which the log warns
-  of, and [`junctions --centromeres`](#junctions) cuts the weakest join
-  between them.
+  of, and [`junctions --centromeres`](#junctions) cuts the join between
+  them likeliest their fusion.
 
 On those maps, at 10 kb, it found all 16 of *S. cerevisiae*'s centromeres,
 each within 9 kb of its reference position and inside its interval, with 2
@@ -710,7 +715,8 @@ mate placed on its scaffold through the AGP, as [`junctions
 `length_bp`, `start` and `end`, its centromere's interval, 0-based and
 half-open, `position`, its peak, `resolution_bp`, `agree`, `enrichment`,
 `second_peak` and `second_position`, `verdict`: `centromere`, `dicentric` or
-`uncertain`), which [`junctions --centromeres`](#junctions) reads;
+`uncertain`; or, when none was found, `none`, its other columns `NA`), which
+[`junctions --centromeres`](#junctions) reads;
 `Scer.centromeres.bed`, each centromere but the uncertain ones (and a
 dicentric chromosome's second, `centromere_second`), a track of the
 browser's; and its log.
@@ -857,7 +863,9 @@ written, from Salmon's equivalence classes (`aux_info/eq_classes.txt`, gzipped
 or not, from `--dumpEq`): a gene of the pair of a genus, its ortholog's reads
 mixed with its own, shares more of them. A transcript's species is its name's
 first word (`<species>_<gene>-T<n>`, as [`genes`](#genes) names them), and its
-gene, its name before `-T<n>`. A library without a folder keeps the counts' TPM.
+gene, its name before `-T<n>`. A library without a folder keeps the counts' TPM;
+a folder of a library none of the species' pairs are in (no column of the
+counts) is left out, with a warning.
 
 ```bash
 plexembler expression Scer.featureCounts.tsv -p Scer -o Scer/ -l rna-ypd-1=YPD_1 -l rna-gal-1=GAL_1

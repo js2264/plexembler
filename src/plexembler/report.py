@@ -103,8 +103,8 @@ def number(value: str | None) -> float | None:
 
 def centromere_at(row: dict[str, str] | None) -> int | None:
     """A chromosome's centromere, its peak's position; None when it has no
-    row, or an uncertain one."""
-    if row is None or row.get("verdict") == "uncertain":
+    row, an uncertain one, or none was found."""
+    if row is None or row.get("verdict") in ("uncertain", "none"):
         return None
     return int(row["position"])
 
@@ -343,7 +343,12 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
             "dicentric": called.count("dicentric"),
             "uncertain": called.count("uncertain"),
             "resolution_bp": next(
-                (int(r["resolution_bp"]) for r in centromeres.values()), None
+                (
+                    int(r["resolution_bp"])
+                    for r in centromeres.values()
+                    if r["verdict"] != "none"
+                ),
+                None,
             ),
         }
     if telomeres:
