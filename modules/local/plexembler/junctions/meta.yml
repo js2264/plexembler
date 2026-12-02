@@ -29,6 +29,10 @@ input:
         type: file
         description: The AGP's contigs' telomeres (plexembler telomeres' table), a join of two telomeres unsupported; optional
         pattern: "*.telomeres.tsv"
+    - centromeres:
+        type: file
+        description: The AGP's scaffolds' centromeres (plexembler centromeres' table), the weakest join between a scaffold's two unsupported; optional
+        pattern: "*.centromeres.tsv"
 output:
   table:
     - - meta:

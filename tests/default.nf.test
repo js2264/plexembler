@@ -66,7 +66,12 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/candidates/scaffold/junctions/sp1.junctions.tsv").readLines()[0].split('\t')[7] == 'verdict' },
                 { assert path("$outputDir/species/sp1/genome/qc/junctions/sp1.junctions.tsv").exists() },
                 // Each species' telomeres: its contigs', weighed against YaHS's joins, and its genome's.
-                { assert path("$outputDir/species/sp1/candidates/scaffold/junctions/sp1.junctions.tsv").readLines()[0].endsWith('\tleft_telomere\tright_telomere') },
+                { assert path("$outputDir/species/sp1/candidates/scaffold/junctions/sp1.junctions.tsv").readLines()[0].endsWith('\tleft_telomere\tright_telomere\tcentromeres') },
+                // Each species' centromeres: on YaHS's scaffolds, which its
+                // joins are scored with, and on its genome, a track of the browser's.
+                { assert path("$outputDir/species/sp1/candidates/scaffold/centromeres/sp1.centromeres.tsv").exists() },
+                { assert path("$outputDir/species/sp1/genome/qc/centromeres/sp1.centromeres.tsv").readLines()[0].startsWith('sequence\tlength_bp\tstart') },
+                { assert path("$outputDir/species/sp1/genome/qc/centromeres/sp1.centromeres.bed").exists() },
                 { assert path("$outputDir/species/sp1/candidates/scaffold/telomeres/sp1.telomere_repeat.tsv").readLines()[0].startsWith('repeat\tsource') },
                 { assert path("$outputDir/species/sp1/genome/qc/telomeres/sp1.telomeres.tsv").readLines()[0].startsWith('sequence\tlength_bp') },
                 { assert path("$outputDir/species/sp2/genome/qc/telomeres/sp2.telomeres.bed").exists() },
@@ -129,6 +134,7 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/expression/sp1.tpm.tsv").exists() },
                 { assert path("$outputDir/species/sp1/tracks/sp1.wgs.bigWig").exists() },
                 { assert path("$outputDir/pools/pool/deconvolution/genome/pool.wgs.split.tsv").exists() },
+                { assert path("$outputDir/species/sp1/genome/qc/centromeres/sp1.centromeres.bed").exists() },
                 { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('SOURMASH_DOWNLOAD') },
                 { assert path("$outputDir/species/sp1/closest/sp1.closest.tsv").exists() },
                 { assert path("$outputDir/species/sp1/closest/sp1.dotplot.svg").exists() },

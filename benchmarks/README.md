@@ -15,6 +15,15 @@ their annotations:
 | `Spar` | *S. paradoxus* CBS432 | GCA_002079055.1 | chrI, chrIII, chrVI, chrM | 349 (287) |
 | `Cgla` | *Nakaseomyces glabratus* CBS138 | GCF_000002545.3 | chrA, chrB, chrM | 412 (371) |
 
+Each nuclear chromosome's centromere (`truth/<species>.centromeres.tsv`): `Scer`'s
+are R64's annotation's (CEN1, CEN3, CEN6). `Spar`'s are not annotated: they are
+its point centromeres, found by their elements as S288C's are (a CDEI,
+RTCACRTG; a CDEII of 84 to 86 bp, 90 to 92 % A and T; a CDEIII ranked highest
+by S288C's 16), one such site on each chromosome. `Cgla`'s are not annotated
+either, and S288C's elements are not found in it: the benchmark puts each in
+its chromosome's most A- and T-rich 80 bp (a CDEII's mark) of its middle half,
+10 kb or more from the repeats any set plants.
+
 `Scer` and `Spar` are a pair of a genus, about 88 % identical: their pooled
 short reads are the hard ones to split (docs/plan.md, Decisions). `Cgla` is far
 from both. Genes are the nuclear protein-coding ones of the references'
@@ -46,12 +55,13 @@ by 8 %, `Cgla`'s by 25 %), each copy diverged a little more from its family's
 | Badread's junk, random and chimeric reads, its glitches | none (its recipe for good reads) | 1 % each, a glitch every 10 kb (its defaults) | the same |
 | Hi-C pairs, random ligations | 1,000,000, 1 % | 400,000, 3 % | 150,000, 6 % |
 | Hi-C between chromosomes, unligated, duplicates | 10 %, 3 %, 3 % | 12 %, 5 %, 5 % | 15 %, 8 %, 10 % |
+| Hi-C between chromosomes near both centromeres | 15 % | 15 % | 15 % |
 
 | Reads | How | Truth in the read's name |
 |---|---|---|
 | Nanopore, per species (`ont/<species>.fastq.gz`) | Badread 0.4.1, R10.4.1's error and quality models (`nanopore2023`), at the set's identity, length, depth and artifacts; from the genome with its shared errors (70 % of them a homopolymer a base too long or too short, the others substitutions, outside the planted repeats), as a nanopore consensus keeps them, for the short reads' polishing to fix; bleed-through: 15 % of `Spar`'s reads are `Cgla`'s (enough to assemble some), 1 % of the others' another species' | the sequence, strand and position |
 | WGS, pooled (`pool/wgs_R{1,2}.fastq.gz`) | InSilicoSeq 2.0.1, NovaSeq's errors, 100× of each species: its held-out pairs (10 %) see a genome's QV past 40 | the sequence |
-| Hi-C, pooled (`pool/hic_R{1,2}.fastq.gz`) | here: Arima's DpnII and HinfI, the set's pairs; each pair two restriction fragments' ends ligated, a read through the junction when the molecule is short; contacts decaying as 1/s; random ligations a partner from anywhere in the pool, by abundance (ε) | both ends, their sites and enzymes |
+| Hi-C, pooled (`pool/hic_R{1,2}.fastq.gz`) | here: Arima's DpnII and HinfI, the set's pairs; each pair two restriction fragments' ends ligated, a read through the junction when the molecule is short; contacts decaying as 1/s; of those between chromosomes, 15 % near both centromeres (each mate a normal draw around its chromosome's, 15 kb its standard deviation), the Rabl configuration: on a real map of *S. cerevisiae*, the pairs within 20 kb of two centromeres are 5 to 6 times as many as a uniform draw puts there, here 5 to 7 times; random ligations a partner from anywhere in the pool, by abundance (ε) | both ends, their sites and enzymes |
 | RNA-seq, pooled (`pool/rna-<condition>-<replicate>_R{1,2}.fastq.gz`) | here: two conditions (YPD, heat) of two replicates, 500,000 pairs of 100 bp each, reverse-stranded (dUTP); 40, 35 and 25 % of the pairs `Scer`'s, `Spar`'s and `Cgla`'s; each gene's fragments (250 bp on average) drawn by its level and its length, its level log-normal, 15 % of the genes changed in heat (a log2 fold from N(0, 1.5)), each replicate's noise 15 % | the species and the gene |
 
 Each species' mitochondrion is 5 copies per nuclear genome in every library
@@ -63,8 +73,9 @@ where each repeat sits (its family, copies, and whether it is a tandem array);
 protein-coding gene's `gene_class`), `references/<species>.cds.fa` (its nuclear
 protein-coding genes' CDS), `truth/<species>.genes.tsv` (those genes, each
 characterized or not), `truth/<species>.tpm.tsv` (each gene's true TPM in each
-RNA-seq library) and `truth/<species>.ont_errors.tsv` (the nanopore reads'
-shared errors).
+RNA-seq library), `truth/<species>.ont_errors.tsv` (the nanopore reads'
+shared errors) and `truth/<species>.centromeres.tsv` (its centromeres, in the
+genome's coordinates, and where each comes from).
 
 The sets are deterministic: the same `GENERATOR_VERSION` writes the same reads,
 and a version keeps the seed of the one before (`SEED`), so that changing one
@@ -76,7 +87,7 @@ makes and publishes when it does not exist.
 
 ```bash
 # A set, without the simulators
-gh release download benchmark-data-v4 --repo js2264/plexembler --dir benchmarks/data --pattern 'medium.*'
+gh release download benchmark-data-v5 --repo js2264/plexembler --dir benchmarks/data --pattern 'medium.*'
 tar -xf benchmarks/data/medium.tar -C benchmarks/data
 (cd benchmarks/data && sha256sum -c medium.sha256)
 ```

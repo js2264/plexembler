@@ -477,6 +477,16 @@ takes a part of the contig that stops short of that end. A telomere on one
 side alone does not decide: a contig can end at a telomeric tract inside a
 chromosome, as between subtelomeric Y′ elements.
 
+With `--centromeres`, the scaffolds' centromeres ([`centromeres`](#centromeres)'
+table, on the same pairs and AGP), a scaffold that holds two centromeres is
+two chromosomes joined, and the weakest join between its two, the lowest
+ratio of pairs across (none expected counts as none seen), is `unsupported`,
+unless a join there already is. A fusion's join lies between the two
+chromosomes' ends, where the pairs expected are few and those seen fewer; the
+joins inside a chromosome arm see about as many as expected. It needs no
+telomere: a fusion whose ends were not assembled to their telomeres is cut
+too.
+
 ```bash
 plexembler junctions Scer.pairs.gz -a Scer.agp -p Scer -o Scer/
 ```
@@ -494,9 +504,11 @@ contig, `left_contig`, `right_contig`, `observed`, `expected`, `ratio`,
 `verdict`, `left_seen` and `right_seen`, the share of each side's window
 whose pairs count, and `flip` and `flip_ratio`, the other orientation that
 fits the pairs best, `left`, `right` or `both` for the contig reversed, and
-its ratio, `NA` when neither contig is two windows long, and `left_telomere`
+its ratio, `NA` when neither contig is two windows long, `left_telomere`
 and `right_telomere`, the telomere at the join on each side, in bases, 0 for
-none, `NA` without `--telomeres`), its MultiQC table and its log.
+none, `NA` without `--telomeres`, and `centromeres`, `between` for a join
+between a scaffold's two centromeres, `cut` for the one judged by them, `no`
+otherwise, `NA` without `--centromeres`), its MultiQC table and its log.
 
 | Option | Default | Description |
 |---|---|---|
@@ -509,6 +521,7 @@ none, `NA` without `--telomeres`), its MultiQC table and its log.
 | `--min-expected` | `10.0` | The pairs a join is expected to have, below which it is too thin to judge. |
 | `--contigs` | off | The pairs are on the AGP's contigs: each mate is placed on its scaffold through the AGP (a scaffolder's joins, before the genome is written). |
 | `-t, --telomeres` | | The AGP's contigs' telomeres (plexembler telomeres' table): a join between two contig ends that each hold a telomere joins two chromosome ends, and is unsupported whatever its pairs. |
+| `-c, --centromeres` | | The scaffolds' centromeres (plexembler centromeres' table, on the same pairs and AGP): a scaffold holding two is two chromosomes joined, and the weakest join between them is unsupported. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
@@ -582,6 +595,98 @@ to take that repeat; its MultiQC table and its log.
 | `-e, --explore` | | tidk explore's table: its candidate repeats, tried with a few known ones, the one whose tracts point outwards at the most sequence ends chosen. Or a telomere_repeat.tsv of plexembler telomeres, whose chosen repeat is taken. |
 | `--min-length` | `50` | The shortest tract of the repeat, in bases. |
 | `--cap` | `100` | How far from a sequence's end its telomere may start, in bases (a ragged end). |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `centromeres` { #centromeres }
+
+Finds each chromosome's centromere from its Hi-C contacts with the other
+chromosomes. In a yeast's nucleus the centromeres cluster at the spindle pole
+body, the chromosome arms trailing away from it (the Rabl configuration): a
+chromosome's centromere contacts the others' centromeres more than any other
+part of it does, and the contacts between two chromosomes peak where their
+centromeres lie (Duan et al. 2010; Marie-Nelly et al. 2014; centurion,
+Varoquaux et al. 2015).
+
+- **The contacts between chromosomes**, in bins of `--resolution` (coarser
+  when the genome would need more than 1,500), each over the count the two
+  bins' coverage expects (their mates, within and between chromosomes, which
+  their biases set), smoothed over the 3 × 3 bins around it. A bin with fewer
+  pairs than a fifth of the median bin's is left out: a repeat, a gap.
+- **The search**: each chromosome's centromere first where its contacts with
+  the other chromosomes peak highest, then, until none moves, where its
+  contacts with the bins around the others' centromeres are the highest. The
+  bins within 30 kb, or a twentieth of the chromosome, of an end are not
+  searched: the telomeres cluster too, and draw the search to them (on a map
+  of *S. pombe*, chrI's and chrII's ends).
+- **Each centromere's support**: `agree`, the share of the other chromosomes
+  whose own contacts with it peak within two bins of their centromere;
+  `enrichment`, the geometric mean, over the other centromeres, of its
+  contacts with each over their median along its chromosome; its interval,
+  the bins around its peak at half the peak's height above the median or
+  more, across 100 kb at most of bins left out, and with those left out next
+  to it. A regional centromere's repeats are a hole in the map, its contacts
+  on either side of it: on *S. pombe*'s map, each interval holds the hole.
+- **Against the map shuffled**: the search finds a cross of peaks in noise
+  too, and agrees with itself there, the more readily the fewer the
+  chromosomes. So it also runs on 39 copies of the map, the rows and the
+  columns of each block between two chromosomes in a random order of their
+  own, which keeps each block's contacts and scatters their peaks; the
+  centromeres' mean enrichment must beat every copy's by 10 %. On simulated
+  maps of two to four chromosomes without a Rabl configuration, none of 60
+  was found any centromere; with a weak one (2 % of the pairs between
+  chromosomes near both centromeres), 53 of 60 were, each within 15 kb.
+- **The resolution**: the finest of `--resolution`, twice and five times it
+  at which the mean `agree` reaches 0.5 and the enrichment beats the
+  shuffles'. When none does, no centromere is found and the log says why: too
+  few pairs, or cells out of the Rabl configuration. A centromere that half
+  of the others do not agree with is `uncertain`.
+- **A second centromere**: the highest peak 100 kb or more beyond the first's
+  interval, above the median, over the first's height above it
+  (`second_peak`). On a map of *S. cerevisiae*'s asynchronous cells
+  (Lazar-Stefanita et al. 2017), 200,000 of its pairs, each normal
+  chromosome's second peak reached 0.18 of its first at most (*S. pombe*'s,
+  0.42 with 300,000 pairs), and each of 12 fusions of two of its chromosomes
+  end to end, 0.79 or more: a chromosome whose second peak reaches 0.6 holds
+  two centromeres, two chromosomes joined (`dicentric`), which the log warns
+  of, and [`junctions --centromeres`](#junctions) cuts the weakest join
+  between them.
+
+On those maps, at 10 kb, it found all 16 of *S. cerevisiae*'s centromeres,
+each within 9 kb of its reference position and inside its interval, with 2
+million pairs or 200,000, in growing and in quiescent cells; and *S. pombe*'s
+three, each interval holding its centromere, with 2 million or 300,000.
+
+```bash
+plexembler centromeres Scer.pairs.gz -n Scer.names.tsv -p Scer -o Scer/
+plexembler centromeres Scer.contigs.pairs.gz -a Scer.yahs.agp -p Scer -o Scer/yahs/
+```
+
+The pairs are the species' deduplicated pairs on its genome (4DN pairs,
+pairtools'), the chromosomes those of its table of names (`--names`,
+[`finalize`](#finalize)'s), else each sequence of `--min-length` bases or
+more. Or, with `--agp`, its pairs on the contigs a scaffolder laid out, each
+mate placed on its scaffold through the AGP, as [`junctions
+--contigs`](#junctions) places them, and the scaffolds searched. It writes
+`Scer.centromeres.tsv`, a row per chromosome searched (`sequence`,
+`length_bp`, `start` and `end`, its centromere's interval, 0-based and
+half-open, `position`, its peak, `resolution_bp`, `agree`, `enrichment`,
+`second_peak` and `second_position`, `verdict`: `centromere`, `dicentric` or
+`uncertain`), which [`junctions --centromeres`](#junctions) reads;
+`Scer.centromeres.bed`, each centromere but the uncertain ones (and a
+dicentric chromosome's second, `centromere_second`), a track of the
+browser's; and its log.
+
+| Option | Default | Description |
+|---|---|---|
+| `PAIRS` | (required) | The species' pairs, 4DN pairs, gzipped or not: on its genome, or with --agp on the AGP's contigs. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the table of centromeres, its BED and the log. |
+| `-a, --agp` | | The pairs are on this AGP's contigs: each mate is placed on its scaffold through it, and the scaffolds are searched (a scaffolder's, before the genome is written). |
+| `-n, --names` | | The genome's table of names (plexembler finalize's): its chromosomes are searched. |
+| `--min-length` | `100000` | Without --names, the shortest sequence searched, in bases. |
+| `-r, --resolution` | `10000` | The finest bins, in bases: coarser ones (2 and 5 times) are tried when its centromeres do not agree, and a large genome is binned coarser. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |

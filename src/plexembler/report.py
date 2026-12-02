@@ -19,6 +19,7 @@ File                                      What the report takes from it
 ``<species>.genome.<k-mers>.qv``          Merqury's QV of its genome
 ``<species>.junctions.tsv``               its scaffolds' joins
 ``<species>.telomeres.tsv``               its chromosomes' telomeres
+``<species>.centromeres.tsv``             its chromosomes' centromeres
 ``<species>.genes.tsv``                   its genes
 ``short_summary.*.<species>.proteins*``   BUSCO on its proteins
 ``<species>.genetic_code.tsv``            its genetic code, Codetta's
@@ -100,6 +101,14 @@ def number(value: str | None) -> float | None:
         return None
 
 
+def centromere_at(row: dict[str, str] | None) -> int | None:
+    """A chromosome's centromere, its peak's position; None when it has no
+    row, or an uncertain one."""
+    if row is None or row.get("verdict") == "uncertain":
+        return None
+    return int(row["position"])
+
+
 def finite(value: float | None) -> float | None:
     """A number the report can write: ``None`` for a missing or infinite one."""
     return None if value is None or math.isinf(value) else value
@@ -119,6 +128,7 @@ class Inputs:
     qv: Path | None = None
     junctions: Path | None = None
     telomeres: Path | None = None
+    centromeres: Path | None = None
     genes: Path | None = None
     proteins_busco: Path | None = None
     genetic_code: Path | None = None
@@ -159,6 +169,8 @@ def sort_files(files: list[Path], species: str) -> Inputs:
             found.junctions = path
         elif name == f"{species}.telomeres.tsv":
             found.telomeres = path
+        elif name == f"{species}.centromeres.tsv":
+            found.centromeres = path
         elif name == f"{species}.genes.tsv":
             found.genes = path
         elif name == f"{species}.genetic_code.tsv":
@@ -271,6 +283,11 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
         if inputs.telomeres is not None
         else {}
     )
+    centromeres = (
+        {r["sequence"]: r for r in read_tsv(inputs.centromeres)}
+        if inputs.centromeres is not None
+        else {}
+    )
     if inputs.names is not None:
         rows = read_tsv(inputs.names)
         length = sum(int(r["length_bp"]) for r in rows)
@@ -301,6 +318,7 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
                 "left_telomere_bp",
                 "right_telomere_bp",
                 "internal_telomeres",
+                "centromere_bp",
             ],
             [
                 (
@@ -311,11 +329,23 @@ def build(species: str, pool: str | None, files: list[Path]) -> Report:
                     number(telomeres.get(r["name"], {}).get("left_bp")),
                     number(telomeres.get(r["name"], {}).get("right_bp")),
                     number(telomeres.get(r["name"], {}).get("internal")),
+                    centromere_at(centromeres.get(r["name"])),
                 )
                 for r in rows
             ],
         )
     report.sections["genome"] = genome
+    if inputs.centromeres is not None:
+        called = [r["verdict"] for r in centromeres.values()]
+        report.sections["centromeres"] = {
+            "found": sum(v in ("centromere", "dicentric") for v in called),
+            "searched": len(called),
+            "dicentric": called.count("dicentric"),
+            "uncertain": called.count("uncertain"),
+            "resolution_bp": next(
+                (int(r["resolution_bp"]) for r in centromeres.values()), None
+            ),
+        }
     if telomeres:
         report.sections["telomeres"] = {
             "both_ends": sum(r["telomeres"] == "both" for r in telomeres.values()),

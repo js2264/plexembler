@@ -37,6 +37,13 @@ join of an AGP (docs/plan.md, M3):
   next to no pairs and is ``thin``: on a real pool, YaHS joined *S. pombe*'s
   chrI to its chrII so, and *S. cerevisiae*'s chrIX to its chrI, drawn by the
   contacts between telomeres the Rabl configuration makes.
+- with ``--centromeres``, the scaffolds' centromeres (``plexembler
+  centromeres`` on the same pairs and AGP): a scaffold holding two
+  centromeres is two chromosomes joined, and the weakest join between them,
+  the fewest pairs across for those expected, is ``unsupported``, unless one
+  there already is. A fusion's join lies between the two chromosomes' ends,
+  where few pairs are expected and fewer seen; the joins inside a chromosome
+  arm see about as many as expected.
 
 The pairs are the species' deduplicated pairs on its genome (4DN pairs, from
 pairtools), and the AGP the genome's (``plexembler finalize``). Or, with
@@ -56,7 +63,10 @@ import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TextIO, cast
+from typing import TYPE_CHECKING, TextIO, cast
+
+if TYPE_CHECKING:
+    from .centromeres import Centromere
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +136,9 @@ class Junction:
     flip_expected: float = 0.0
     left_telomere: int | None = None
     right_telomere: int | None = None
+    #: Against its scaffold's centromeres: ``no``, ``between`` two of them,
+    #: or ``cut``, the weakest join between them; None without centromeres.
+    centromeres: str | None = None
 
     @property
     def telomeres(self) -> bool:
@@ -478,12 +491,14 @@ def score(
     min_expected: float = 10.0,
     on_contigs: bool = False,
     telomeres: dict[str, tuple[int, int, int]] | None = None,
+    centromeres: list[Centromere] | None = None,
 ) -> list[Junction]:
     """Each join of the AGP, its pairs across, those expected, and its verdict
     (its contigs' other orientations tried too); with ``on_contigs``, the
     pairs on the AGP's contigs; with ``telomeres`` (each contig's length and
     its telomeres', at its start and at its end), a join of two telomeres
-    unsupported."""
+    unsupported; with ``centromeres`` (the scaffolds'), the weakest join
+    between a scaffold's two centromeres unsupported."""
     layout = read_agp(agp)
     found = junctions(layout)
     decay, read, placed = read_pairs(pairs, layout, found, window, on_contigs)
@@ -563,6 +578,8 @@ def score(
             junction.right_telomere = telomere_at(junction.right, "left", telomeres)
             if junction.telomeres:
                 junction.verdict = "unsupported"
+    if centromeres is not None:
+        between_centromeres(found, centromeres)
     logger.info(
         "%d pairs within scaffolds; %d joins: %d supported, %d unsupported, %d thin",
         read,
@@ -572,6 +589,39 @@ def score(
         sum(j.verdict == "thin" for j in found),
     )
     return found
+
+
+def between_centromeres(found: list[Junction], centromeres: list[Centromere]) -> None:
+    """Each join between a scaffold's two centromeres marked, and the
+    weakest of them, the lowest ratio (no pair expected counting as none
+    seen), unsupported, unless one there already is."""
+    dicentric = {
+        c.sequence: (
+            min(c.position, c.second_position),
+            max(c.position, c.second_position),
+        )
+        for c in centromeres
+        if c.verdict == "dicentric" and c.second_position is not None
+    }
+    between: dict[str, list[Junction]] = defaultdict(list)
+    for junction in found:
+        junction.centromeres = "no"
+        span = dicentric.get(junction.scaffold)
+        if span is not None and span[0] < junction.left.end < span[1]:
+            junction.centromeres = "between"
+            between[junction.scaffold].append(junction)
+    for joins in between.values():
+        if any(j.verdict == "unsupported" for j in joins):
+            continue
+        weakest = min(
+            joins,
+            key=lambda j: (
+                0.0 if math.isnan(j.ratio) else j.ratio,
+                j.verdict != "thin",
+            ),
+        )
+        weakest.verdict = "unsupported"
+        weakest.centromeres = "cut"
 
 
 def telomere_at(
@@ -610,7 +660,7 @@ def write_outputs(found: list[Junction], outdir: Path, prefix: str) -> None:
         sink.write(
             "scaffold\tposition\tleft_contig\tright_contig\tobserved\texpected\tratio"
             "\tverdict\tleft_seen\tright_seen\tflip\tflip_ratio"
-            "\tleft_telomere\tright_telomere\n"
+            "\tleft_telomere\tright_telomere\tcentromeres\n"
         )
         for j in found:
             ratio = "NA" if math.isnan(j.ratio) else f"{j.ratio:.3f}"
@@ -621,7 +671,7 @@ def write_outputs(found: list[Junction], outdir: Path, prefix: str) -> None:
                 f"{j.scaffold}\t{j.left.end}\t{j.left.name}\t{j.right.name}\t"
                 f"{j.observed}\t{j.expected:.1f}\t{ratio}\t{j.verdict}\t"
                 f"{j.left_seen:.2f}\t{j.right_seen:.2f}\t{j.flip or 'NA'}\t{flip_ratio}\t"
-                f"{left_telomere}\t{right_telomere}\n"
+                f"{left_telomere}\t{right_telomere}\t{j.centromeres or 'NA'}\n"
             )
     counts = {
         verdict: sum(j.verdict == verdict for j in found)

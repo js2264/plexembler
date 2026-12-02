@@ -52,7 +52,7 @@ fixed.) A pull request that ticks a box, or adds one, updates these tables
 | M3 · Chromosomes | 7 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
 | M4 · Annotation | 9 of 9 | passes | passes | 0.5.0, in part; the rest unreleased |
 | M5 · Expression and tracks | 2 of 3 | passes | passes | 0.5.0, in part; one box unreleased |
-| M6 · Reports and extras | 3 of 9 | (none) | (none) | 0.5.0, in part |
+| M6 · Reports and extras | 4 of 9 | (none) | (none) | 0.5.0, in part; one box unreleased |
 
 | Track | Boxes ticked |
 |---|---|
@@ -118,6 +118,7 @@ it applies.
 | Benchmark checks | A misassembly is a misjoin between two pieces over 10 kb each, QUAST's translocations included (a subtelomere's copy at a contig's end is not one); epsilon is judged on the screened contigs, the first split's, before the screen, reported (2026-11-27) |
 | Benchmark gate | The easy set gates the benchmarks; the medium and hard sets are reported, and the medium set does not become the gate when the pipeline passes it (2026-12-01) |
 | Telomeres at a join | A join is cut for its telomeres only when both of its sides hold one; a telomere on one side alone is not enough (2026-12-01) |
+| Centromeres | Found from the Hi-C contacts between chromosomes (the Rabl configuration), and checked on the benchmark, whose Hi-C now clusters each species' centromeres (its data's version 5); milestone 6's checks, each centromere within 20 kb and two chromosomes joined end to end found holding two, are reported, M6 having no "Done when" (2026-12-02). A scaffold holding two centromeres has its weakest join between them cut, as worth trying while it works (2026-12-02) |
 | Hi-C polishing | The fallback of a pool without WGS, never a rival to WGS's (2026-11-27): a pool with WGS polishes with it. Milestone 2 asks that it never leave a genome with more errors and be kept when it fixes some; its gain against WGS's is reported, 80 % its aim |
 | Upstream | hicstuff, instaGRAAL, chromosomix and metacooler are attached: their changes are prepared there (T4, T7), and worked around here until they are released |
 | The package's container | An image on GHCR per release, `ghcr.io/js2264/plexembler:X.Y.Z`, built from the released wheel; PyPI later (T1), from 0.5.0 on (T8) |
@@ -439,7 +440,12 @@ its Hi-C maps.
       (`plexembler junctions --telomeres`): on a real pool, YaHS joined
       *S. pombe*'s chrI to its chrII end to end, and *S. cerevisiae*'s chrIX
       to its chrI, each join `thin`, the coverage rule trusting next to no bin
-      near a chromosome's end (docs/real-runs.md).
+      near a chromosome's end (docs/real-runs.md). And a scaffold holding two
+      centromeres (`plexembler centromeres` on the same pairs, M6) has the
+      weakest join between them cut (`plexembler junctions --centromeres`):
+      on a real map of *S. cerevisiae*, each of 12 fusions of two chromosomes
+      end to end held a second centromere 0.79 or more of the first, each
+      normal chromosome 0.18 at most.
 - [x] **Telomeres:** `tidk explore` (nf-core's module) finds candidate
       repeats at the contigs' ends when the samplesheet has none, and
       `plexembler telomeres` chooses, among them and a few known repeats, the
@@ -634,9 +640,19 @@ Spearman's ρ ≥ 0.9 for every species.
 - [ ] **Ploidy, heterozygosity, aneuploidy:** Clair3 (nanopore) and bcftools (WGS)
       → allele balance; `mosdepth` by chromosome → copy number; Smudgeplot on the
       species' WGS reads.
-- [ ] **Centromeres from Hi-C:** `plexembler centromeres`, from the
+- [x] **Centromeres from Hi-C:** `plexembler centromeres`, from the
       inter-chromosomal contacts of the Rabl configuration, as centurion does
       (Varoquaux et al. 2015; Marie-Nelly et al. 2014) → `centromeres.bed`.
+      Done: each chromosome's centromere where its contacts with the others'
+      centromeres peak together (`genome/qc/centromeres/`, the report's table
+      of chromosomes, a track of the browser's), held to 39 shuffles of the
+      map, and a chromosome with two found (`dicentric`). On real maps (GEO):
+      all 16 of *S. cerevisiae*'s within 9 kb, with 200,000 pairs or 2
+      million, growing or quiescent; *S. pombe*'s 3, each interval holding its
+      centromere. On the benchmark's simulated Hi-C, each species' within
+      5 kb in every set. YaHS's scaffolds' centromeres too
+      (`candidates/scaffold/centromeres/`), whose two in one scaffold cut its
+      weakest join between them (M3).
 - [x] **Each species' closest known genome, and a dotplot against it**
       (by default; `--skip_closest_genome` to go without): the genome's k-mers against a sourmash database of
       genomes (sourmash's prepared NCBI ones; `sourmash gather`), its closest

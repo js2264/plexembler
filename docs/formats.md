@@ -228,6 +228,8 @@ MultiQC column changes or goes.
 | `scaffolding` | `joins`, `supported`, `unsupported`, `thin` | joins |  |
 | `telomeres` | `both_ends`, `one_end` | sequences |  |
 | `telomeres` | `internal`, `ends_joined` | tracts; pairs of tracts |  |
+| `centromeres` | `found`, `searched`, `dicentric`, `uncertain` | chromosomes |  |
+| `centromeres` | `resolution_bp` | bp |  |
 | `annotation` | `genes` |  | Genes |
 | `annotation` | `transcripts`, `genes_with_introns` |  |  |
 | `annotation` | `proteins_busco_complete` | % | BUSCO, proteins (%) |
@@ -244,9 +246,10 @@ MultiQC column changes or goes.
 And its tables: `candidates` (each assembly candidate's `candidate`, `kept`,
 `busco_complete`, `qv`, `contigs`, `contig_n50`, `total_length`), `libraries`
 (the species' `pairs` and `share` of each pooled library), `chromosomes` (each
-sequence's `name`, `length_bp`, `role`, `original_name`, and its telomeres:
+sequence's `name`, `length_bp`, `role`, `original_name`, its telomeres:
 `left_telomere_bp`, `right_telomere_bp`, 0 for none, and
-`internal_telomeres`), `scaffold_candidates` (each scaffolding candidate's
+`internal_telomeres`, and `centromere_bp`, its centromere's peak, `NA` for
+none or an uncertain one), `scaffold_candidates` (each scaffolding candidate's
 `candidate`, `kept`, `long_scaffolds`, `t2t`, `joins`, `thin_joins`,
 `scaffold_n50`), `mitochondrion` (each of its genes' `gene`, `kind`,
 `start`, `end`, `strand`, `exons`), `expression` (each
@@ -256,7 +259,11 @@ library's `pairs_on_genes`), `closest_genomes` (each match's `rank`,
 `genome`, `sequence`, `label`, `length_bp`, `aligned_pct`, `identity`,
 `best_match`, `best_match_share`, `strand`). The genome's `t2t` counts its
 chromosomes with a telomere at each end; the `telomeres` section counts every
-sequence's ([`plexembler telomeres`](cli.md#telomeres)). The `closest_genome` section's
+sequence's ([`plexembler telomeres`](cli.md#telomeres)). The `centromeres`
+section counts the chromosomes searched, those whose centromere was found (a
+dicentric one included), and the bin size it was found at
+([`plexembler centromeres`](cli.md#centromeres)); without a Rabl configuration
+in the Hi-C, none is found, and `resolution_bp` is `NA`. The `closest_genome` section's
 `species_aligned` and `reference_aligned` are the shares of each genome aligned
 to the other, and its `identity` the species' sequences' identity, weighed by
 their aligned bases.

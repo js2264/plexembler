@@ -182,6 +182,7 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <text class="label" x="538.0" y="558.0"><tspan>cooler</tspan></text>
 <text class="label muted" x="444.0" y="558.0"><tspan>chromosomix</tspan></text>
 <text class="label" x="336.0" y="558.0"><tspan class="own">junctions</tspan></text>
+<text class="label" x="336.0" y="577.5"><tspan class="own">centromeres</tspan></text>
 <text class="label" x="232.0" y="692.5"><tspan>STAR</tspan></text>
 <text class="label" x="232.0" y="712.0"><tspan class="own">split</tspan></text>
 <text class="label" x="328.0" y="692.5"><tspan>RepeatModeler</tspan></text>

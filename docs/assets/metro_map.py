@@ -269,7 +269,7 @@ STATIONS = [
     Station(624, (Y2 + S,), tool("bwa-mem2", "pairtools")),
     Station(538, (Y2 + S,), tool("cooler")),
     Station(444, (Y2 + S,), tool("chromosomix"), optional=True),
-    Station(336, (Y2 + S,), own("junctions")),
+    Station(336, (Y2 + S,), own("junctions", "centromeres")),
     # 5. The annotation; the expression and the tracks.
     Station(232, (Y3, Y3 + S), [[("STAR", "")], [("split", "own")]], "above"),
     Station(328, (Y3,), tool("RepeatModeler", "RepeatMasker"), "above"),

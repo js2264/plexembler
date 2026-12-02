@@ -88,6 +88,28 @@ follow [semantic versioning](https://semver.org).
   summary whatever the pipeline's outcome, and keeps those tables in its
   artifact: on GitHub's runner, the pipeline stops at its time limit in the
   annotation, after its genomes.
+- **Each species' centromeres** (milestone 6): `plexembler centromeres`, a
+  new command, finds each chromosome's centromere where its Hi-C contacts with
+  the other chromosomes' centromeres peak together, as a yeast's nucleus
+  clusters them (the Rabl configuration): `species/<species>/genome/qc/centromeres/`,
+  a table and a BED, a track of the browser's; each chromosome's centromere in
+  the report's table of chromosomes (`centromere_bp`), and a `centromeres`
+  section. Its centromeres are kept only when their contacts beat those of 39
+  shuffles of the map, so that noise, or cells out of the Rabl configuration,
+  give none. On real maps, it found all 16 of *S. cerevisiae*'s centromeres
+  within 9 kb, and *S. pombe*'s three, each in its interval.
+- **A scaffold holding two centromeres is cut** (milestone 3): YaHS's scaffolds'
+  centromeres are found from the pairs on the contigs
+  (`species/<species>/candidates/scaffold/centromeres/`), and the weakest join
+  between a scaffold's two is unsupported, and cut (`plexembler junctions
+  --centromeres`, a new option). On a real map of *S. cerevisiae*, each of 12
+  fusions of two chromosomes end to end held a second centromere, no normal
+  chromosome one. The table of joins has a new column, `centromeres`.
+- **The benchmark's data, version 5**: its Hi-C clusters each species'
+  centromeres, 15 % of its pairs between chromosomes near both, as on real
+  maps, and their true places are in `truth/<species>.centromeres.tsv`.
+  Milestone 6's checks, reported: each centromere found within 20 kb, and two
+  chromosomes joined end to end found holding two, their join cut.
 
 ### Fixed
 

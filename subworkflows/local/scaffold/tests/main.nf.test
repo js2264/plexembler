@@ -54,6 +54,8 @@ nextflow_workflow {
                 { assert workflow.trace.tasks().count { task -> task.name.contains(':YAHS_RESCAFFOLD (') } == 1 },
                 // YaHS's joins scored from sp1's pairs on its contigs, before the cut.
                 { assert workflow.out.joins.size() == 1 },
+                // YaHS's scaffolds' centromeres, which its joins are scored with.
+                { assert workflow.out.centromeres.size() == 1 },
                 { assert workflow.trace.tasks().count { task -> task.name.contains(':PAIRTOOLS_DEDUP_CONTIGS (') } == 1 },
                 // Candidates: sp1's YaHS and contigs, sp2's contigs; each finished,
                 // its telomeres found; one kept per species, finished again.

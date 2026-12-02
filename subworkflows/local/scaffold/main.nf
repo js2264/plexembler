@@ -7,7 +7,9 @@
 // scored by the same pairs, parsed and deduplicated on the contigs and placed
 // on the scaffolds through YaHS's AGP, a join of two contig ends that each hold
 // a telomere unsupported whatever its pairs (plexembler junctions --contigs,
-// the contigs' telomeres from TELOMERES). Two candidates, each finished
+// the contigs' telomeres from TELOMERES), and the weakest join between a
+// scaffold's two centromeres too (plexembler centromeres, on the same pairs).
+// Two candidates, each finished
 // (plexembler finalize) and its telomeres found: YaHS's scaffolds, once the
 // joins the pairs do not support are cut, and the contigs as they are, which a
 // species whose contigs already are its chromosomes keeps. One is kept, by its
@@ -27,6 +29,7 @@ include { PAIRTOOLS_PARSE as PAIRTOOLS_PARSE_CONTIGS } from '../../../modules/nf
 include { PAIRTOOLS_SORT as PAIRTOOLS_SORT_CONTIGS   } from '../../../modules/nf-core/pairtools/sort/main'
 include { PAIRTOOLS_DEDUP as PAIRTOOLS_DEDUP_CONTIGS } from '../../../modules/nf-core/pairtools/dedup/main'
 include { PLEXEMBLER_JUNCTIONS as JUNCTIONS_SCAFFOLDS } from '../../../modules/local/plexembler/junctions/main'
+include { PLEXEMBLER_CENTROMERES as CENTROMERES_SCAFFOLDS } from '../../../modules/local/plexembler/centromeres/main'
 include { PLEXEMBLER_FINALIZE as FINALIZE_CANDIDATE } from '../../../modules/local/plexembler/finalize/main'
 include { PLEXEMBLER_TELOMERES as TELOMERES_CANDIDATE } from '../../../modules/local/plexembler/telomeres/main'
 include { PLEXEMBLER_SELECT_SCAFFOLD              } from '../../../modules/local/plexembler/select_scaffold/main'
@@ -110,15 +113,20 @@ workflow SCAFFOLD {
     PAIRTOOLS_PARSE_CONTIGS(ch_parse.bam, ch_parse.sizes)
     PAIRTOOLS_SORT_CONTIGS(PAIRTOOLS_PARSE_CONTIGS.out.pairsam)
     PAIRTOOLS_DEDUP_CONTIGS(PAIRTOOLS_SORT_CONTIGS.out.sorted)
+    // YaHS's scaffolds' centromeres, from the same pairs placed through its
+    // AGP: a scaffold holding two is two chromosomes joined, and the weakest
+    // join between them is cut
+    def ch_layout = PAIRTOOLS_DEDUP_CONTIGS.out.pairs.join(YAHS_RESCAFFOLD.out.scaffolds_agp)
+    CENTROMERES_SCAFFOLDS(ch_layout.map { meta, pairs, agp -> [meta, pairs, agp, []] })
     JUNCTIONS_SCAFFOLDS(
-        PAIRTOOLS_DEDUP_CONTIGS.out.pairs
-            .join(YAHS_RESCAFFOLD.out.scaffolds_agp)
-            .map { meta, pairs, agp -> [meta.id, meta, pairs, agp] }
+        ch_layout
+            .join(CENTROMERES_SCAFFOLDS.out.table)
+            .map { meta, pairs, agp, centromeres -> [meta.id, meta, pairs, agp, centromeres] }
             .join(ch_telomeres.map { meta, table -> [meta.id, table] }, remainder: true)
             // A species' telomeres without its pairs (no Hi-C) come as a
             // shorter row, left out; its pairs without telomeres, scored alone.
-            .filter { row -> row.size() == 5 && row[1] != null }
-            .map { _id, meta, pairs, agp, table -> [meta, pairs, agp, table ?: []] }
+            .filter { row -> row.size() == 6 && row[1] != null }
+            .map { _id, meta, pairs, agp, centromeres, table -> [meta, pairs, agp, table ?: [], centromeres] }
     )
 
     //
@@ -200,6 +208,7 @@ workflow SCAFFOLD {
     names   = PLEXEMBLER_FINALIZE.out.names  // channel: [ val(meta), path(tsv) ], each genome's names, lengths and roles
     agp     = PLEXEMBLER_FINALIZE.out.agp    // channel: [ val(meta), path(agp) ], the scaffolded species
     joins   = JUNCTIONS_SCAFFOLDS.out.table  // channel: [ val(meta), path(tsv) ], YaHS's joins scored, before the cut
+    centromeres = CENTROMERES_SCAFFOLDS.out.table // channel: [ val(meta), path(tsv) ], YaHS's scaffolds' centromeres
     selection = PLEXEMBLER_SELECT_SCAFFOLD.out.selection // channel: [ val(meta), path(tsv) ], the candidates, and the one kept
     multiqc_files = PLEXEMBLER_SELECT_SCAFFOLD.out.multiqc.map { _meta, table -> table } // channel: [ path(tsv) ]
     hic     = ch_hic_pairs                   // channel: [ val(meta), [ path(R1), path(R2) ] ], each species' Hi-C pairs
