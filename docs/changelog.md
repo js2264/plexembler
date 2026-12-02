@@ -84,6 +84,12 @@ follow [semantic versioning](https://semver.org).
 
 ### Fixed
 
+- **A task whose image download is cut off is retried**: Docker and Podman
+  stop a task with exit status 125 when they cannot start it, as when the
+  download of its image is cut off; such a task is now retried once, as one
+  killed for its memory or its time is. On the benchmark, two runs of the same
+  set stopped so, at NanoPlot's image (Seqera's registry) and then at
+  Merqury's (quay.io).
 - **Medaka on R9.4.1 reads, under Docker and Podman**: Medaka downloads R9's
   model (`r941_min_sup_g507`), which its image lacks, and keeps it in
   `$HOME/.medaka`; the step's user has no home in the image (`HOME=/`), so it
