@@ -81,6 +81,13 @@ follow [semantic versioning](https://semver.org).
   MultiQC, is now that third split's, on its genome, where it was the screened
   contigs'. `plexembler split --write` (`reads`, `alignments` or `none`) says
   what is written of each species' pairs.
+- **Each genome's scaffolding, in the real pool's summary**: `real-pool.yml`
+  writes each species' scaffolding candidates and the one kept, YaHS's joins
+  with their verdicts and the cuts made, and the genome's chromosomes with
+  their telomeres (`benchmarks/real_pool/scaffolding.py`) into its log and its
+  summary whatever the pipeline's outcome, and keeps those tables in its
+  artifact: on GitHub's runner, the pipeline stops at its time limit in the
+  annotation, after its genomes.
 
 ### Fixed
 
