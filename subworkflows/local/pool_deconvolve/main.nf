@@ -133,6 +133,7 @@ workflow POOL_DECONVOLVE {
     //
     def ch_pool_maps = channel.empty()
     def ch_pool_qc = channel.empty()
+    def ch_pool_checks = channel.empty()
     if (stage in ['contigs', 'genome']) {
         SAMTOOLS_FAIDX_POOL(CAT_REFERENCE.out.file_out.map { meta, fasta -> [meta, fasta, []] }, false)
         def ch_hic_bams = BWAMEM2_MEM.out.bam
@@ -156,6 +157,7 @@ workflow POOL_DECONVOLVE {
         METACOOLER_REPORT(METACOOLER_CREATE.out.metacool)
         ch_pool_maps = METACOOLER_CREATE.out.metacool
         ch_pool_qc = METACOOLER_REPORT.out.multiqc.map { _meta, yaml -> yaml }
+        ch_pool_checks = METACOOLER_REPORT.out.qc_species.mix(METACOOLER_REPORT.out.network)
     }
 
     emit:
@@ -166,5 +168,6 @@ workflow POOL_DECONVOLVE {
     reference  = CAT_REFERENCE.out.file_out            // channel: [ val(meta), path(fasta) ], per pool
     contacts   = PLEXEMBLER_SPLIT.out.contacts   // channel: [ val(meta), path(tsv) ], per Hi-C library: its contacts between contigs
     pool_map   = ch_pool_maps                    // channel: [ val(meta), path(metacool) ], per pool, on the contigs and on the final genomes
+    pool_checks = ch_pool_checks                 // channel: [ val(meta), path(tsv) ], per pool: its map's checks by species, and its contacts between species
     multiqc_files = PLEXEMBLER_SPLIT.out.multiqc.map { _meta, table -> table }.mix(ch_pool_qc) // channel: path
 }

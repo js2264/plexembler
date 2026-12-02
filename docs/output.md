@@ -43,6 +43,7 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   ├── <species>.chromosomix.json   the species' view: map, genome, genes, tracks (to come)
 │   └── <species>.report.html, .report.txt, .report_mqc.yaml (now)
 ├── pools/<pool>/
+│   ├── <pool>.report.html, .report.txt, .report_mqc.yaml (now)
 │   ├── qc/            fastqc/ (now): the pooled libraries
 │   ├── ani/           (now) the identity between the pool's species (skani)
 │   ├── deconvolution/ (now) each library split between the species, on their
@@ -285,7 +286,8 @@ from its contigs, named the same way.
   bcftools' on each WGS library (`<species>.<source>.vcf.gz`), with their
   indexes; and `smudgeplot/`, Smudgeplot's plots and report from the WGS
   reads' k-mers (FastK), when they hold 100 rows or more of pairs one base
-  apart: a haploid's hold too few.
+  apart (a haploid's hold too few) and Smudgeplot finds a smudge among them:
+  where it finds none, it fails, and the run goes on without it.
 - `species/<species>/candidates/scaffold/telomeres/`: the contigs'
   telomeres, which the joins are weighed against (`<species>.telomeres.tsv`,
   as the genome's), tidk explore's candidate repeats
@@ -469,16 +471,27 @@ one's sequence downloaded from NCBI, and the species' genome drawn against it.
 ### Reports
 
 [`plexembler report`](cli.md#report) gathers what the pipeline made of each
-species ([format](formats.md#the-report-of-a-species)).
+species ([format](formats.md#the-report-of-a-species)), and
+[`plexembler pool-report`](cli.md#pool-report) what it made of each pool
+([format](formats.md#the-report-of-a-pool)).
 
-- `species/<species>/<species>.report.html`: its page: the assembly's
-  candidates and choice, the polishing, its share of each pooled library (the
-  pool's split on the screened contigs), the screen, its chromosomes, BUSCO
-  and QV, its joins, genes and expression, and its closest known genome, with
-  the dotplot against it.
+- `species/<species>/<species>.report.html`: its page: its contigs (the
+  assembly's candidates and choice, the polishing, the screen), its share of
+  each pooled library (the pool's split on the final genomes), its
+  chromosomes and its karyotype (each chromosome and organelle to scale, its
+  telomeres, centromere and rDNA loci), its scaffolding and its joins, BUSCO
+  and QV, its genes and expression, its ploidy (its chromosomes' copies, its
+  heterozygous sites' allele balance), and its closest known genome, with the
+  dotplot against it.
 - `species/<species>/<species>.report.txt`: every number of it, for scripts.
 - `species/<species>/<species>.report_mqc.yaml`: its row of MultiQC's General
   Statistics table.
+- `pools/<pool>/<pool>.report.html`: the pool's page: its species, each
+  linked to its own page; each library's pairs, a share by species and those
+  no species could take; the ANI between its species and their Hi-C contacts
+  with each other; the screen's verdicts; and the genes whose RNA-seq reads
+  another species' transcripts explain too. With `.report.txt` and
+  `.report_mqc.yaml`, as a species'.
 
 ### The browser
 

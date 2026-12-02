@@ -644,9 +644,15 @@ Spearman's ρ ≥ 0.9 for every species.
       assembly and polishing, the share of each library, the screen, the
       chromosomes, BUSCO and QV, the joins, the genes and BUSCO on the
       proteins, the expression, the closest known genome and its dotplot.
-      To come: its own template and plots, the
-      centromeres and rDNA in the karyotype (each chromosome's telomeres are
-      in its table of chromosomes), the pool's report.
+      And then its own template and plots (`src/plexembler/templates/`,
+      the kit untouched): a section per step, labelled; its karyotype, each
+      chromosome and organelle to scale with its telomeres, centromere (two
+      on a dicentric one) and rDNA loci (barrnap's 18S, 5.8S and 28S genes
+      within 20 kb); its share of each library; its chromosomes' copies and
+      allele balance. And the pool's report (`plexembler pool-report`,
+      `pools/<pool>/`): its species, each linked to its own page, each
+      library's pairs by what became of them, the ANI and the Hi-C contacts
+      between its species, the screen, and the reads its species share.
 - [ ] **Contamination, further:** EukCC; a GC × depth plot of the contigs,
       labelled by Tiara, FCS-GX and the screen.
 - [x] **Ploidy, heterozygosity, aneuploidy:** Clair3 (nanopore) and bcftools (WGS)
@@ -661,8 +667,11 @@ Spearman's ρ ≥ 0.9 for every species.
       to 40 reads; fewer than 0.1 sites per kb says haploid, or homozygous;
       Clair3's model by chemistry (`--clair3_model`), every contig called, no
       phasing; Smudgeplot when its table of k-mer pairs holds 100 rows or more,
-      a haploid's too few, on which it fails. The samplesheet's ploidy checked
-      against each estimate, in the log, the report and MultiQC.
+      a haploid's too few, on which it fails, and, where it finds no smudge even
+      so (a haploid's pairs from noisy reads, all errors: the benchmark's hard
+      set, whose run it stopped), its failure ignored, the ploidy weighed
+      without it. The samplesheet's ploidy checked against each estimate, in
+      the log, the report and MultiQC.
 - [x] **Centromeres from Hi-C:** `plexembler centromeres`, from the
       inter-chromosomal contacts of the Rabl configuration, as centurion does
       (Varoquaux et al. 2015; Marie-Nelly et al. 2014) → `centromeres.bed`.

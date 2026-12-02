@@ -1,0 +1,61 @@
+nextflow_process {
+
+    name "Test process PLEXEMBLER_POOL_REPORT"
+    script "../main.nf"
+    process "PLEXEMBLER_POOL_REPORT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "plexembler"
+    tag "plexembler/pool_report"
+
+    test("a pool of two species, its WGS library split") {
+
+        when {
+            process {
+                """
+                // A WGS library's split, the ANI of the two species, and each
+                // species' report.
+                def split = file("\${launchDir}/poolA.wgs-1.split.json")
+                split.text = '{"pairs": 1000, "kept": 900, "holdout": 0, "duplicates": 0, "between_species": 0, "ambiguous": 60, "divergent": 20, "unmapped": 20, "species": {"Scer": {"pairs": 600, "share": 0.6667}, "Spar": {"pairs": 300, "share": 0.3333}}}'
+                def ani = file("\${launchDir}/poolA.ani_pairs.tsv")
+                ani.text = 'species_a\\tspecies_b\\tani\\taligned_fraction_a\\taligned_fraction_b\\tverdict\\nScer\\tSpar\\t87.50\\t0.71\\t0.73\\tsame genus\\n'
+                def scer = file("\${launchDir}/Scer.report.txt")
+                scer.text = '[genome]\\nlength_mb 12.1\\nchromosomes 16\\n'
+                def spar = file("\${launchDir}/Spar.report.txt")
+                spar.text = '[genome]\\nlength_mb 11.9\\nchromosomes 16\\n'
+                input[0] = [ [ id: 'poolA', types: ['wgs-1=wgs'] ], [ split, ani, scer, spar ] ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.txt[0][1]).readLines().find { line -> line.startsWith('closest_ani') }.tokenize()[1] == '87.5' },
+                { assert path(process.out.txt[0][1]).readLines().find { line -> line.startsWith('wgs-1') }.tokenize()[0..2] == ['wgs-1', 'wgs', '1000'] },
+                { assert path(process.out.html[0][1]).text.contains('../../species/Scer/Scer.report.html') },
+            )
+        }
+    }
+
+    test("a pool - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id: 'poolA', types: [] ], [ file('${moduleDir}/main.nf') ] ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.multiqc.size() == 1 },
+            )
+        }
+    }
+}

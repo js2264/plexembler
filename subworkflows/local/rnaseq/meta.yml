@@ -29,6 +29,10 @@ output:
       type: file
       description: |
         Each library's split. Structure: [ val(meta), path(tsv) ]
+  - split:
+      type: file
+      description: |
+        Each library's split, every number. Structure: [ val(meta), path(json) ]
   - reads:
       type: file
       description: |

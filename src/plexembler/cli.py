@@ -103,7 +103,7 @@ _QUIET = click.option(
         "dotplot",
     ],
 )
-@click.command_panel("Reports", commands=["report", "browser"])
+@click.command_panel("Reports", commands=["report", "pool-report", "browser"])
 @click.command_panel("Reads", commands=["digest"])
 @click.command_panel("Pools", commands=["ani", "split"])
 def cli() -> None:
@@ -2189,6 +2189,76 @@ def report_command(
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
             write(prefix, pool, list(files), outdir)
+        except (OSError, ValueError, KeyError) as error:
+            raise click.ClickException(str(error)) from error
+
+
+@cli.command(name="pool-report", context_settings=CONTEXT_SETTINGS)
+@click.argument(
+    "files",
+    nargs=-1,
+    required=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+)
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_pool,
+    help="The pool's ID, which its files' names start with and which names the report.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the report and the log.",
+)
+@click.option(
+    "-t",
+    "--type",
+    "types",
+    multiple=True,
+    callback=_labels,
+    help="A library's type, LIBRARY=TYPE (wgs, hic or rnaseq, as the libraries' "
+    "samplesheet gives it), for its table of libraries.",
+)
+@click.option(
+    "--species-root",
+    default="../../species",
+    show_default=True,
+    help="The species' folders, from the report's: each species' page is "
+    "<root>/<species>/<species>.report.html, which its name links to.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def pool_report_command(
+    files: tuple[Path, ...],
+    prefix: str,
+    outdir: Path,
+    types: dict[str, str],
+    species_root: str,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Write a pool's report from the files the pipeline wrote for it and its
+    species."""
+    from .pool_report import write_pool
+
+    _refuse_existing([outdir / f"{prefix}.report.txt"], force)
+    parameters = {
+        "files": ",".join(str(f) for f in files),
+        "prefix": prefix,
+        "outdir": outdir,
+        "types": ",".join(f"{k}={v}" for k, v in types.items()),
+        "species_root": species_root,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            write_pool(prefix, list(files), outdir, types, species_root)
         except (OSError, ValueError, KeyError) as error:
             raise click.ClickException(str(error)) from error
 

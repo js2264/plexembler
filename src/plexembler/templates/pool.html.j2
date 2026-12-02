@@ -1,0 +1,103 @@
+{#- A pool's report: plexembler's own page, on chromokit's report kit
+    (src/plexembler/_report, never edited here): its species, each linked to
+    its own page; each library's split between them; the identity between
+    them; the screen; the pool's Hi-C map; Salmon's reads shared between them.
+    A section the report lacks is left out. -#}
+{% extends "_report/base.html.j2" %}
+{% import "_report/macros.html.j2" as kit %}
+
+{% set has = namespace(nav=[("species", "Species")]) %}
+{% if tables.libraries is defined %}{% set has.nav = has.nav + [("libraries", "Libraries")] %}{% endif %}
+{% if tables.ani is defined %}{% set has.nav = has.nav + [("identity", "Identity")] %}{% endif %}
+{% if tables.screen is defined %}{% set has.nav = has.nav + [("screen", "Screen")] %}{% endif %}
+{% if tables.hic_map is defined or "plot-contacts" in figures %}{% set has.nav = has.nav + [("hic", "Hi-C map")] %}{% endif %}
+{% if tables.shared_reads is defined %}{% set has.nav = has.nav + [("shared", "Shared reads")] %}{% endif %}
+{% set nav = has.nav %}
+
+{% block title %}{{ sample }} · plexembler pool{% endblock %}
+
+{% block overview %}
+<p class="cx-report__lead">The pool {{ sample }}: its species, its libraries split between them, the identity between them and its Hi-C map. The cards are its row of MultiQC's General Statistics table.</p>
+<div class="cx-report__cards">
+  {% for card in key_numbers %}{{ kit.stat(card.label, card.value, card.detail) }}{% endfor %}
+</div>
+{% if "plot-composition" in figures %}
+{{ kit.plot("plot-composition", "Each library's pairs: each species' share, and those no species could take") }}
+{% endif %}
+{% endblock %}
+
+{% block sections %}
+<section id="species" class="cx-report__section">
+  <h2>Species</h2>
+  <p class="cx-report__lead">Each species of the pool, its genome and its quality; its name opens its own report.</p>
+  <div class="cx-report__scroll">
+  <table class="cx-table cx-report__table" id="table-species" data-sortable>
+    <thead><tr>
+      <th scope="col">Species</th>
+      <th scope="col" class="cx-report__num">Genome (Mb)</th>
+      <th scope="col" class="cx-report__num">Chromosomes</th>
+      <th scope="col" class="cx-report__num">T2T</th>
+      <th scope="col" class="cx-report__num">BUSCO (%)</th>
+      <th scope="col" class="cx-report__num">QV</th>
+      <th scope="col" class="cx-report__num">Genes</th>
+    </tr></thead>
+    <tbody>
+    {% for row in tables.species %}
+    <tr>
+      <td>{% if links.species is defined and row.species in links.species %}<a href="{{ links.species[row.species] }}">{{ row.species }}</a>{% else %}{{ row.species }}{% endif %}</td>
+      {% for column in ["length_mb", "chromosomes", "t2t", "busco_complete", "qv", "genes"] %}
+      <td class="cx-report__num"{% if row[column] is not none %} data-sort="{{ row[column] }}"{% endif %}>{{ row[column] | value(column) }}</td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+{% if tables.libraries is defined %}
+<section id="libraries" class="cx-report__section">
+  <h2>Libraries</h2>
+  <p class="cx-report__lead">Each pooled library's pairs, split between the species on their final genomes: those kept for one species, those two species could both explain (ambiguous), those between two species, those too divergent from every genome, and those unmapped. Epsilon, a Hi-C library's, is its rate of random ligations: its pairs between species over 1 − the sum of the species' squared shares.</p>
+  {{ kit.table("table-libraries", tables.libraries, columns.libraries, labels={"kept_pct": "Kept (%)", "ambiguous_pct": "Ambiguous (%)", "between_species_pct": "Between species (%)", "divergent_pct": "Divergent (%)", "unmapped_pct": "Unmapped (%)"}, file=sample ~ "_libraries.csv") }}
+  <h3>Each species' share of the pairs kept</h3>
+  {{ kit.table("table-shares", tables.shares, columns.shares, labels={"share": "Share of the pairs kept"}, file=sample ~ "_shares.csv") }}
+</section>
+{% endif %}
+
+{% if tables.ani is defined %}
+<section id="identity" class="cx-report__section">
+  <h2>Identity between the species</h2>
+  <p class="cx-report__lead">The average nucleotide identity of each two species' genomes (skani): close species share reads the split cannot give to one alone.</p>
+  {% if "plot-ani" in figures %}{{ kit.plot("plot-ani", "ANI between the pool's species") }}{% endif %}
+  {{ kit.table("table-ani", tables.ani, columns.ani, labels={"species_a": "Species", "species_b": "And", "ani": "ANI (%)", "verdict": "Verdict"}, file=sample ~ "_ani.csv") }}
+</section>
+{% endif %}
+
+{% if tables.screen is defined %}
+<section id="screen" class="cx-report__section">
+  <h2>The screen</h2>
+  <p class="cx-report__lead">Each species' contigs, kept, moved to another species, dropped as another's copy, or found to be its organelle.</p>
+  {{ kit.table("table-screen", tables.screen, columns.screen, file=sample ~ "_screen.csv") }}
+</section>
+{% endif %}
+
+{% if tables.hic_map is defined or "plot-contacts" in figures %}
+<section id="hic" class="cx-report__section">
+  <h2>The pool's Hi-C map</h2>
+  <p class="cx-report__lead">Every Hi-C pair of the pool on its species' final genomes (metacooler): a species' contacts with another are noise, its cells' DNA mixed with the other's.</p>
+  {% if "plot-contacts" in figures %}{{ kit.plot("plot-contacts", "Each species' contacts, in percent of its own, with each species") }}{% endif %}
+  {% if tables.hic_map is defined %}
+  {{ kit.table("table-hic-map", tables.hic_map, columns.hic_map, labels={"contacts_within_ratio": "Within it (ratio)", "contacts_with_others": "With other species"}, file=sample ~ "_hic_map.csv") }}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if tables.shared_reads is defined %}
+<section id="shared" class="cx-report__section">
+  <h2>Reads shared between species</h2>
+  <p class="cx-report__lead">Each species' genes whose RNA-seq reads another species' transcripts could explain too, a quarter of them or more (Salmon's equivalence classes): its TPM shares them by Salmon's EM.</p>
+  {{ kit.table("table-shared", tables.shared_reads, columns.shared_reads, labels={"library": "Library (its expression column)", "genes": "Genes with reads", "genes_shared": "Genes shared", "shared_pct": "Shared (%)"}, file=sample ~ "_shared_reads.csv") }}
+</section>
+{% endif %}
+{% endblock %}

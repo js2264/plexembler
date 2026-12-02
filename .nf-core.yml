@@ -87,6 +87,10 @@ lint:
     - overrides/partials/search.html
     - src/plexembler/_report/base.html.j2
     - src/plexembler/_report/macros.html.j2
+    # plexembler's own report templates, on the kit's: the report kit renders
+    # them, never nf-core.
+    - src/plexembler/templates/species.html.j2
+    - src/plexembler/templates/pool.html.j2
     # bump-my-version's pattern for CITATION.cff's date: its doubled braces are
     # a format string's escapes (chromokit's template).
     - pyproject.toml

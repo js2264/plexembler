@@ -130,9 +130,9 @@ def test_the_report(files):
         "internal": 3,
         "ends_joined": 1,
     }
-    assert report.tables["chromosomes"].rows[0][4:] == (310, 280, 2, 155000)
+    assert report.tables["chromosomes"].rows[0][4:] == (310, 280, 2, 155000, None)
     # An uncertain centromere is no centromere in the karyotype.
-    assert report.tables["chromosomes"].rows[1][4:] == (0, 300, 1, None)
+    assert report.tables["chromosomes"].rows[1][4:] == (0, 300, 1, None, None)
     assert report.sections["centromeres"] == {
         "found": 1,
         "searched": 2,
@@ -220,7 +220,7 @@ def test_a_species_with_its_genome_alone(tmp_path: Path, files):
     assert report.sections["quality"] == {"busco_complete": None, "qv": None}
     assert report.sections["genome"]["t2t"] is None
     assert "telomeres" not in report.sections
-    assert report.tables["chromosomes"].rows[0][4:] == (None, None, None, None)
+    assert report.tables["chromosomes"].rows[0][4:] == (None,) * 5
     assert "centromeres" not in report.sections
     assert "ploidy" not in report.sections
     assert "expression" not in report.sections
@@ -300,7 +300,7 @@ def test_the_closest_genome_and_its_dotplot(tmp_path: Path, files):
     assert section["identity"] == round((1500000 * 99 + 500000 * 97) / 2000000, 2)
     assert report.tables["closest_genomes"].rows[1][:3] == (2, "NA", "my own yeast")
     assert report.tables["alignment_to_closest"].rows[1][4:6] == (50.0, 97.0)
-    assert report.plots == {"plot-dotplot": FIGURE}
+    assert report.plots["plot-dotplot"] == FIGURE
 
     outdir = tmp_path / "out"
     arguments = ["report", *map(str, files + extra), "-p", "Scer", "-o", str(outdir)]
@@ -395,3 +395,72 @@ def test_an_omark_summary_without_numbers(tmp_path: Path, caplog):
     report = build("Scer", None, files)
     assert report.sections["annotation"]["omark_single"] is None
     assert "no OMArk summary" in caplog.text
+
+
+def test_the_karyotype_and_the_ploidy_plots(files, tmp_path: Path):
+    """barrnap's rDNA, the ploidy's tables: the page's karyotype and plots."""
+    extra = tmp_path / "extra"
+    extra.mkdir()
+    gff = extra / "Scer_euk.gff"
+    gff.write_text(
+        "##gff-version 3\n"
+        "Scer_chr02\tbarrnap:0.9\trRNA\t450000\t451800\t0\t-\t.\tName=18S_rRNA\n"
+        "Scer_chr02\tbarrnap:0.9\trRNA\t452400\t455800\t0\t-\t.\tName=28S_rRNA\n",
+        encoding="ascii",
+    )
+    table = extra / "Scer.ploidy.tsv"
+    table.write_text(
+        "sequence\trole\tlength_bp\tdepth_ont\tcopies_ont\taneuploidy\n"
+        "Scer_chr01\tchromosome\t1500000\t40.0\t2.00\tnone\n"
+        "Scer_chr02\tchromosome\t1000000\t60.0\t3.00\tgain\n"
+        "Scer_chrM\torganelle\t85000\t900.0\t45.00\tNA\n",
+        encoding="ascii",
+    )
+    balance = extra / "Scer.allele_balance.tsv"
+    balance.write_text("balance\tont\n0.00\t1\n0.48\t40\n", encoding="ascii")
+    summary = extra / "Scer.ploidy.json"
+    summary.write_text(
+        json.dumps(
+            {
+                "declared": 2,
+                "ploidy": 2,
+                "balance": {"ont": {"per_kb": 1.2, "ploidy": 2}},
+            }
+        ),
+        encoding="ascii",
+    )
+    found = sort_files([*files, gff, table, balance, summary], "Scer")
+    assert (found.rrna, found.ploidy_table, found.allele_balance) == (
+        gff,
+        table,
+        balance,
+    )
+    report = build("Scer", "poolA", [*files, gff, table, balance, summary])
+    assert report.sections["genome"]["rdna_loci"] == 1
+    rows = {row[0]: row for row in report.tables["chromosomes"].rows}
+    assert rows["Scer_chr02"][-1] == (450000 + 455800) // 2
+    assert rows["Scer_chr01"][-1] is None
+    karyotype = report.plots["plot-karyotype"]["data"]
+    assert [trace["name"] for trace in karyotype] == [
+        "Sequence",
+        "Telomere",
+        "Centromere",
+        "rDNA",
+    ]
+    copies = report.plots["plot-copies"]
+    assert copies["data"][0]["x"] == ["Scer_chr01", "Scer_chr02"]
+    assert copies["layout"]["shapes"][0]["y0"] == 2
+    assert report.plots["plot-balance"]["data"][0]["y"] == [1, 40]
+    assert "plot-libraries" in report.plots
+    # The page: its sections, its plots' places, its labels.
+    outdir = tmp_path / "out"
+    arguments = ["report", *map(str, [*files, gff, table, balance, summary]), "-p", "Scer", "--pool", "poolA", "-o", str(outdir)]  # fmt: skip
+    result = CliRunner().invoke(cli, arguments)
+    assert result.exit_code == 0, result.output
+    page = (outdir / "Scer.report.html").read_text()
+    for anchor in ('id="contigs"', 'id="pool"', 'id="chromosomes"', 'id="ploidy"', 'id="plot-karyotype"', 'id="plot-copies"'):  # fmt: skip
+        assert anchor in page
+    assert "rDNA loci" in page and "Telomere to telomere" in page
+    # A species without its ploidy's tables: its section, no plot.
+    plain = build("Scer", "poolA", [*files, summary])
+    assert "ploidy" in plain.sections and "plot-copies" not in plain.plots

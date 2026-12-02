@@ -1052,8 +1052,21 @@ genes (`<species>.genes.tsv`), BUSCO on its proteins
 (`short_summary.*.<species>.proteins.faa.txt`), its pairs on genes
 (`<species>.counts.tsv`), its closest known genome (`<species>.closest.tsv`)
 and how it aligns to it (`<species>.dotplot.tsv`, and the dotplot,
-`<species>.dotplot.json`, which the page draws). A file it is not given leaves
-its numbers `NA`.
+`<species>.dotplot.json`, which the page draws), its telomeres and
+centromeres (`<species>.telomeres.tsv`, `<species>.centromeres.tsv`), its
+ploidy (`<species>.ploidy.json`, `.ploidy.tsv` and `.allele_balance.tsv`) and
+barrnap's rRNA genes (`<species>_euk.gff`), its rDNA loci: 18S, 5.8S and 28S
+genes within 20 kb of each other, the 5S genes, dispersed in some yeasts,
+left out. A file it is not given leaves its numbers `NA`.
+
+Its page is plexembler's own template on chromokit's report kit: the species'
+contigs, its share of each library, its chromosomes, their scaffolding, its
+genome's quality, its genes, their expression, its ploidy and its closest
+known genome, each a section, and its plots, drawn by plotly.js: its
+karyotype (each chromosome and organelle to scale, its telomeres, its
+centromere, two on a dicentric chromosome, and its rDNA loci), its share of
+each library, its chromosomes' copies and its heterozygous sites' allele
+balance, and the dotplot.
 
 ```bash
 plexembler report Scer.* poolA.* short_summary.* -p Scer --pool poolA -o Scer/
@@ -1071,6 +1084,45 @@ its log.
 | `-p, --prefix` | (required) | The species' ID, which its files' names start with and which names the report. |
 | `--pool` | | The species' pool, which starts its pool's files' names. |
 | `-o, --outdir` | (required) | The folder of the report and the log. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `pool-report` { #pool-report }
+
+Writes a pool's report from the files the pipeline wrote for it and for its
+species, each known by its name: each library's split on the final genomes,
+and each RNA-seq library's (`<pool>.<library>.split.json`); the ANI of each two
+of its species (`<pool>.ani_pairs.tsv`); the screen's verdicts
+(`<pool>.screen.tsv`); its Hi-C map's checks by species and its contacts
+between species (metacooler's `<pool>.genome.qc.species.tsv` and
+`<pool>.genome.network.tsv`); each species' report (`<species>.report.txt`);
+and each species' genes' reads shared with another species
+(`<species>.ambiguous.tsv`, Salmon's).
+
+```bash
+plexembler pool-report poolA.* Scer.report.txt Spar.report.txt Scer.ambiguous.tsv -p poolA -o pools/poolA/ -t poolA-wgs=wgs -t poolA-hic=hic
+```
+
+It writes chromokit's three files ([format](formats.md#the-report-of-a-pool)):
+`poolA.report.txt`; `poolA.report_mqc.yaml`, the pool's row of MultiQC's
+General Statistics table (its species and libraries, the ANI of its two
+closest species, its Hi-C contacts between species); and `poolA.report.html`,
+its page: each species with its genome and quality, its name a link to its
+own page (`<species-root>/<species>/<species>.report.html`, as the pipeline's
+results lay them out); each library's pairs, a share by species and those no
+species could take (ambiguous, between species, divergent, unmapped), a
+stacked bar each; the ANI between the species and their Hi-C contacts with
+each other, as heatmaps; the screen's verdicts by species; and the genes whose
+reads another species' transcripts explain too, a quarter of them or more.
+
+| Option | Default | Description |
+|---|---|---|
+| `FILES` | (required) | The pool's files, and its species'. |
+| `-p, --prefix` | (required) | The pool's ID, which its files' names start with and which names the report. |
+| `-o, --outdir` | (required) | The folder of the report and the log. |
+| `-t, --type` | | A library's type, LIBRARY=TYPE (wgs, hic or rnaseq, as the libraries' samplesheet gives it), for its table of libraries. |
+| `--species-root` | `../../species` | The species' folders, from the report's: each species' page is <root>/<species>/<species>.report.html, which its name links to. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |

@@ -59,6 +59,10 @@ output:
       type: file
       description: |
         Each pool's Hi-C map, its genomes its species (metacooler), on the contigs and on the final genomes. Structure: [ val(meta), path(metacool) ]
+  - pool_checks:
+      type: file
+      description: |
+        Each pool's Hi-C map's checks by species and its contacts between species (metacooler qc and network). Structure: [ val(meta), path(tsv) ]
   - multiqc_files:
       type: file
       description: |
