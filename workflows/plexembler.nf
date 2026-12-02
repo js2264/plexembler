@@ -12,6 +12,7 @@ include { CONTIGS                } from '../subworkflows/local/contigs'
 include { POOL_DECONVOLVE        } from '../subworkflows/local/pool_deconvolve'
 include { POLISH_SR              } from '../subworkflows/local/polish_sr'
 include { SCREEN                 } from '../subworkflows/local/screen'
+include { METACOOLER_REASSIGN    } from '../modules/local/metacooler/reassign/main'
 include { POOL_DECONVOLVE as POOL_DECONVOLVE_SCREENED } from '../subworkflows/local/pool_deconvolve'
 include { POOL_DECONVOLVE as POOL_DECONVOLVE_GENOME   } from '../subworkflows/local/pool_deconvolve'
 include { TELOMERES              } from '../subworkflows/local/telomeres'
@@ -137,6 +138,18 @@ workflow PLEXEMBLER {
     //
     SCREEN(CONTIGS.out.contigs, ONT_READS.out.reads, POOL_DECONVOLVE.out.contacts)
     ch_multiqc_files = ch_multiqc_files.mix(SCREEN.out.multiqc_files)
+
+    //
+    // MODULE: the pool's Hi-C map on its contigs, each contig in the species
+    // the screen gave it: a moved contig in its new species, a dropped one in
+    // none (metacooler reassign)
+    //
+    METACOOLER_REASSIGN(
+        POOL_DECONVOLVE.out.pool_map
+            .map { meta, map -> [meta.pool, meta, map] }
+            .join(SCREEN.out.table.map { meta, table -> [meta.id, table] })
+            .map { _pool, meta, map, table -> [meta + [id: "${meta.pool}.screened".toString()], map, table] }
+    )
 
     //
     // SUBWORKFLOW: the pool split again, on the screened contigs: the pairs
@@ -301,6 +314,8 @@ workflow PLEXEMBLER {
         SCAFFOLD.out.genome,
         ONT_READS.out.reads,
         POOL_DECONVOLVE_GENOME.out.bams.filter { meta, _bam, _bai -> meta.type == 'wgs' },
+        RNASEQ.out.reads,
+        RNASEQ.out.genomes,
         params.rnaseq_strandedness,
     )
     ch_multiqc_files = ch_multiqc_files.mix(EXPRESSION.out.multiqc_files)

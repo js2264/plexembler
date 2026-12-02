@@ -115,6 +115,26 @@ follow [semantic versioning](https://semver.org).
   against the contigs (each part within its contig, none used twice), keeps
   each part the layout leaves out as an unplaced sequence, and writes the
   scaffolds it lays out.
+- **Salmon's TPM** (milestone 5): each pooled RNA-seq library is quantified
+  by Salmon against its pool's transcripts (each species' spliced by gffread,
+  `species/<species>/annotation/<species>.transcripts.fasta`), every species'
+  genome as decoy, so that a read two species' genes could both explain is
+  shared by its EM rather than left out by the split
+  (`pools/<pool>/expression/salmon/`). Each species' `<species>.tpm.tsv` is now
+  Salmon's, within the species; the counts stay featureCounts', on the split's
+  pairs. A new table, `<species>.ambiguous.tsv`, gives each gene's share of
+  its reads another species' transcripts could explain too.
+  `plexembler expression --salmon` (a new option) reads Salmon's folders.
+- **The pool's Hi-C map** (milestone 2): every Hi-C pair of a pool, those
+  between species included, on every species' contigs and on their final
+  genomes, deduplicated as each species' map's are, as a `.metacool` whose
+  genomes are the species (metacooler, in Seqera Containers' image of its
+  PyPI release): `pools/<pool>/hic/`, with its checks in `qc/` (its quality
+  species by species, each species' P(s), the contacts between species) and
+  its report, the final genomes' a row of MultiQC's. The contigs' map is
+  written again as the screen assigned them, `<pool>.screened.metacool`: a
+  moved contig in its new species, a dropped one in none (metacooler
+  `reassign`).
 
 ### Fixed
 

@@ -55,6 +55,8 @@ nextflow_workflow {
                 { assert reads.sort() == ['sp1.hic.false', 'sp1.hic.true', 'sp1.wgs.false', 'sp1.wgs.true', 'sp2.hic.false', 'sp2.hic.true', 'sp2.wgs.false', 'sp2.wgs.true'] },
                 { assert workflow.out.split.size() == 2 },
                 { assert workflow.out.contacts.size() == 1 },
+                // The pool's Hi-C map, its genomes its species, on the contigs.
+                { assert workflow.out.pool_map.collect { meta, _map -> meta.id } == ['pool.contigs'] },
             )
         }
     }
@@ -106,6 +108,7 @@ nextflow_workflow {
                 { assert workflow.out.reads.size() == 0 },
                 { assert bams.sort() == ['sp1.wgs.genome', 'sp2.wgs.genome'] },
                 { assert workflow.out.split.size() == 2 },
+                { assert workflow.out.pool_map.collect { meta, _map -> meta.id } == ['pool.genome'] },
             )
         }
     }

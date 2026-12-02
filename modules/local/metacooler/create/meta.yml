@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "metacooler_create"
+description: A pool's Hi-C map whose genomes are its species, from its pairs on every species' contigs (metacooler create pairs)
+keywords:
+  - hi-c
+  - metagenomics
+  - pool
+tools:
+  - "metacooler":
+      description: "Hi-C maps of metagenomes and pools, as .metacool files"
+      homepage: "https://github.com/js2264/metacooler"
+      documentation: "https://github.com/js2264/metacooler"
+      tool_dev_url: "https://github.com/js2264/metacooler"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The pool's meta map
+    - pairs:
+        type: file
+        description: The pool's deduplicated Hi-C pairs on every species' contigs, 4DN pairs, a file per library
+        pattern: "*.pairs{,.gz}"
+    - fai:
+        type: file
+        description: The contigs' index, each contig named <species>_<contig>
+        pattern: "*.fai"
+output:
+  metacool:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${prefix}.metacool:
+          type: file
+          description: The pool's map, a genome per species
+          pattern: "*.metacool"
+  contigs:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${prefix}.contigs.tsv:
+          type: file
+          description: Each contig's species
+          pattern: "*.contigs.tsv"
+  versions_metacooler:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - metacooler:
+          type: string
+          description: The tool
+      - "metacooler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - metacooler:
+          type: string
+          description: The tool
+      - "metacooler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

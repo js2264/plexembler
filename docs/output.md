@@ -13,18 +13,19 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   │                  the table of candidates
 │   ├── genome/        (now) <species>.fa.gz (+ .fai, .gzi), <species>.agp,
 │   │                  <species>.chrom.sizes, <species>.names.tsv,
-│   │                  <species>.softmasked.fa, qc/ (its telomeres among its checks);
-│   │                  later <species>.chrM.fa.gz
+│   │                  <species>.softmasked.fa, qc/ (its telomeres and centromeres
+│   │                  among its checks); later <species>.chrM.fa.gz
 │   ├── annotation/    (now) <species>.gtf.gz, <species>.gff3.gz, <species>.proteins.faa.gz,
-│   │                  <species>.cds.fna.gz, <species>.genes.tsv, <species>.functions.tsv,
-│   │                  repeats/, ncrna/, qc/, genetic_code/, functions/, mitochondrion/;
-│   │                  later centromeres.bed
+│   │                  <species>.cds.fna.gz, <species>.transcripts.fasta,
+│   │                  <species>.genes.tsv, <species>.functions.tsv, repeats/, ncrna/,
+│   │                  qc/, genetic_code/, functions/, mitochondrion/
 │   ├── rnaseq/        (now) <species>.<library>.bam (+ .bai): its pairs of each pooled
 │   │                  RNA-seq library, on its genome
 │   ├── hic/           (now) <species>.mcool, <species>.pairs.gz and their stats; qc/,
 │   │                  the map's report (chromosomix); later <species>.hic,
 │   │                  <species>.pretext, maps (PNG)
-│   ├── expression/    (now) <species>.counts.tsv, <species>.tpm.tsv: genes × RNA-seq libraries
+│   ├── expression/    (now) <species>.counts.tsv, <species>.tpm.tsv (Salmon's),
+│   │                  <species>.ambiguous.tsv: genes × RNA-seq libraries
 │   ├── closest/       (now) its closest known genomes, and its dotplot
 │   │                  against the first: <species>.closest.tsv, <species>.dotplot.svg
 │   ├── variation/     heterozygous sites, ploidy and per-chromosome depth
@@ -48,7 +49,10 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   │                  contigs/, their screened/ contigs and their final genome/:
 │   │                  their shares, ambiguous pairs, pairs between species, epsilon
 │   ├── screen/        (now) each contig's verdict: kept, moved, dropped, organelle
-│   ├── hic/           the pool's map, a .metacool whose genomes are its species
+│   ├── expression/    (now) salmon/: each RNA-seq library's quantification (Salmon)
+│   ├── hic/           (now) the pool's map, a .metacool whose genomes are its
+│   │                  species, on its contigs (as assembled, and as screened)
+│   │                  and on its final genomes; qc/
 │   └── comparative/   orthogroups, species tree, synteny
 ├── multiqc/           multiqc_report.html (now): every step, every species and pool
 └── pipeline_info/     (now) software versions, Nextflow's reports, parameters
@@ -156,6 +160,26 @@ with the same tables: each species' share of each library, in its report and in
 MultiQC, is that third split's. Each species' WGS pairs are kept there as its
 alignments on its genome, its depth's track (`species/<species>/tracks/`), and
 Hi-C's pairs are counted alone: no FASTQ, no pair held out.
+
+### The pool's Hi-C map
+
+`pools/<pool>/hic/`: every Hi-C pair of the pool, those between species
+included, on every species' contigs (`<pool>.contigs.metacool`) and on their
+final genomes (`<pool>.genome.metacool`): each library's pairs from its
+alignment for the split, parsed and deduplicated as each species' map's are
+(pairtools), binned at `--map_resolution`, a map whose genomes are the species
+([metacooler](https://github.com/js2264/metacooler) `create pairs`, each
+contig's species its name's first word), which chromosomix opens as it opens a
+metagenome's; and `<pool>.<stage>.contigs.tsv`, each contig's species.
+`<pool>.screened.metacool` is the contigs' map with each contig in the species
+the screen gave it (metacooler `reassign`; its contacts are not binned again): a
+moved contig in its new species, under its old name, and a dropped one in none
+(`__unbinned__`).
+`pools/<pool>/hic/qc/`: its checks (metacooler): `<pool>.<stage>.qc.json` and
+`.qc.species.tsv`, its contacts' quality, species by species; `.ps.tsv` and
+`.ps.svg`, each species' contact probability against distance, P(s);
+`.network.tsv`, the contacts between species, the noise between them; and its
+report (`.report.txt`, `.report.html`), the final genomes' a row of MultiQC's.
 
 ### Short-read polishing
 
@@ -374,14 +398,27 @@ mitochondrion's genes; and the annotation's checks.
 
 Each species' read pairs of each pooled RNA-seq library, counted on its genes
 by [featureCounts](https://subread.sourceforge.net) (exons, by gene,
-`--rnaseq_strandedness`), and its tables written by
-[`plexembler expression`](cli.md#expression).
+`--rnaseq_strandedness`); and each pooled library quantified by
+[Salmon](https://combine-lab.github.io/salmon/) against its pool's transcripts
+(each species' spliced by [gffread](https://github.com/gpertea/gffread)),
+every species' genome as decoy, its library type found from the reads: its EM
+shares a read two species' genes could both explain, a pair the split leaves
+out. The tables are written by [`plexembler expression`](cli.md#expression).
 
 - `species/<species>/expression/<species>.counts.tsv`: the pairs, genes by
   libraries, each library's column named `<condition>_<replicate>`, after each
   gene's length.
-- `species/<species>/expression/<species>.tpm.tsv`: the TPM, within the
-  species, from the counts and the genes' lengths.
+- `species/<species>/expression/<species>.tpm.tsv`: the TPM, Salmon's, within
+  the species: each gene's, as a share of the species' genes', times a million.
+- `species/<species>/expression/<species>.ambiguous.tsv`: each gene's share of
+  the reads it could explain that another species' transcripts could explain
+  too (Salmon's equivalence classes), by library.
+- `species/<species>/annotation/<species>.transcripts.fasta`: each transcript's
+  spliced sequence, which Salmon quantifies.
+- `pools/<pool>/expression/salmon/<library>/`: Salmon's quantification of
+  each pooled library: `quant.sf` (transcripts), `quant.genes.sf` (genes),
+  `lib_format_counts.json` (the library type it found), `aux_info/` (its
+  equivalence classes, `eq_classes.txt.gz`), and MultiQC's section.
 - `species/<species>/expression/featurecounts/`: featureCounts' table and its
   summary.
 - `species/<species>/tracks/`: [deepTools](https://deeptools.readthedocs.io)'

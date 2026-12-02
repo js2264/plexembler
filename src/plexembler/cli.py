@@ -1734,6 +1734,16 @@ def functions_command(
     show_default=True,
     help="The fewest pairs that make a gene detected, in MultiQC's table.",
 )
+@click.option(
+    "-s",
+    "--salmon",
+    "salmon",
+    multiple=True,
+    callback=_labels,
+    help="A library's Salmon folder, LIBRARY=FOLDER (quant.genes.sf, "
+    "aux_info/eq_classes.txt): its TPM, Salmon's, and each gene's reads shared "
+    "with another species.",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -1743,6 +1753,7 @@ def expression_command(
     outdir: Path,
     labels: dict[str, str],
     min_count: int,
+    salmon: dict[str, str],
     force: bool,
     verbose: bool,
     quiet: bool,
@@ -1757,14 +1768,21 @@ def expression_command(
         "outdir": outdir,
         "labels": ",".join(f"{k}={v}" for k, v in labels.items()),
         "min_count": min_count,
+        "salmon": ",".join(f"{k}={v}" for k, v in salmon.items()),
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
             table = read_featurecounts(counts, prefix, labels)
+            folders = {labels.get(k, k): Path(v) for k, v in salmon.items()}
+            unknown = sorted(set(folders) - set(table.libraries))
+            if unknown:
+                raise ValueError(
+                    f"Salmon's libraries not in the counts: {', '.join(unknown)}"
+                )
+            write_outputs(table, outdir, prefix, min_count, folders)
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error
-        write_outputs(table, outdir, prefix, min_count)
 
 
 @cli.command(name="closest", context_settings=CONTEXT_SETTINGS)

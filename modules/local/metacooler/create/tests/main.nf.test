@@ -1,0 +1,34 @@
+nextflow_process {
+
+    name "Test process METACOOLER_CREATE"
+    script "../main.nf"
+    process "METACOOLER_CREATE"
+
+    tag "modules"
+    tag "modules_local"
+    tag "metacooler"
+    tag "metacooler/create"
+
+    test("a pool's pairs - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                def fai = file("\${launchDir}/pool.fa.fai")
+                fai.text = 'sp1_contig_1\\t1000\\t0\\t60\\t61\\nsp2_contig_1\\t2000\\t0\\t60\\t61\\n'
+                input[0] = [ [ id: 'pool.genome', pool: 'pool' ], [ file('${moduleDir}/main.nf'), file('${moduleDir}/meta.yml') ], fai ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.metacool.size() == 1 },
+                { assert path(process.out.contigs[0][1]).readLines() == ['sp1_contig_1\tsp1', 'sp2_contig_1\tsp2'] },
+            )
+        }
+    }
+}

@@ -90,8 +90,20 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/annotation/sp1.genes.tsv").readLines().size() > 5 },
                 { assert path("$outputDir/species/sp2/annotation/sp2.proteins.faa.gz").exists() },
                 { assert path("$outputDir/species/sp1/annotation/qc/agat/sp1.agat.stats.txt").exists() },
-                // Its expression and tracks (M5).
+                // Its expression and tracks (M5): Salmon's TPM on the pooled
+                // library, and each gene's share of reads another species'
+                // transcripts explain too.
                 { assert path("$outputDir/species/sp1/expression/sp1.counts.tsv").readLines()[0] == 'gene\tlength_bp\tYPD_1' },
+                { assert path("$outputDir/species/sp1/expression/sp1.tpm.tsv").readLines()[0] == 'gene\tYPD_1' },
+                { assert path("$outputDir/species/sp1/expression/sp1.ambiguous.tsv").readLines()[0] == 'gene\tYPD_1' },
+                { assert path("$outputDir/species/sp1/annotation/sp1.transcripts.fasta").exists() },
+                { assert path("$outputDir/pools/pool/expression/salmon/rna-ypd-1/quant.genes.sf").exists() },
+                // The pool's Hi-C map, its genomes its species: on the
+                // contigs, and on the final genomes with its report (M2).
+                { assert path("$outputDir/pools/pool/hic/pool.contigs.metacool").exists() },
+                { assert path("$outputDir/pools/pool/hic/pool.screened.metacool").exists() },
+                { assert path("$outputDir/pools/pool/hic/pool.genome.metacool").exists() },
+                { assert path("$outputDir/pools/pool/hic/qc/pool.genome.qc.species.tsv").exists() },
                 { assert path("$outputDir/species/sp1/tracks/sp1.ont.bigWig").exists() },
                 { assert path("$outputDir/species/sp1/tracks/sp1.rna-ypd-1.forward.bigWig").exists() },
                 // Its WGS pairs, split on its genome, as its depth's track.
@@ -135,6 +147,9 @@ nextflow_pipeline {
                 { assert path("$outputDir/species/sp1/tracks/sp1.wgs.bigWig").exists() },
                 { assert path("$outputDir/pools/pool/deconvolution/genome/pool.wgs.split.tsv").exists() },
                 { assert path("$outputDir/species/sp1/genome/qc/centromeres/sp1.centromeres.bed").exists() },
+                { assert path("$outputDir/species/sp2/expression/sp2.ambiguous.tsv").exists() },
+                { assert path("$outputDir/pools/pool/hic/pool.genome.metacool").exists() },
+                { assert path("$outputDir/pools/pool/hic/pool.screened.metacool").exists() },
                 { assert path("$outputDir/pipeline_info/plexembler_software_mqc_versions.yml").text.contains('SOURMASH_DOWNLOAD') },
                 { assert path("$outputDir/species/sp1/closest/sp1.closest.tsv").exists() },
                 { assert path("$outputDir/species/sp1/closest/sp1.dotplot.svg").exists() },

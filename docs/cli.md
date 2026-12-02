@@ -846,13 +846,29 @@ its own pairs alone): the counts, genes × libraries, after each gene's length
 within the species: each gene's pairs over its length, as a share of the
 library's sum, times a million.
 
+With `--salmon`, each library's Salmon folder, its TPM is Salmon's instead.
+Salmon quantifies the pooled library against its pool's transcripts, every
+species' genome as decoy (the pipeline's `SALMON_QUANT`), and shares by its
+EM a read that two species' genes could both explain, where the split leaves
+that read out. Each gene's TPM is its gene-level TPM (`quant.genes.sf`), as a
+share of its species' genes', times a million. And each gene's share of the
+reads it could explain that another species' transcripts could explain too is
+written, from Salmon's equivalence classes (`aux_info/eq_classes.txt`, gzipped
+or not, from `--dumpEq`): a gene of the pair of a genus, its ortholog's reads
+mixed with its own, shares more of them. A transcript's species is its name's
+first word (`<species>_<gene>-T<n>`, as [`genes`](#genes) names them), and its
+gene, its name before `-T<n>`. A library without a folder keeps the counts' TPM.
+
 ```bash
 plexembler expression Scer.featureCounts.tsv -p Scer -o Scer/ -l rna-ypd-1=YPD_1 -l rna-gal-1=GAL_1
+plexembler expression Scer.featureCounts.tsv -p Scer -o Scer/ -l rna-ypd-1=YPD_1 -s rna-ypd-1=salmon/rna-ypd-1
 ```
 
 It writes `Scer.counts.tsv` (`gene`, `length_bp`, a column per library) and
 `Scer.tpm.tsv` (`gene`, a column per library), each library's column named by
-`--label`, `<condition>_<replicate>` in the pipeline; its MultiQC table (each
+`--label`, `<condition>_<replicate>` in the pipeline; with `--salmon`,
+`Scer.ambiguous.tsv` (`gene`, a column per library, `NA` for a gene no read
+was compatible with, or a library without a folder); its MultiQC table (each
 library's pairs on genes and genes detected) and its log.
 
 | Option | Default | Description |
@@ -862,6 +878,7 @@ library's pairs on genes and genes detected) and its log.
 | `-o, --outdir` | (required) | The folder of the tables and the log. |
 | `-l, --label` | | A library's column name, LIBRARY=LABEL (rna-ypd-1=YPD_1); the library's ID otherwise. |
 | `--min-count` | `10` | The fewest pairs that make a gene detected, in MultiQC's table. |
+| `-s, --salmon` | | A library's Salmon folder, LIBRARY=FOLDER (quant.genes.sf, aux_info/eq_classes.txt): its TPM, Salmon's, and each gene's reads shared with another species. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |

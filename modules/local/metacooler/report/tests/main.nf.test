@@ -1,0 +1,83 @@
+nextflow_process {
+
+    name "Test process METACOOLER_REPORT"
+    script "../main.nf"
+    process "METACOOLER_REPORT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "metacooler"
+    tag "metacooler/report"
+
+    test("a pool's map of two species") {
+
+        setup {
+            run("METACOOLER_CREATE") {
+                script "../../create/main.nf"
+                process {
+                    """
+                    // Two species: pairs within each one's contig, and a few
+                    // between them.
+                    def random = new Random(1)
+                    def rows = (0..<300).collect { i ->
+                        def a = random.nextInt(9000) + 1
+                        'r' + i + '\\tsp1_contig_1\\t' + a + '\\tsp1_contig_1\\t' + (a + random.nextInt(900) + 1) + '\\t+\\t-\\tUU'
+                    } + (0..<200).collect { i ->
+                        def a = random.nextInt(19000) + 1
+                        's' + i + '\\tsp2_contig_1\\t' + a + '\\tsp2_contig_1\\t' + (a + random.nextInt(900) + 1) + '\\t+\\t-\\tUU'
+                    } + (0..<20).collect { i ->
+                        't' + i + '\\tsp1_contig_1\\t' + (random.nextInt(9000) + 1) + '\\tsp2_contig_1\\t' + (random.nextInt(19000) + 1) + '\\t+\\t-\\tUU'
+                    }
+                    def pairs = file("\${launchDir}/pool.pairs")
+                    pairs.text = '## pairs format v1.0.0\\n#shape: upper triangle\\n' +
+                        '#chromsize: sp1_contig_1 10000\\n#chromsize: sp2_contig_1 20000\\n' +
+                        '#columns: readID chrom1 pos1 chrom2 pos2 strand1 strand2 pair_type\\n' + rows.join('\\n') + '\\n'
+                    def fai = file("\${launchDir}/pool.fa.fai")
+                    fai.text = 'sp1_contig_1\\t10000\\t0\\t60\\t61\\nsp2_contig_1\\t20000\\t0\\t60\\t61\\n'
+                    input[0] = [ [ id: 'pool.genome', pool: 'pool' ], [ pairs ], fai ]
+                    """
+                }
+            }
+        }
+
+        when {
+            process {
+                """
+                input[0] = METACOOLER_CREATE.out.metacool
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                // The contacts between species, and each species' own.
+                { assert path(process.out.network[0][1]).readLines() == ['node1\tnode2\tvalue', 'sp1\tsp1\t300', 'sp1\tsp2\t20', 'sp2\tsp2\t200'] },
+                { assert path(process.out.qc_species[0][1]).readLines().collect { line -> line.split('\t')[0] } == ['name', 'sp1', 'sp2'] },
+                { assert path(process.out.multiqc[0][1]).text.contains('pool.genome') },
+                { assert path(process.out.report[0][1]).text.contains('[report]') },
+            )
+        }
+    }
+
+    test("a pool's map - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id: 'pool.genome', pool: 'pool' ], file('${moduleDir}/main.nf') ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.multiqc.size() == 1 },
+                { assert process.out.network.size() == 1 },
+            )
+        }
+    }
+}
