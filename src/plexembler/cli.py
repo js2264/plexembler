@@ -546,6 +546,14 @@ def ani_command(
     show_default=True,
     help="The gzip level of the FASTQ files.",
 )
+@click.option(
+    "--write",
+    type=click.Choice(["reads", "alignments", "none"]),
+    default=None,
+    help="What is written of each species' pairs: reads (FASTQ, holding pairs out), "
+    "alignments (SAM of its own sequences) or none (the tables alone). "
+    "[default: alignments for rnaseq, reads otherwise]",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -560,6 +568,7 @@ def split_command(
     holdout: float,
     dedup: bool,
     compress_level: int,
+    write: str | None,
     force: bool,
     verbose: bool,
     quiet: bool,
@@ -579,6 +588,7 @@ def split_command(
         "holdout": holdout,
         "dedup": dedup,
         "compress_level": compress_level,
+        "write": write,
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
@@ -594,6 +604,7 @@ def split_command(
                     holdout,
                     dedup,
                     compress_level,
+                    write,
                 )
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error

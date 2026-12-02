@@ -3,7 +3,9 @@
 // deconvolution): every species' contigs in one reference; each WGS and Hi-C
 // library aligned to it at once (bwa-mem2; -5SP for Hi-C); each pair given to
 // the species of its mates, unique and near-identical (plexembler split).
-// Reused at each stage whose contigs change (docs/plan.md, M2 and M3).
+// Reused at each stage whose contigs change (docs/plan.md, M2 and M3): the
+// contigs, the screened contigs, and the final genomes, where each species'
+// WGS pairs are written as its alignments, its depth's track.
 //
 
 include { CAT_FASTQ        } from '../../../modules/nf-core/cat/fastq/main'
@@ -100,8 +102,24 @@ workflow POOL_DECONVOLVE {
             ]
         }
 
+    // Each species' alignments of each library, on its own sequences (on the
+    // final genomes, its WGS pairs: --write alignments, conf/modules.config).
+    def ch_species_bams = PLEXEMBLER_SPLIT.out.bam
+        .join(PLEXEMBLER_SPLIT.out.bai)
+        .flatMap { meta, bams, bais ->
+            def indexes = [bais].flatten().collectEntries { bai -> [bai.name - '.bai', bai] }
+            [bams].flatten().collect { bam ->
+                [
+                    [id: bam.name.tokenize('.')[0], pool: meta.pool, library: meta.id, type: meta.type, stage: stage],
+                    bam,
+                    indexes[bam.name],
+                ]
+            }
+        }
+
     emit:
     reads      = ch_species_reads                // channel: [ val(meta), [ path(R1), path(R2) ] ], per species, library and part (meta.holdout)
+    bams       = ch_species_bams                 // channel: [ val(meta), path(bam), path(bai) ], per species and library, when written as alignments
     split      = PLEXEMBLER_SPLIT.out.json       // channel: [ val(meta), path(json) ], per library
     table      = PLEXEMBLER_SPLIT.out.table      // channel: [ val(meta), path(tsv) ]
     reference  = CAT_REFERENCE.out.file_out            // channel: [ val(meta), path(fasta) ], per pool

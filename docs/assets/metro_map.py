@@ -264,6 +264,8 @@ STATIONS = [
     Station(574, (Y2,), own("finalize", "select"), "above"),
     Station(484, (Y2,), tool("gfastats", "BUSCO", "Merqury"), "above"),
     Station(394, (Y2,), [[("tidk", "")], [("telomeres", "own")]], "above"),
+    # The pool split on the final genomes: each species' WGS depth.
+    Station(298, (Y2,), [[("bwa-mem2", "")], [("split", "own")]], "above"),
     Station(624, (Y2 + S,), tool("bwa-mem2", "pairtools")),
     Station(538, (Y2 + S,), tool("cooler")),
     Station(444, (Y2 + S,), tool("chromosomix"), optional=True),

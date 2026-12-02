@@ -72,6 +72,15 @@ follow [semantic versioning](https://semver.org).
   the mitochondrion's genes. Codetta and MFannot have no conda package: conda's
   profiles refuse `--codetta_db` and `--mito_annotator mfannot`, and leave
   MFannot out.
+- **Each species' WGS depth, as a track** (milestones 3 and 5): the pool is
+  split a third time, on the final genomes (`pools/<pool>/deconvolution/genome/`):
+  each species' WGS pairs kept as its alignments on its genome, with no second
+  alignment, and each library's depth written as `<species>.<library>.bigWig`
+  in `species/<species>/tracks/`, and in the browser's store; Hi-C's pairs
+  counted alone. Each species' share of each library, in its report and in
+  MultiQC, is now that third split's, on its genome, where it was the screened
+  contigs'. `plexembler split --write` (`reads`, `alignments` or `none`) says
+  what is written of each species' pairs.
 
 ### Fixed
 

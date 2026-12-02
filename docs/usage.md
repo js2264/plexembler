@@ -267,6 +267,11 @@ telomeres left inside a sequence. A second scaffolder, to check the first, is
 to come; until then, look at each species' map before trusting its
 chromosomes.
 
+The pool is then split a third time, on the final genomes: each species' share
+of each library, as its report and MultiQC give it, and its WGS pairs, kept as
+its alignments on its genome, its depth's track ([expression and
+tracks](#expression)).
+
 ## Annotation
 
 Each species' genome is annotated (milestone 4 of the [plan](plan.md);
@@ -358,8 +363,10 @@ The TPM are within each species, from its own pairs alone: a pair the split
 could not give to one species is in neither's. There is no differential
 expression: the tables are made for it.
 
-Each species' tracks go beside them: each library's coverage on each strand,
-and the nanopore reads' depth, as bigWig.
+Each species' tracks go beside them: each RNA-seq library's coverage on each
+strand, each WGS library's depth and the nanopore reads' depth, as bigWig.
+The WGS pairs are the pool's, split a third time on the final genomes: each
+species' own, kept as its alignments on its genome.
 
 ## Reports and the browser
 

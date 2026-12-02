@@ -49,9 +49,9 @@ fixed.) A pull request that ticks a box, or adds one, updates these tables
 | M0 · Foundations | 8 of 9 | (none) | (none) | 0.5.0 |
 | M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | 0.5.0: done |
 | M2 · The pool, split | 7 of 11 | passes | passes | 0.5.0, in part |
-| M3 · Chromosomes | 6 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
+| M3 · Chromosomes | 7 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
 | M4 · Annotation | 9 of 9 | passes | passes | 0.5.0, in part; the rest unreleased |
-| M5 · Expression and tracks | 1 of 3 | passes | passes | 0.5.0, in part |
+| M5 · Expression and tracks | 2 of 3 | passes | passes | 0.5.0, in part; one box unreleased |
 | M6 · Reports and extras | 3 of 9 | (none) | (none) | 0.5.0, in part |
 
 | Track | Boxes ticked |
@@ -492,9 +492,13 @@ its Hi-C maps.
       extension (teloclip, local) behind `--close_gaps` and
       `--extend_telomeres`; a related reference (`--orient_reference`) to
       orient the chromosomes (`ragtag`), never reorder them.
-- [ ] **The pool on the final genomes** (a third `POOL_DECONVOLVE`: WGS, Hi-C).
-      The second, on the screened contigs, is done: the pairs each species is
-      scaffolded and mapped with.
+- [x] **The pool on the final genomes** (a third `POOL_DECONVOLVE`: WGS, Hi-C):
+      each species' WGS pairs written as its alignments on its genome
+      (`plexembler split --write alignments`), its depth's track (M5), with no
+      second alignment; Hi-C counted alone (`--write none`). Its tables, each
+      species' share of each library on its genome, are MultiQC's and the
+      reports'. The second split, on the screened contigs, gives the pairs each
+      species is polished, scaffolded and mapped with.
 - [ ] **Maps:** `cooler cload pairs`, `zoomify --balance` (`.mcool`, done:
       `species/<species>/hic/`); to come, `.hic`
       (hictk, local); `.pretext` and PNG (`pretextmap`, `pretextsnapshot`); the
@@ -603,9 +607,10 @@ tracks. Differential expression is out of scope (Decisions).
       TPM, from featureCounts' counts and the genes' lengths, the split's
       pairs alone; to come: Salmon's EM for the shared reads, and each gene's
       ambiguous fraction.
-- [ ] **Tracks:** bigWig of the RNA-seq (by strand), the WGS and the nanopore
-      reads (`deeptools bamCoverage`, `mosdepth`). The RNA-seq's and the
-      nanopore reads' done; the WGS', to come.
+- [x] **Tracks:** bigWig of the RNA-seq (by strand), the WGS and the nanopore
+      reads (`deeptools bamCoverage`): each WGS library's depth from the pool's
+      split on the final genomes, `<species>.<library>.bigWig`, in the
+      browser's store too.
 
 **Done when**, on the benchmark pool's simulated RNA-seq (known TPMs):
 Spearman's ρ ≥ 0.9 for every species.

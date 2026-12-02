@@ -28,8 +28,8 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   ├── closest/       (now) its closest known genomes, and its dotplot
 │   │                  against the first: <species>.closest.tsv, <species>.dotplot.svg
 │   ├── variation/     heterozygous sites, ploidy and per-chromosome depth
-│   ├── tracks/        (now) coverage of the RNA-seq, by strand, and the nanopore reads'
-│   │                  depth (bigWig); later the WGS'
+│   ├── tracks/        (now) coverage of the RNA-seq, by strand, and the WGS
+│   │                  libraries' and the nanopore reads' depth (bigWig)
 │   ├── contigs/       (now) <species>.contigs.fa.gz: screened, its organelle named
 │   │                  <species>_chrM; then polished with its short reads (polish/)
 │   ├── polish/        (now) the short-read polishing's choice; the Hi-C reads' digestion
@@ -45,8 +45,8 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   ├── qc/            fastqc/ (now): the pooled libraries
 │   ├── ani/           (now) the identity between the pool's species (skani)
 │   ├── deconvolution/ (now) each library split between the species, on their
-│   │                  contigs/ and on their screened/ contigs: their shares,
-│   │                  ambiguous pairs, pairs between species, epsilon
+│   │                  contigs/, their screened/ contigs and their final genome/:
+│   │                  their shares, ambiguous pairs, pairs between species, epsilon
 │   ├── screen/        (now) each contig's verdict: kept, moved, dropped, organelle
 │   ├── hic/           the pool's map, a .metacool whose genomes are its species
 │   └── comparative/   orthogroups, species tree, synteny
@@ -145,12 +145,17 @@ and the pairs held out of the polishing, `<species>.<library>.holdout_R{1,2}.fas
 
 The pool is split again once its contigs are screened, in
 `pools/<pool>/deconvolution/screened/`, with the same files: the pairs each
-species is polished and scaffolded with. Each species' share of each library,
-in its report and in MultiQC, is that second split's. In the first, a species
-whose DNA another species' contigs hold (bleed-through, assembled) loses those
-pairs, ambiguous between the two: on the benchmark's easy set, *N. glabratus*
-had 4,794 of the WGS library's pairs in the first split, and 326,616 in the
+species is polished and scaffolded with. In the first, a species whose DNA
+another species' contigs hold (bleed-through, assembled) loses those pairs,
+ambiguous between the two: on the benchmark's easy set, *N. glabratus* had
+4,794 of the WGS library's pairs in the first split, and 326,616 in the
 second.
+
+And a third time on the final genomes, in `pools/<pool>/deconvolution/genome/`,
+with the same tables: each species' share of each library, in its report and in
+MultiQC, is that third split's. Each species' WGS pairs are kept there as its
+alignments on its genome, its depth's track (`species/<species>/tracks/`), and
+Hi-C's pairs are counted alone: no FASTQ, no pair held out.
 
 ### Short-read polishing
 
@@ -368,8 +373,10 @@ by [featureCounts](https://subread.sourceforge.net) (exons, by gene,
   summary.
 - `species/<species>/tracks/`: [deepTools](https://deeptools.readthedocs.io)'
   bigWigs: each library's coverage of the genes on each strand, in counts per
-  million (`<species>.<library>.forward.bigWig`, `.reverse.bigWig`), and the
-  nanopore reads' depth on the genome (`<species>.ont.bigWig`).
+  million (`<species>.<library>.forward.bigWig`, `.reverse.bigWig`); each WGS
+  library's depth on the genome, its pairs split on the final genomes
+  (`<species>.<library>.bigWig`); and the nanopore reads' depth on the genome
+  (`<species>.ont.bigWig`).
 
 ### The closest known genome
 

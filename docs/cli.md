@@ -259,6 +259,12 @@ ambiguous. RNA-seq keeps its duplicates and holds no pair out.
 samtools view -h poolA.rna-ypd-1.bam | plexembler split - -p poolA -o split/ -l rna-ypd-1 -t rnaseq
 ```
 
+`--write` says what is written of each species' pairs: `reads`, its FASTQ
+files (WGS and Hi-C's default); `alignments`, its SAM, as for RNA-seq; or
+`none`, the tables alone. On the pool's final genomes, the pipeline writes
+each species' WGS alignments, its depth's track with no second alignment,
+and Hi-C's tables alone. Only `reads` holds pairs out.
+
 | Option | Default | Description |
 |---|---|---|
 | `SAM` | (required) | The alignments, SAM, gzipped or not; `-` for stdin. |
@@ -271,6 +277,7 @@ samtools view -h poolA.rna-ypd-1.bam | plexembler split - -p poolA -o split/ -l 
 | `--holdout` | `0.1` | The share of the library's pairs kept apart, for the QV guard. |
 | `--dedup/--no-dedup` | on | Drop a Hi-C library's duplicate pairs. |
 | `--compress-level` | `1` | The gzip level of the FASTQ files. |
+| `--write` | `alignments` for rnaseq, `reads` otherwise | What is written of each species' pairs: reads (FASTQ, holding pairs out), alignments (SAM of its own sequences) or none (the tables alone). |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |

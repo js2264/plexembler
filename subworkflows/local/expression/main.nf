@@ -2,7 +2,8 @@
 // Each species' expression and tracks (docs/plan.md, M5): featureCounts on its
 // alignments of each pooled RNA-seq library, its genes' counts and TPM, genes
 // by libraries (plexembler expression); the libraries' coverage, by strand,
-// and the nanopore reads' depth on its genome, as bigWig (deepTools).
+// the WGS libraries' and the nanopore reads' depth on its genome, as bigWig
+// (deepTools).
 //
 
 include { SUBREAD_FEATURECOUNTS                         } from '../../../modules/nf-core/subread/featurecounts/main'
@@ -11,6 +12,7 @@ include { DEEPTOOLS_BAMCOVERAGE as BAMCOVERAGE_FORWARD  } from '../../../modules
 include { DEEPTOOLS_BAMCOVERAGE as BAMCOVERAGE_REVERSE  } from '../../../modules/nf-core/deeptools/bamcoverage/main'
 include { MINIMAP2_ALIGN as MINIMAP2_ONT_GENOME         } from '../../../modules/nf-core/minimap2/align/main'
 include { DEEPTOOLS_BAMCOVERAGE as BAMCOVERAGE_ONT      } from '../../../modules/nf-core/deeptools/bamcoverage/main'
+include { DEEPTOOLS_BAMCOVERAGE as BAMCOVERAGE_WGS      } from '../../../modules/nf-core/deeptools/bamcoverage/main'
 
 workflow EXPRESSION {
 
@@ -19,6 +21,7 @@ workflow EXPRESSION {
     ch_gtf       // channel: [ val(meta), path(gtf) ], each species' genes, a species without any left out
     ch_genomes   // channel: [ val(meta), path(fasta) ], each species' genome
     ch_ont       // channel: [ val(meta), path(fastq) ], each species' nanopore reads
+    ch_wgs_bams  // channel: [ val(meta), path(bam), path(bai) ], each species' alignments of each WGS library, on its genome (the pool's split on the final genomes)
     strandedness // string: the RNA-seq libraries' strandedness: reverse, forward or unstranded
 
     main:
@@ -51,6 +54,7 @@ workflow EXPRESSION {
         }
     MINIMAP2_ONT_GENOME(ch_ont_align.reads, ch_ont_align.fasta, true, 'bai', false, false)
     BAMCOVERAGE_ONT(MINIMAP2_ONT_GENOME.out.bam.join(MINIMAP2_ONT_GENOME.out.index), [], [], [[:], []])
+    BAMCOVERAGE_WGS(ch_wgs_bams, [], [], [[:], []])
 
     def ch_multiqc_files = SUBREAD_FEATURECOUNTS.out.summary.map { _meta, summary -> summary }
         .mix(PLEXEMBLER_EXPRESSION.out.multiqc.map { _meta, table -> table })
@@ -60,5 +64,6 @@ workflow EXPRESSION {
     tpm           = PLEXEMBLER_EXPRESSION.out.tpm      // channel: [ val(meta), path(tsv) ]
     rnaseq_tracks = BAMCOVERAGE_FORWARD.out.bigwig.mix(BAMCOVERAGE_REVERSE.out.bigwig) // channel: [ val(meta), path(bigwig) ]
     ont_tracks    = BAMCOVERAGE_ONT.out.bigwig         // channel: [ val(meta), path(bigwig) ]
+    wgs_tracks    = BAMCOVERAGE_WGS.out.bigwig         // channel: [ val(meta), path(bigwig) ], a WGS library's each
     multiqc_files = ch_multiqc_files                   // channel: path
 }
