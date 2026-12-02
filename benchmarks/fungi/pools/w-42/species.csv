@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Aluc,w-42,ont/Aluc.fastq.gz,r9,37.3m,NA,8,aspergillus_odb12,1,NA
+Dsap,w-42,ont/Dsap.fastq.gz,r9,38.1m,NA,15,dothideomycetes_odb12,1,NA
+Epus,w-42,ont/Epus.fastq.gz,r9,37.1m,NA,NA,eurotiomycetes_odb12,1,NA
+Mbru,w-42,ont/Mbru.fastq.gz,r9,37.8m,NA,7,clavicipitaceae_odb12,1,NA
+Tcap,w-42,ont/Tcap.fastq.gz,r10,37.4m,NA,NA,hypocreaceae_odb12,1,NA

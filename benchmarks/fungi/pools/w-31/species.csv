@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Asol,w-31,ont/Asol.fastq.gz,r10,32.8m,NA,10,pleosporaceae_odb12,1,NA
+Bbas,w-31,ont/Bbas.fastq.gz,r9,32.6m,NA,12,cordycipitaceae_odb12,1,NA
+Dcon,w-31,ont/Dcon.fastq.gz,r9,32.8m,NA,3,ophiocordycipitaceae_odb12,1,NA
+KwonSpB9012,w-31,ont/KwonSpB9012.fastq.gz,r9,23.0m,NA,3,tremellomycetes_odb12,1,NA
+Pexp,w-31,ont/Pexp.fastq.gz,NA,32.4m,NA,NA,penicillium_odb12,1,NA

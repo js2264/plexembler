@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Cgly,w-29,ont/Cgly.fastq.gz,NA,31.8m,NA,NA,pleosporales_odb12,1,NA
+DidySpIMI35509,w-29,ont/DidySpIMI35509.fastq.gz,r9,31.5m,NA,NA,pleosporales_odb12,1,NA
+Kbes,w-29,ont/Kbes.fastq.gz,r9,24.6m,NA,8,tremellomycetes_odb12,1,NA
+Ptet,w-29,ont/Ptet.fastq.gz,r9,31.6m,NA,NA,sordariales_odb12,1,NA
+SchiSpGE2024c,w-29,ont/SchiSpGE2024c.fastq.gz,r9,31.9m,NA,NA,sordariales_odb12,1,NA

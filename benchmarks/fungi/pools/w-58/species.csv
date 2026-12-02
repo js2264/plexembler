@@ -1,0 +1,4 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+HyalSpY22026,w-58,ont/HyalSpY22026.fastq.gz,r10,56.1m,NA,NA,ascomycota_odb12,1,NA
+MorcSp201641,w-58,ont/MorcSp201641.fastq.gz,r9,55.3m,NA,NA,ascomycota_odb12,1,NA
+Shir,w-58,ont/Shir.fastq.gz,r9,55.0m,NA,NA,agaricomycetes_odb12,1,NA

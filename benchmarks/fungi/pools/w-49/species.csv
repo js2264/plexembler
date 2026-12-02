@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Asub,w-49,ont/Asub.fastq.gz,r9,44.5m,NA,13,agaricales_odb12,1,NA
+Fpro,w-49,ont/Fpro.fastq.gz,NA,44.2m,NA,12,nectriaceae_odb12,1,NA
+More,w-49,ont/More.fastq.gz,r9,44.3m,NA,11,agaricales_odb12,1,NA
+Pgri,w-49,ont/Pgri.fastq.gz,NA,44.6m,NA,NA,sordariomycetes_odb12,1,NA
+VentSpKMAF11,w-49,ont/VentSpKMAF11.fastq.gz,r9,44.2m,NA,NA,dothideomycetes_odb12,1,NA

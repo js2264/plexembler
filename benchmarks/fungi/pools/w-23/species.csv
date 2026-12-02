@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Ctet,w-23,ont/Ctet.fastq.gz,r10,17.8m,NA,NA,tremellomycetes_odb12,1,NA
+KwonSpJL210,w-23,ont/KwonSpJL210.fastq.gz,r10,22.8m,NA,NA,tremellomycetes_odb12,1,NA
+Mker,w-23,ont/Mker.fastq.gz,NA,24.7m,NA,NA,onygenales_odb12,1,NA
+Rdio,w-23,ont/Rdio.fastq.gz,NA,20.8m,NA,NA,microbotryomycetes_odb12,1,NA
+Smil,w-23,ont/Smil.fastq.gz,r9,24.9m,NA,NA,fungi_odb12,1,NA

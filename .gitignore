@@ -51,5 +51,8 @@ CLAUDE.local.md
 
 # The benchmark data: generated or downloaded (benchmarks/README.md), never committed.
 /benchmarks/data/
+# What the fungal pools' list is made from (benchmarks/fungi/curation/make_list.sh):
+# ENA's and NCBI's metadata of the day, half a gigabyte.
+/benchmarks/fungi/work/
 # nf-test's wrappers of a workflow test
 /.nf-test-*.nf

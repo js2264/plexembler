@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Calb,wr-03,ont/Calb.fastq.gz,r10,14.3m,2,8,debaryomycetaceae_odb12,12,NA
+Caur,wr-03,ont/Caur.fastq.gz,r9,12.2m,NA,7,saccharomycetes_odb12,12,NA
+Muni,wr-03,ont/Muni.fastq.gz,r9,12.7m,NA,15,saccharomycetaceae_odb12,1,NA
+Sjap,wr-03,ont/Sjap.fastq.gz,NA,14.1m,NA,3,ascomycota_odb12,1,NA
+Spar,wr-03,ont/Spar.fastq.gz,r9,12.0m,NA,16,saccharomycetaceae_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Cnic,w-38,ont/Cnic.fastq.gz,r9,35.4m,NA,NA,mycosphaerellaceae_odb12,1,NA
+Mpse,w-38,ont/Mpse.fastq.gz,r9,35.6m,NA,NA,sordariales_odb12,1,NA
+Ppse,w-38,ont/Ppse.fastq.gz,r9,34.8m,NA,NA,sordariales_odb12,1,NA
+Ptak,w-38,ont/Ptak.fastq.gz,r9,35.6m,NA,14,ophiocordycipitaceae_odb12,1,NA
+SchiSpPSN970As,w-38,ont/SchiSpPSN970As.fastq.gz,r9,35.7m,NA,NA,sordariales_odb12,1,NA

@@ -1,0 +1,7 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Apuu,wr-11,ont/Apuu.fastq.gz,r9,34.3m,NA,8,aspergillus_odb12,1,NA
+Bory,wr-11,ont/Bory.fastq.gz,r9,34.6m,NA,NA,pleosporaceae_odb12,1,NA
+Fpse,wr-11,ont/Fpse.fastq.gz,r9,36.9m,NA,4,nectriaceae_odb12,1,NA
+MortSpNG0110,wr-11,ont/MortSpNG0110.fastq.gz,r9,39.2m,NA,NA,fungi_odb12,1,NA
+Pllin,wr-11,ont/Pllin.fastq.gz,r9,37.0m,NA,19,pleosporales_odb12,1,NA
+Svir,wr-11,ont/Svir.fastq.gz,r9,34.6m,NA,NA,ascomycota_odb12,1,NA

@@ -1,0 +1,4 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Glin,hw-03,ont/Glin.fastq.gz,r9,50.8m,NA,13,polyporaceae_odb12,1,NA
+Kman,hw-03,ont/Kman.fastq.gz,r9,22.8m,NA,NA,tremellomycetes_odb12,1,NA
+Msex,hw-03,ont/Msex.fastq.gz,r9,53.3m,NA,26,ascomycota_odb12,1,NA

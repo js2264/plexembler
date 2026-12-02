@@ -1,0 +1,7 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Ceuc,wr-10,ont/Ceuc.fastq.gz,r9,30.7m,NA,NA,sordariomycetes_odb12,1,NA
+Hcap,wr-10,ont/Hcap.fastq.gz,r9,33.0m,NA,6,ajellomycetaceae_odb12,1,NA
+Mind,wr-10,ont/Mind.fastq.gz,r9,33.8m,NA,NA,agaricales_odb12,1,NA
+MortSpNG0101,wr-10,ont/MortSpNG0101.fastq.gz,r9,39.2m,NA,NA,fungi_odb12,1,NA
+Pbig,wr-10,ont/Pbig.fastq.gz,r9,33.8m,NA,NA,pleosporales_odb12,1,NA
+Pvit,wr-10,ont/Pvit.fastq.gz,r10,32.0m,NA,NA,penicillium_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Aafl,w-46,ont/Aafl.fastq.gz,r9,37.8m,NA,NA,aspergillus_odb12,1,NA
+Hinv,w-46,ont/Hinv.fastq.gz,NA,40.6m,NA,NA,xylariales_odb12,1,NA
+Msuc,w-46,ont/Msuc.fastq.gz,r9,40.5m,NA,NA,clavicipitaceae_odb12,1,NA
+Rsol,w-46,ont/Rsol.fastq.gz,NA,40.7m,NA,16,agaricomycetes_odb12,1,NA
+Tafr,w-46,ont/Tafr.fastq.gz,r10,40.7m,NA,NA,hypocreaceae_odb12,1,NA

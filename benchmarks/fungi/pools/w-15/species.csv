@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Cdec,w-15,ont/Cdec.fastq.gz,r10,17.8m,NA,14,tremellomycetes_odb12,1,NA
+KwonSpDSM27419,w-15,ont/KwonSpDSM27419.fastq.gz,r9,18.1m,NA,18,tremellomycetes_odb12,1,NA
+Lmar,w-15,ont/Lmar.fastq.gz,r10,19.1m,NA,NA,saccharomycetes_odb12,1,NA
+Mant,w-15,ont/Mant.fastq.gz,r10,18.3m,NA,26,ustilaginomycetes_odb12,1,NA
+MicrSpJL201,w-15,ont/MicrSpJL201.fastq.gz,r9,17.6m,NA,NA,microbotryomycetes_odb12,1,NA

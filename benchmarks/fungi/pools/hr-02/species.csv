@@ -1,0 +1,3 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Slat,hr-02,ont/Slat.fastq.gz,r9,41.4m,NA,12,polyporales_odb12,1,NA
+Vcon,hr-02,ont/Vcon.fastq.gz,r9,45.3m,NA,NA,ascomycota_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Fmet,w-52,ont/Fmet.fastq.gz,r9,46.9m,NA,NA,nectriaceae_odb12,1,NA
+Hwer,w-52,ont/Hwer.fastq.gz,r10,48.5m,NA,NA,dothideomycetes_odb12,1,NA
+PeroSp2Styx25C,w-52,ont/PeroSp2Styx25C.fastq.gz,r10,47.6m,NA,NA,xylariales_odb12,1,NA
+Pmal,w-52,ont/Pmal.fastq.gz,r9,48.8m,NA,NA,agaricales_odb12,1,NA
+Srug,w-52,ont/Srug.fastq.gz,r9,47.6m,NA,13,agaricales_odb12,1,NA

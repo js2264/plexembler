@@ -1,0 +1,101 @@
+what	id	species	reason
+species	AlteSpx	Alternaria sp.	assembled already, under another name: so not in group B; nor in A, its Hi-C and WGS not of its BioSample
+species	BarnSpx	Barnettozyma sp.	assembled already, under another name: so not in group B; nor in A, its Hi-C and WGS not of its BioSample
+species	CandSporthopsi	Candida sp. 'orthopsilosis hybrid AA6_1'	an interspecific hybrid or fusant
+species	Crneo	Cryptococcus neoformans x Cryptococcus deneoformans	an interspecific hybrid or fusant
+species	FungSpR64	fungal sp. R64	a synthetic Saccharomyces cerevisiae strain (SCRaMbLE) labelled fungal sp.
+species	Haopu	Hanseniaspora opuntiae x Hanseniaspora pseudoguilliermondii	an interspecific hybrid or fusant
+species	Ogpol	Ogataea polymorpha x Ogataea parapolymorpha	an interspecific hybrid or fusant
+species	Saccere	Saccharomyces cerevisiae x Saccharomyces paradoxus	an interspecific hybrid or fusant
+species	Sacer	Saccharomyces cerevisiae/Schizosaccharomyces pombe fusant	an interspecific hybrid or fusant
+species	Scer	Saccharomyces cerevisiae	in the yeast pool already run (docs/real-runs.md)
+species	Spas	Saccharomyces pastorianus	an interspecific hybrid or fusant
+species	Spom	Schizosaccharomyces pombe	in the yeast pool already run (docs/real-runs.md)
+run (ont)	SRR19486031	Epichloe typhina	PacBio CLR reads (read names m64141e_...), no qualities: labelled Oxford Nanopore in ENA
+run (ont)	SRR38032439	Pochonia chlamydosporia	PacBio HiFi reads (read names m84071_.../ccs): labelled Oxford Nanopore in ENA
+run (ont)	SRR40536152	Trichosporon asahii var. asahii	PacBio HiFi reads (read names m84129_.../ccs): labelled Oxford Nanopore in ENA
+run (ont)	SRR22436052	Rhizoctonia solani	no base qualities (every base Q0): chopper's quality filter would drop every read
+run (hic)	SRR27501865	Colletotrichum gloeosporioides	not proximity ligation: all mapped pairs within 1 kb of each other (a WGS library labelled Hi-C)
+run (hic)	ERR11904112	Hericium erinaceus	5% of its pairs map to the species' reference (GCA_006506795.2): another genome than the species'
+run (wgs)	SRR949937	Kwoniella botswanensis	a mate-pair, jumping or linked-read library (Solexa-162816 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (wgs)	SRR18971041	Bacidia rubella	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR17574378	Fusarium solani	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR17066038	Xylariaceae sp. X802	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR17066029	Xylariaceae sp. X802	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR17066030	Xylariaceae sp. X802	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	ERR16916641	Vishniacozyma victoriae	named or prepared as RNA, labelled WGS (VIVI0_RNA1 | Illumina NovaSeq X sequencing | RANDOM)
+run (wgs)	SRR20818246	Moniliophthora roreri	a mate-pair, jumping or linked-read library (mrorMP | Illumina HiSeq 2500 sequencing: MroreriMCA2952MatePairs | size fraction; nominal length nan)
+run (wgs)	DRR042669	Wickerhamiella versatilis	a mate-pair, jumping or linked-read library (Illumina HiSeq 2500 paired end sequencing: Illumina HiSeq 2500 paired end sequen; nominal length 3300)
+run (wgs)	SRR32104455	Verticillium albo-atrum	a Hi-C library labelled WGS (Val Hi-C | NextSeq 2000 sequencing: Verticillium albo-atrum | DNase)
+run (wgs)	SRR17066023	Xylariaceae sp. X187	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR17066042	Xylariaceae sp. X187	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR17760762	Lachancea cidri	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464496	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464497	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR798891	Kwoniella bestiolae CBS 10118	a mate-pair, jumping or linked-read library (Solexa-132813 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (wgs)	SRR798686	Kwoniella dejecticola CBS 10117	a mate-pair, jumping or linked-read library (Solexa-132821 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (rna)	SRR17863343	Purpureocillium lilacinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR17863344	Purpureocillium lilacinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR18312935	Entomophthora muscae	a mate-pair, jumping or linked-read library (Chromium10X_UCB | Illumina HiSeq 4000 sequencing: 10X DNA Sequencing of Entomoph; nominal length nan)
+run (wgs)	DRR720442	Morchella sp. Mel-49	named or prepared as RNA, labelled WGS (MB75SC_L3_1.fq.gz | Illumina NovaSeq X paired end sequencing: Illumina NovaSeq X)
+run (wgs)	SRR21762768	Sclerotinia nivalis	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21762762	Sclerotinia nivalis	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21762763	Sclerotinia nivalis	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR21493546	Trichothecium roseum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21843300	Trichothecium roseum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR17374239	Saccharomyces cerevisiae S288C	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR22460104	Yarrowia lipolytica	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR22460105	Yarrowia lipolytica	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR19097913	Penicillium citrinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR19097914	Penicillium citrinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR949809	Cryptococcus depauperatus CBS 7841	a mate-pair, jumping or linked-read library (Solexa-162783 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (wgs)	SRR15058294	Fusarium graminearum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR15023655	Fusarium graminearum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR15023654	Fusarium graminearum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR15058293	Fusarium graminearum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR949815	Cryptococcus wingfieldii CBS 7118	a mate-pair, jumping or linked-read library (Solexa-162801 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (rna)	SRR23237862	Marasmius tenuissimus	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR23237863	Marasmius tenuissimus	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR14425513	Biscogniauxia mediterranea	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR27322279	Morchella norvegiensis	its title names another species (Morchella eohespera) than its sample (M. norvegiensis)
+run (wgs)	SRR8526367	Saccharomyces x bayanus	a Tn-seq library labelled WGS
+run (wgs)	SRR949936	Kwoniella botswanensis	a mate-pair, jumping or linked-read library (Solexa-162816 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (wgs)	ERR16916642	Vishniacozyma victoriae	named or prepared as RNA, labelled WGS (VIVI0_RNA2 | Illumina NovaSeq X sequencing | RANDOM)
+run (wgs)	SRR17760723	Lachancea cidri	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464498	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464499	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR798257	Kwoniella bestiolae CBS 10118	a mate-pair, jumping or linked-read library (Solexa-132813 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (wgs)	SRR798273	Kwoniella dejecticola CBS 10117	a mate-pair, jumping or linked-read library (Solexa-132821 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (rna)	SRR17863345	Purpureocillium lilacinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR17863346	Purpureocillium lilacinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR21762769	Sclerotinia nivalis	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21762764	Sclerotinia nivalis	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21762765	Sclerotinia nivalis	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR18476775	Trichothecium roseum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR22460106	Yarrowia lipolytica	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR22460107	Yarrowia lipolytica	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR19097915	Penicillium citrinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR19097916	Penicillium citrinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR949808	Cryptococcus depauperatus CBS 7841	a mate-pair, jumping or linked-read library (Solexa-162783 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (wgs)	SRR949817	Cryptococcus wingfieldii CBS 7118	a mate-pair, jumping or linked-read library (Solexa-162801 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (rna)	SRR23237864	Marasmius tenuissimus	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	ERR16916643	Vishniacozyma victoriae	named or prepared as RNA, labelled WGS (VIVI0_RNA3 | Illumina NovaSeq X sequencing | RANDOM)
+run (wgs)	SRR17760759	Lachancea cidri	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464500	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464501	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR823279	Kwoniella bestiolae CBS 10118	a mate-pair, jumping or linked-read library (Solexa-132813 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (wgs)	SRR823281	Kwoniella dejecticola CBS 10117	a mate-pair, jumping or linked-read library (Solexa-132821 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+run (rna)	SRR17863347	Purpureocillium lilacinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR17863348	Purpureocillium lilacinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR18490842	Trichothecium roseum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR22460108	Yarrowia lipolytica	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR22460109	Yarrowia lipolytica	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR19097917	Penicillium citrinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR19097918	Penicillium citrinum	ENA serves no pair of FASTQ files (_1, _2) for it
+run (wgs)	SRR17760733	Lachancea cidri	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464502	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464503	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464504	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464505	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464506	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it
+run (rna)	SRR21464507	Colletotrichum graminicola	ENA serves no pair of FASTQ files (_1, _2) for it

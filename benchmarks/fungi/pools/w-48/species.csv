@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Ffuj,w-48,ont/Ffuj.fastq.gz,r10,43.8m,NA,12,nectriaceae_odb12,1,NA
+Mmar,w-48,ont/Mmar.fastq.gz,r9,42.8m,NA,8,clavicipitaceae_odb12,1,NA
+Mrob,w-48,ont/Mrob.fastq.gz,r9,43.0m,NA,NA,clavicipitaceae_odb12,1,NA
+Rarr,w-48,ont/Rarr.fastq.gz,NA,43.3m,NA,NA,mucorales_odb12,1,NA
+Sapi,w-48,ont/Sapi.fastq.gz,r10,43.7m,NA,NA,sordariomycetes_odb12,1,NA

@@ -1,0 +1,5 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Bcal,h-01,ont/Bcal.fastq.gz,r9,11.7m,NA,NA,saccharomycetes_odb12,1,NA
+Gbot,h-01,ont/Gbot.fastq.gz,r9,11.0m,NA,NA,saccharomycetes_odb12,1,NA
+Lque,h-01,ont/Lque.fastq.gz,NA,11.8m,NA,NA,saccharomycetes_odb12,1,NA
+Wcan,h-01,ont/Wcan.fastq.gz,r9,12.4m,NA,NA,saccharomycetes_odb12,1,NA

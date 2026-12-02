@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Ccav,wr-06,ont/Ccav.fastq.gz,r9,20.2m,NA,8,tremellomycetes_odb12,1,NA
+Jpal,wr-06,ont/Jpal.fastq.gz,r9,17.2m,NA,16,basidiomycota_odb12,1,NA
+MetscSpNBRC11502,wr-06,ont/MetscSpNBRC11502.fastq.gz,r9,16.3m,NA,NA,saccharomycetes_odb12,12,NA
+Mfun,wr-06,ont/Mfun.fastq.gz,r9,20.2m,NA,NA,saccharomycetes_odb12,1,NA
+Ylip,wr-06,ont/Ylip.fastq.gz,NA,20.5m,NA,6,saccharomycetes_odb12,1,NA

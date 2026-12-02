@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Apan,w-16,ont/Apan.fastq.gz,r9,18.8m,NA,22,ustilaginomycetes_odb12,1,NA
+CrypSpNCYC1536,w-16,ont/CrypSpNCYC1536.fastq.gz,r10,18.6m,NA,NA,tremellomycetes_odb12,1,NA
+Pfru,w-16,ont/Pfru.fastq.gz,r9,19.0m,NA,5,dothideomycetes_odb12,1,NA
+Rdai,w-16,ont/Rdai.fastq.gz,NA,19.4m,NA,NA,microbotryomycetes_odb12,1,NA
+Vcar,w-16,ont/Vcar.fastq.gz,NA,19.4m,NA,NA,tremellomycetes_odb12,1,NA

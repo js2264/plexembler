@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+CephSpMUT6686,w-39,ont/CephSpMUT6686.fastq.gz,r9,35.9m,NA,NA,sordariomycetes_odb12,1,NA
+Dker,w-39,ont/Dker.fastq.gz,NA,36.2m,NA,NA,pleosporales_odb12,1,NA
+MycoSpx,w-39,ont/MycoSpx.fastq.gz,r10,36.4m,NA,NA,hypocreaceae_odb12,1,NA
+Ngae,w-39,ont/Ngae.fastq.gz,r9,35.6m,NA,NA,mycosphaerellaceae_odb12,1,NA
+Pans,w-39,ont/Pans.fastq.gz,r9,34.6m,NA,7,sordariales_odb12,1,NA

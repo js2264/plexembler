@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Dvac,w-60,ont/Dvac.fastq.gz,r9,63.6m,NA,NA,sordariomycetes_odb12,1,NA
+Fwal,w-60,ont/Fwal.fastq.gz,r9,46.7m,NA,NA,nectriaceae_odb12,1,NA
+HyalSpY132026,w-60,ont/HyalSpY132026.fastq.gz,r10,56.1m,NA,NA,ascomycota_odb12,1,NA
+LabuSpR221,w-60,ont/LabuSpR221.fastq.gz,r9,64.0m,NA,NA,pleosporales_odb12,1,NA
+MorcSp2018W26,w-60,ont/MorcSp2018W26.fastq.gz,r9,50.9m,NA,NA,ascomycota_odb12,1,NA

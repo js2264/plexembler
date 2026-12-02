@@ -1,0 +1,4 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Bden,hr-01,ont/Bden.fastq.gz,r9,23.8m,NA,18,chytridiomycota_odb12,1,NA
+Hocc,hr-01,ont/Hocc.fastq.gz,NA,12.3m,NA,7,saccharomycetes_odb12,1,NA
+Vboh,hr-01,ont/Vboh.fastq.gz,r9,44.5m,NA,NA,ascomycota_odb12,1,NA

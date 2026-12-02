@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Ebro,w-51,ont/Ebro.fastq.gz,r9,46.1m,NA,7,clavicipitaceae_odb12,1,NA
+Fpoa,w-51,ont/Fpoa.fastq.gz,r9,43.9m,NA,6,nectriaceae_odb12,1,NA
+Gmul,w-51,ont/Gmul.fastq.gz,r9,46.4m,NA,NA,polyporaceae_odb12,1,NA
+Pcya,w-51,ont/Pcya.fastq.gz,r9,47.5m,NA,NA,agaricales_odb12,1,NA
+Psco,w-51,ont/Psco.fastq.gz,NA,47.3m,NA,NA,xylariales_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Cgat,w-20,ont/Cgat.fastq.gz,r9,18.4m,NA,14,tremellomycetes_odb12,1,NA
+CystSpDBVPG794,w-20,ont/CystSpDBVPG794.fastq.gz,NA,21.6m,NA,NA,basidiomycota_odb12,1,NA
+Kpin,w-20,ont/Kpin.fastq.gz,r9,20.9m,NA,11,tremellomycetes_odb12,1,NA
+Nade,w-20,ont/Nade.fastq.gz,NA,21.3m,NA,NA,tremellomycetes_odb12,1,NA
+Rpac,w-20,ont/Rpac.fastq.gz,NA,20.7m,NA,NA,microbotryomycetes_odb12,1,NA

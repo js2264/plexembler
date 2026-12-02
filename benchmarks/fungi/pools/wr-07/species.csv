@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+CutaSpHIS471,wr-07,ont/CutaSpHIS471.fastq.gz,r9,20.6m,NA,8,tremellomycetes_odb12,1,NA
+Jang,wr-07,ont/Jang.fastq.gz,r9,20.7m,NA,20,basidiomycota_odb12,1,NA
+Msua,wr-07,ont/Msua.fastq.gz,r9,24.4m,NA,NA,saccharomycetes_odb12,1,NA
+Ocor,wr-07,ont/Ocor.fastq.gz,r9,21.8m,NA,NA,onygenales_odb12,1,NA
+Sppar,wr-07,ont/Sppar.fastq.gz,r9,21.4m,NA,NA,microbotryomycetes_odb12,1,NA

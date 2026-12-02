@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Anig,wr-13,ont/Anig.fastq.gz,r10,35.7m,NA,8,aspergillus_odb12,1,NA
+Cjan,wr-13,ont/Cjan.fastq.gz,r9,39.0m,NA,15,mycosphaerellaceae_odb12,1,NA
+Lfin,wr-13,ont/Lfin.fastq.gz,r9,39.1m,NA,NA,ascomycota_odb12,1,NA
+MortSpBG0504,wr-13,ont/MortSpBG0504.fastq.gz,NA,39.2m,NA,NA,fungi_odb12,1,NA
+Tsim,wr-13,ont/Tsim.fastq.gz,r9,40.1m,NA,7,hypocreaceae_odb12,1,NA

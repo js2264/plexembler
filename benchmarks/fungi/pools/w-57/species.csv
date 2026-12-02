@@ -1,0 +1,5 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Clin,w-57,ont/Clin.fastq.gz,r10,54.7m,NA,14,glomerellales_odb12,1,NA
+Fneo,w-57,ont/Fneo.fastq.gz,r10,54.0m,NA,NA,nectriaceae_odb12,1,NA
+HyalSpY12026,w-57,ont/HyalSpY12026.fastq.gz,r10,56.1m,NA,NA,ascomycota_odb12,1,NA
+MorcSp2018W22B,w-57,ont/MorcSp2018W22B.fastq.gz,r9,53.9m,NA,NA,ascomycota_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Clus,wr-02,ont/Clus.fastq.gz,r9,11.9m,NA,8,saccharomycetes_odb12,12,NA
+Lpar,wr-02,ont/Lpar.fastq.gz,r9,12.9m,NA,8,debaryomycetaceae_odb12,12,NA
+Mser,wr-02,ont/Mser.fastq.gz,r9,12.3m,NA,14,saccharomycetaceae_odb12,1,NA
+Pklu,wr-02,ont/Pklu.fastq.gz,r9,10.9m,NA,9,pichiaceae_odb12,1,NA
+Seub,wr-02,ont/Seub.fastq.gz,r9,11.7m,NA,16,saccharomycetaceae_odb12,1,NA

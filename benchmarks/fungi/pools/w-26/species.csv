@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Afum,w-26,ont/Afum.fastq.gz,NA,29.4m,NA,8,aspergillus_odb12,1,NA
+KwonSpCBS6097,w-26,ont/KwonSpCBS6097.fastq.gz,r9,26.1m,NA,5,tremellomycetes_odb12,1,NA
+Loff,w-26,ont/Loff.fastq.gz,r9,29.5m,NA,NA,polyporales_odb12,1,NA
+Mrrob,w-26,ont/Mrrob.fastq.gz,r9,29.0m,NA,NA,tremellomycetes_odb12,1,NA
+Pthe,w-26,ont/Pthe.fastq.gz,r9,28.9m,NA,NA,sordariomycetes_odb12,1,NA

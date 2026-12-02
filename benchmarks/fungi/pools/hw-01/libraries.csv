@@ -1,0 +1,4 @@
+library,pool,type,fastq_1,fastq_2,condition,replicate,enzymes
+hic-dpnii,hw-01,hic,hic-dpnii_R1.fastq.gz,hic-dpnii_R2.fastq.gz,,,DpnII
+hic-msei,hw-01,hic,hic-msei_R1.fastq.gz,hic-msei_R2.fastq.gz,,,MseI
+wgs,hw-01,wgs,wgs_R1.fastq.gz,wgs_R2.fastq.gz,,,

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Cban,w-41,ont/Cban.fastq.gz,NA,36.6m,NA,NA,chaetothyriales_odb12,1,NA
+Fcer,w-41,ont/Fcer.fastq.gz,r10,36.7m,NA,4,nectriaceae_odb12,1,NA
+Lpro,w-41,ont/Lpro.fastq.gz,NA,36.7m,NA,NA,sordariomycetes_odb12,1,NA
+Mniv,w-41,ont/Mniv.fastq.gz,r9,37.0m,NA,NA,xylariales_odb12,1,NA
+SchiSpGE2024q,w-41,ont/SchiSpGE2024q.fastq.gz,r9,36.6m,NA,NA,sordariales_odb12,1,NA

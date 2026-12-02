@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+BarnSpNCYC4493,w-06,ont/BarnSpNCYC4493.fastq.gz,r10,11.2m,NA,NA,saccharomycetes_odb12,1,NA
+Bnaa,w-06,ont/Bnaa.fastq.gz,r9,11.2m,NA,NA,pichiaceae_odb12,1,NA
+DebaSpJAC2022a,w-06,ont/DebaSpJAC2022a.fastq.gz,r9,11.1m,NA,8,debaryomycetaceae_odb12,12,NA
+Hval,w-06,ont/Hval.fastq.gz,r9,11.2m,NA,NA,saccharomycetes_odb12,1,NA
+Wvar,w-06,ont/Wvar.fastq.gz,r9,11.3m,NA,NA,saccharomycetes_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Atub,w-37,ont/Atub.fastq.gz,r9,35.1m,NA,8,aspergillus_odb12,1,NA
+Fmon,w-37,ont/Fmon.fastq.gz,NA,35.2m,NA,NA,chaetothyriales_odb12,1,NA
+Gsmi,w-37,ont/Gsmi.fastq.gz,r9,35.3m,NA,NA,sordariomycetes_odb12,1,NA
+Pdes,w-37,ont/Pdes.fastq.gz,r9,35.3m,NA,NA,leotiomycetes_odb12,1,NA
+Popse,w-37,ont/Popse.fastq.gz,r9,35.0m,NA,7,sordariales_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Abis,w-27,ont/Abis.fastq.gz,NA,30.4m,NA,13,agaricales_odb12,1,NA
+Anid,w-27,ont/Anid.fastq.gz,r9,29.8m,NA,8,aspergillus_odb12,1,NA
+KwonSpCBS9459,w-27,ont/KwonSpCBS9459.fastq.gz,r9,25.2m,NA,6,tremellomycetes_odb12,1,NA
+Ocam,w-27,ont/Ocam.fastq.gz,r9,30.2m,NA,NA,ophiocordycipitaceae_odb12,1,NA
+Pbra,w-27,ont/Pbra.fastq.gz,r9,29.7m,NA,NA,ajellomycetaceae_odb12,1,NA

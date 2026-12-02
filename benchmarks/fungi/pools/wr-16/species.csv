@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+AlteSpsectUndi,wr-16,ont/AlteSpsectUndi.fastq.gz,r9,74.5m,NA,NA,pleosporaceae_odb12,1,NA
+Csco,wr-16,ont/Csco.fastq.gz,r9,51.7m,NA,NA,glomerellales_odb12,1,NA
+Ffal,wr-16,ont/Ffal.fastq.gz,r9,53.6m,NA,14,nectriaceae_odb12,1,NA
+MortSpNG0112,wr-16,ont/MortSpNG0112.fastq.gz,r9,39.2m,NA,NA,fungi_odb12,1,NA
+Pmay,wr-16,ont/Pmay.fastq.gz,r9,55.0m,NA,NA,sordariomycetes_odb12,1,NA

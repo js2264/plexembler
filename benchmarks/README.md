@@ -161,6 +161,14 @@ named after its run). `real-pool.yml` runs it all on GitHub Actions, by hand:
 on GitHub's runner, which stops it at 6 hours, or on a self-hosted one
 (`docs/real-runs.md`).
 
+[`fungi/`](fungi/) goes wide: 447 fungal species of ENA in 99 pools, each with
+nanopore reads and Hi-C and/or WGS pairs of one BioSample, or with no genome in
+NCBI at all, as found on 30 November 2026 ([`fungi/README.md`](fungi/README.md)).
+`CATALOG.md` gives each species' runs, its genome to compare with and the
+papers behind its data; `pools/` each pool's samplesheets and settings;
+`scripts/` and `hpc/` download, prepare and run a pool, on one machine or on a
+SLURM cluster with Apptainer; `curation/` makes the list again.
+
 ## To come
 
 `test_full` is real data: public reads of five to ten yeasts with complete

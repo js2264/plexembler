@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Araur,w-33,ont/Araur.fastq.gz,r9,33.8m,NA,7,sordariales_odb12,1,NA
+KwonSpJL263,w-33,ont/KwonSpJL263.fastq.gz,r10,22.8m,NA,NA,tremellomycetes_odb12,1,NA
+PeniSpF51,w-33,ont/PeniSpF51.fastq.gz,NA,33.0m,NA,NA,penicillium_odb12,1,NA
+SchiSpGE2024d,w-33,ont/SchiSpGE2024d.fastq.gz,r9,33.1m,NA,NA,sordariales_odb12,1,NA
+VictSpMUT5937,w-33,ont/VictSpMUT5937.fastq.gz,r9,NA,NA,NA,sordariomycetes_odb12,1,NA

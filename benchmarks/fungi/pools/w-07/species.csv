@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Hosm,w-07,ont/Hosm.fastq.gz,r9,11.4m,NA,7,saccharomycetes_odb12,1,NA
+Icor,w-07,ont/Icor.fastq.gz,r10,11.5m,NA,8,debaryomycetaceae_odb12,12,NA
+Kcap,w-07,ont/Kcap.fastq.gz,r10,11.4m,NA,NA,pichiaceae_odb12,1,NA
+Lnot,w-07,ont/Lnot.fastq.gz,r10,11.3m,NA,8,saccharomycetaceae_odb12,1,NA
+Pman,w-07,ont/Pman.fastq.gz,r9,11.9m,NA,NA,pichiaceae_odb12,1,NA

@@ -1,0 +1,7 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Avic,w-54,ont/Avic.fastq.gz,r10,50.1m,NA,NA,pleosporales_odb12,1,NA
+Fker,w-54,ont/Fker.fastq.gz,r9,49.5m,NA,15,nectriaceae_odb12,1,NA
+HyalSpY42026,w-54,ont/HyalSpY42026.fastq.gz,r10,56.1m,NA,NA,ascomycota_odb12,1,NA
+MorcSp2016103,w-54,ont/MorcSp2016103.fastq.gz,r9,50.3m,NA,NA,ascomycota_odb12,1,NA
+Nhom,w-54,ont/Nhom.fastq.gz,r9,50.6m,NA,NA,ascomycota_odb12,1,NA
+Prav,w-54,ont/Prav.fastq.gz,NA,50.7m,NA,NA,boletales_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Apse,w-44,ont/Apse.fastq.gz,r9,38.8m,NA,NA,aspergillus_odb12,1,NA
+Dvar,w-44,ont/Dvar.fastq.gz,r9,39.5m,NA,NA,pleosporales_odb12,1,NA
+Hohi,w-44,ont/Hohi.fastq.gz,r10,39.4m,NA,7,ajellomycetaceae_odb12,1,NA
+Hsem,w-44,ont/Hsem.fastq.gz,r10,39.5m,NA,NA,hypocreaceae_odb12,1,NA
+Tdis,w-44,ont/Tdis.fastq.gz,r9,39.1m,NA,NA,nectriaceae_odb12,1,NA

@@ -1,0 +1,2 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Pgra,big-hwr-02,ont/Pgra.fastq.gz,r9,176.2m,2,NA,pucciniomycetes_odb12,1,NA

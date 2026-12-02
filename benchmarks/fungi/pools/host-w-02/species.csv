@@ -1,0 +1,3 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Ehel,host-w-02,ont/Ehel.fastq.gz,NA,2.3m,NA,11,microsporidia_odb12,1,NA
+Vbom,host-w-02,ont/Vbom.fastq.gz,r9,5.5m,NA,NA,microsporidia_odb12,1,NA

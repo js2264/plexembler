@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Hgui,w-05,ont/Hgui.fastq.gz,r9,9.3m,NA,7,saccharomycetes_odb12,1,NA
+Kmar,w-05,ont/Kmar.fastq.gz,r9,10.9m,NA,8,saccharomycetaceae_odb12,1,NA
+Lathe,w-05,ont/Lathe.fastq.gz,NA,10.4m,NA,8,saccharomycetaceae_odb12,1,NA
+Maru,w-05,ont/Maru.fastq.gz,r9,7.3m,NA,9,basidiomycota_odb12,1,NA
+Zflo,w-05,ont/Zflo.fastq.gz,r10,11.0m,NA,NA,saccharomycetaceae_odb12,1,NA

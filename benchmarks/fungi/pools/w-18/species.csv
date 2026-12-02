@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Cneo,w-18,ont/Cneo.fastq.gz,NA,18.9m,NA,14,tremellomycetes_odb12,1,NA
+Knew,w-18,ont/Knew.fastq.gz,r9,20.5m,NA,15,tremellomycetes_odb12,1,NA
+MicrSpJL221,w-18,ont/MicrSpJL221.fastq.gz,r10,19.4m,NA,NA,microbotryomycetes_odb12,1,NA
+Naur,w-18,ont/Naur.fastq.gz,r9,20.3m,NA,NA,tremellomycetes_odb12,1,NA
+Reve,w-18,ont/Reve.fastq.gz,NA,20.1m,NA,NA,microbotryomycetes_odb12,1,NA

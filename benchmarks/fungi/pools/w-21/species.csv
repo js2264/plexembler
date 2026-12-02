@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+CrypSpDSM10454,w-21,ont/CrypSpDSM10454.fastq.gz,r9,18.6m,NA,NA,tremellomycetes_odb12,1,NA
+Csan,w-21,ont/Csan.fastq.gz,r9,25.0m,NA,NA,debaryomycetaceae_odb12,12,NA
+Isin,w-21,ont/Isin.fastq.gz,r9,25.2m,NA,NA,cordycipitaceae_odb12,1,NA
+Kfic,w-21,ont/Kfic.fastq.gz,r10,21.5m,NA,5,tremellomycetes_odb12,1,NA
+Rgra,w-21,ont/Rgra.fastq.gz,NA,20.4m,NA,NA,microbotryomycetes_odb12,1,NA

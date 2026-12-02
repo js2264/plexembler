@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Agai,w-35,ont/Agai.fastq.gz,r9,33.9m,NA,NA,pleosporaceae_odb12,1,NA
+Pbel,w-35,ont/Pbel.fastq.gz,r9,34.3m,NA,NA,sordariales_odb12,1,NA
+Pscl,w-35,ont/Pscl.fastq.gz,r9,34.4m,NA,NA,penicillium_odb12,1,NA
+TalaSpF31,w-35,ont/TalaSpF31.fastq.gz,NA,34.8m,NA,NA,eurotiales_odb12,1,NA
+Tree,w-35,ont/Tree.fastq.gz,r9,34.3m,NA,7,hypocreaceae_odb12,1,NA
