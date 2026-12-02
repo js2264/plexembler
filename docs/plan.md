@@ -23,7 +23,7 @@ flowchart LR
 
 ## Progress
 
-Where the plan stands on 2026-12-01: each milestone's boxes, its "Done when"
+Where the plan stands on 2026-12-02: each milestone's boxes, its "Done when"
 on the benchmark, and its release. A milestone is done when every box of it
 is ticked and its "Done when" passes on the benchmark's easy set, which gates
 the benchmarks; the medium and hard sets are reported (T2), whatever they
@@ -41,28 +41,30 @@ November had not seen are benchmarked with it: #14's Polypolish `--careful`
 on the WGS pairs too, and #15's pypolca, nf-core's module (0.4.0); milestones
 1 and 2 pass on the easy and medium sets with them. (0.5.0rc1's run failed one
 check of the easy set, one of Spar's planted misjoins unflagged, which #21
-fixed.) A pull request that ticks a box, or adds one, updates these tables
-(`tests/test_plan.py` checks them).
+fixed.) On 2026-12-02, the maintainer left some of the plan's steps out of
+the complete workflow ([Decisions](#decisions), "Left out"): their bullets have
+no box, and the tables count none of them. A pull request that ticks a box, or
+adds one, updates these tables (`tests/test_plan.py` checks them).
 
 | Milestone | Boxes ticked | "Done when", on the easy set | On the medium set | Release |
 |---|---|---|---|---|
 | M0 · Foundations | 8 of 9 | (none) | (none) | 0.5.0 |
 | M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | 0.5.0: done |
-| M2 · The pool, split | 8 of 11 | passes | passes | 0.5.0, in part |
-| M3 · Chromosomes | 8 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
+| M2 · The pool, split | 8 of 8 | passes: the milestone is done | passes | 0.5.0, in part; the rest unreleased |
+| M3 · Chromosomes | 11 of 11 | passes: the milestone is done | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part; the rest unreleased |
 | M4 · Annotation | 9 of 9 | passes | passes | 0.5.0, in part; the rest unreleased |
 | M5 · Expression and tracks | 3 of 3 | passes | passes | 0.5.0, in part; two boxes unreleased |
-| M6 · Reports and extras | 5 of 9 | (none) | (none) | 0.5.0, in part; two boxes unreleased |
+| M6 · Reports and extras | 5 of 6 | (none) | (none) | 0.5.0, in part; two boxes unreleased |
 
 | Track | Boxes ticked |
 |---|---|
 | T1 · The package's container | 4 of 4 |
 | T2 · Test data and the benchmark pool | 6 of 10 |
 | T3 · Nextflow's language | 1 of 3 |
-| T4 · instaGRAAL and hicstuff, upstream | 0 of 5 |
+| T4 · instaGRAAL and hicstuff, upstream | 0 of 1 |
 | T5 · GitHub and the infrastructure | 2 of 4 |
 | T6 · nf-core | 1 of 3 |
-| T7 · chromosomix and metacooler | 2 of 3 |
+| T7 · chromosomix and metacooler | 2 of 2 |
 | T8 · plexembler run, and uv | 4 of 5 |
 
 ## Versions: 0.x, for good
@@ -106,10 +108,10 @@ it applies.
 | Topic | Decision |
 |---|---|
 | Nanopore data | Mixed or unknown chemistries: a samplesheet column `chemistry` (`r10`, `r9`, or `NA`, told from the reads' median quality), R10.4.1 assumed until then |
-| Strains | Haploid or homozygous: one collapsed assembly per species. hifiasm, purge_dups and HapHiC are opt-in |
-| Hi-C | Arima's kit (DpnII and HinfI): its four junctions are the default; YaHS and instaGRAAL, in its `cpu` mode, are the scaffolders |
+| Strains | Haploid or homozygous: one collapsed assembly per species. hifiasm is opt-in; HapHiC and purge_dups were, and are left out (2026-12-02) |
+| Hi-C | Arima's kit (DpnII and HinfI): its four junctions are the default; YaHS and instaGRAAL, in its `cpu` mode, were the scaffolders, and YaHS is (instaGRAAL left out, 2026-12-02) |
 | Compute | Workstations with and without a GPU, SLURM clusters with and without GPU nodes: every GPU step is opt-in (`-profile gpu`) and has a CPU path |
-| GPU steps | Not tested yet: `dorado polish`, instaGRAAL's MCMC and Helixer are marked experimental, in the docs and in their parameters' help, until their tests (nf-test's tag `gpu`) have been run on a GPU workstation. CI tests the CPU paths |
+| GPU steps | Not tested yet: `dorado polish` and Helixer are marked experimental, in the docs and in their parameters' help, until their tests (nf-test's tag `gpu`) have been run on a GPU workstation. CI tests the CPU paths |
 | The species of a pool | Of the same genus at most, some pairs at 85 to 95 % ANI: a read goes to a species only when its alignment is unique (`--deconvolve_mapq`) and near-identical (`--deconvolve_min_identity`), and the ambiguous share of each pair of species is reported (M2). Above 95 %, the pair is warned about (M1) |
 | RNA-seq | Counts and TPM per species and library; no differential expression (M5) |
 | Delivery | A pull request per milestone into `main`, squash-merged by the maintainer: each milestone on its own branch, its pull request stacked on the previous milestone's until that one is merged, then rebased onto `main` |
@@ -121,6 +123,8 @@ it applies.
 | Centromeres | Found from the Hi-C contacts between chromosomes (the Rabl configuration), and checked on the benchmark, whose Hi-C now clusters each species' centromeres (its data's version 5); milestone 6's checks, each centromere within 20 kb and two chromosomes joined end to end found holding two, are reported, M6 having no "Done when" (2026-12-02). A scaffold holding two centromeres has the join between them likeliest their fusion cut (a telomere at it, else the odds of its pairs across), as worth trying while it works (2026-12-02) |
 | Hi-C polishing | The fallback of a pool without WGS, never a rival to WGS's (2026-11-27): a pool with WGS polishes with it. Milestone 2 asks that it never leave a genome with more errors and be kept when it fixes some; its gain against WGS's is reported, 80 % its aim |
 | Upstream | hicstuff, instaGRAAL, chromosomix and metacooler are attached: their changes are prepared there (T4, T7), and worked around here until they are released |
+| Left out (2026-12-02) | The maintainer's call: none of these is in the complete workflow, and each could come back as a step of its own. Foreign DNA (FCS-adaptor, FCS-GX, Tiara), haplotigs (purge_dups) and Micro-C's polishing (M2); contamination, further (EukCC, the GC × depth plot), each species' identity (ITS, D1/D2) and the comparative steps (OrthoFinder, synteny; M6); chromosomix's further steps, `pairsqc`, `stats` and `expected` (M3), `magpurity` in the screen (M2), and its pinned store formats (T7); instaGRAAL and HapHiC as scaffolders, curation (`curated_agp`, each candidate's `.pretext` and `.hic`), and the `.hic`, `.pretext` and PNG maps (M3), and the boxes of T4 that would have brought instaGRAAL in; and `manifest.diagram`, the README's metro map being the pipeline's diagram. Their bullets have no box |
+| `test_full` | The benchmark's easy set, from its data release, rather than a pool of public data (2026-12-02, T2) |
 | The package's container | An image on GHCR per release, `ghcr.io/js2264/plexembler:X.Y.Z`, built from the released wheel; PyPI later (T1), from 0.5.0 on (T8) |
 
 ## How a step is built
@@ -321,11 +325,12 @@ screened.
       920 for 211 (Cgla), and is kept; the WGS pairs' choices are unchanged
       (2,101 for 80, 1,248 for 7, 968 for none). The selection table gives both
       counts (`kmers_fixed`, `kmers_introduced`).
-- [ ] **Micro-C** (`enzymes` is `none`) has no junction sequence to cut at:
-      such a pool's species stay polished with nanopore reads alone, by default.
-      Polishing with the clipped local alignments of its reads (primary and
-      supplementary segments, the clipped bases left out) is tried on the
-      benchmark first, and offered only if it helps.
+- *Left out ([Decisions](#decisions), 2026-12-02):* **Micro-C** (`enzymes` is
+      `none`) has no junction sequence to cut at: such a pool's species stay
+      polished with nanopore reads alone, by default. Polishing with the clipped
+      local alignments of its reads (primary and supplementary segments, the
+      clipped bases left out) is tried on the benchmark first, and offered only
+      if it helps.
 - [x] **The pool's Hi-C map, species as genomes:** every Hi-C pair of the
       pool, those between species included, binned on the pool's contigs as a
       `.metacool` whose genomes are the species (`metacooler create pairs`, the
@@ -342,8 +347,8 @@ screened.
       pool's contigs (`minimap2 -x map-ont`, the pool's cross-talk matrix); its
       identity to the other species' contigs (`minimap2 -x asm10`); and its Hi-C
       contacts outside its species, from `plexembler split`'s unique pairs
-      between contigs (`chromosomix magpurity` on the pool's `.metacool`, once
-      the pool has one). A verdict per contig, keep, move, drop or organelle,
+      between contigs (`chromosomix magpurity` on the pool's `.metacool` was
+      left out, 2026-12-02). A verdict per contig, keep, move, drop or organelle,
       with its evidence and thresholds; a move renames the contig
       `<species>_<contig>` (`metacooler reassign` for the pool's map:
       `<pool>.screened.metacool`).
@@ -356,20 +361,21 @@ screened.
       of its own holds, 90 % identical, and its reads cover under 0.75 of
       their depth, is dropped too: a stretch the assembler wrote twice (on the
       benchmark's medium set, Scer's contig 1, below). A diploid's such contigs
-      are its haplotigs, for purge_dups when asked (below).
+      are its haplotigs, which purge_dups would take (left out, below).
 - [x] **Organelles and plasmids:** the mitochondrial contig, by circularity, GC,
       depth and `miniprot` hits of a small set of yeast mitochondrial proteins
       (`assets/`), kept apart as `<species>_chrM`. Today by depth and GC (the
       screen's `organelle` verdict); circularity (Flye's table, which
       `plexembler rename` reads already: its names table's `circular`) and
       miniprot's hits to come.
-- [ ] **Foreign DNA:** FCS-adaptor always; FCS-GX with `--fcsgx_db` (nf-core's
-      subworkflow `fasta_clean_fcs`); Tiara's labels (eukaryote, prokaryote,
-      organelle) for the report.
-- [ ] **Haplotigs:** purge_dups for a species whose new column `purge` says so;
-      never by default, never for a hybrid (it would remove a subgenome). A
-      haploid species has none: what the screen drops of its contigs is the
-      assembler's.
+- *Left out ([Decisions](#decisions), 2026-12-02):* **Foreign DNA:** FCS-adaptor
+      always; FCS-GX with `--fcsgx_db` (nf-core's subworkflow
+      `fasta_clean_fcs`); Tiara's labels (eukaryote, prokaryote, organelle) for
+      the report.
+- *Left out ([Decisions](#decisions), 2026-12-02):* **Haplotigs:** purge_dups
+      for a species whose new column `purge` says so; never by default, never
+      for a hybrid (it would remove a subgenome). A haploid species has none:
+      what the screen drops of its contigs is the assembler's.
 - [x] **The pool's Hi-C on the screened contigs** (a second `POOL_DECONVOLVE`,
       its WGS too): the pairs each species is polished and scaffolded with
       (M3), none lost to another species' copy of its DNA as in the first
@@ -392,32 +398,29 @@ its Hi-C maps.
 - [x] **Pairs per species:** `pairtools parse/sort/dedup` on the species'
       Hi-C alignments to its genome (4DN `.pairs.gz`, with the `#chromsize`
       lines instaGRAAL reads; pairtools' stats in MultiQC). On the contigs too,
-      from YaHS's alignments, to score its joins before the cut (below); for
-      instaGRAAL, to come with it.
-- [ ] **Scaffolders, as candidates** (`--scaffolders yahs,instagraal,haphic`):
-      YaHS done, the only scaffolder for now (its candidate in
-      `candidates/scaffold/yahs/`), beside the contigs as they are (below);
-      instaGRAAL waits for its CPU image (T4):
-      - YaHS (nf-core `yahs`), its motifs from the library's `enzymes` (none for
-        Micro-C), in two passes, the second (`-a`) on the first's scaffolds;
-      - instaGRAAL, a local module `INSTAGRAAL_ENDTOEND`:
-        `instagraal-endtoend contigs.fa pairs.gz -e <enzymes> --mode cpu`, or
-        `--instagraal_mode default` (MCMC and refine) on a GPU (`process_gpu`,
-        experimental until tested on a GPU);
-        not for a library made without an enzyme;
-      - HapHiC (local), opt-in, for species with a `ploidy` of 2 or more and
-        an `n_chromosomes`.
+      from YaHS's alignments, to score its joins before the cut (below).
+- [x] **Scaffolders, as candidates:** YaHS (nf-core `yahs`), its motifs from
+      the library's `enzymes` (none for Micro-C), in two passes, the second
+      (`-a`) on the first's scaffolds, its candidate in
+      `candidates/scaffold/yahs/`, beside the contigs as they are (below).
+      Left out (2026-12-02, [Decisions](#decisions)), and `--scaffolders`
+      with them: instaGRAAL, a local module `INSTAGRAAL_ENDTOEND`
+      (`instagraal-endtoend contigs.fa pairs.gz -e <enzymes> --mode cpu`, or
+      its MCMC and refine on a GPU), which waited for its CPU image (T4); and
+      HapHiC, opt-in, for species with a `ploidy` of 2 or more and an
+      `n_chromosomes`.
 - [x] **Layouts as AGP:** `plexembler agp`: instaGRAAL's `final_info_frags.txt`
       to AGP (until instaGRAAL writes one, T4); AGP to FASTA, checked against the
       contigs. Done: the fragments of a contig that follow each other merged
       into one component; each component checked against the contigs (its
       contig, its bounds, no part twice), and the parts the layout leaves out
-      kept as unplaced sequences, so that no base is lost. The pipeline runs
-      it once instaGRAAL is a candidate (above).
+      kept as unplaced sequences, so that no base is lost. A command of its
+      own: the pipeline was to run it on instaGRAAL's layouts, which are left
+      out (above).
 - [x] **Each join scored:** `plexembler junctions`: the pairs across each
       join against the species' own contact decay P(s), from the pairs within
       its contigs, and the joins they do not support (`genome/qc/junctions/`).
-      `instagraal-refine` as a second opinion, with instaGRAAL.
+      (`instagraal-refine` as a second opinion went with instaGRAAL.)
 - [x] **The unsupported joins cut:** YaHS's joins scored before the genome is
       written, from the pairs on the contigs placed through its AGP
       (`plexembler junctions --contigs`, `candidates/scaffold/junctions/`),
@@ -480,7 +483,7 @@ its Hi-C maps.
 - [x] **One candidate kept:** `plexembler select --step scaffold`: no unsupported
       join (unless every candidate has some), then the most T2T chromosomes,
       then the number of scaffolds nearest `n_chromosomes` (a term left out when
-      it is `NA`, and HapHiC, which needs it, skipped), then N50; a samplesheet
+      it is `NA`), then N50; a samplesheet
       column `scaffolder` names one instead. The karyotype found, T2T
       chromosomes first, is reported against the one given. Done, each
       candidate finished as a genome (`candidates/scaffold/<candidate>/`) and
@@ -496,9 +499,10 @@ its Hi-C maps.
       `--min_chromosome` bases or more. `finalize`'s naming is unchanged
       (decided on 2026-12-01): with `n_chromosomes` given, the longest that
       many are the chromosomes, fragments too.
-- [ ] **Curation:** a samplesheet column `curated_agp` replaces the kept layout
-      with a curated one, checked against the contigs; each candidate's `.pretext`
-      and `.hic` with its AGP are written for PretextView and Juicebox.
+- *Left out ([Decisions](#decisions), 2026-12-02):* **Curation:** a samplesheet
+      column `curated_agp` replaces the kept layout with a curated one, checked
+      against the contigs; each candidate's `.pretext` and `.hic` with its AGP
+      are written for PretextView and Juicebox.
 - [x] **Finishing:** `plexembler finalize`: chromosomes named by size
       (`<species>_chr01`, …, the samplesheet's `n_chromosomes` of them, or every
       scaffold of `--min_chromosome` or more), `<species>_chrM`,
@@ -515,17 +519,19 @@ its Hi-C maps.
       species' share of each library on its genome, are MultiQC's and the
       reports'. The second split, on the screened contigs, gives the pairs each
       species is polished, scaffolded and mapped with.
-- [ ] **Maps:** `cooler cload pairs`, `zoomify --balance` (`.mcool`, done:
+- [x] **Maps:** `cooler cload pairs`, `zoomify --balance` (`.mcool`, done:
       `species/<species>/hic/`); the pool's map on the final genomes, a
       `.metacool` again, where the blocks between species show the noise
-      (done: `pools/<pool>/hic/`, M2); to come, `.hic` (hictk, local);
-      `.pretext` and PNG (`pretextmap`, `pretextsnapshot`).
-- [ ] **The maps' checks, by chromosomix's command line**, in its image (T7),
+      (done: `pools/<pool>/hic/`, M2). Left out (2026-12-02,
+      [Decisions](#decisions)): `.hic` (hictk, local), `.pretext` and PNG
+      (`pretextmap`, `pretextsnapshot`).
+- [x] **The maps' checks, by chromosomix's command line**, in its image (T7),
       which conda's profiles leave out (`--skip_map_checks`): `chromosomix
       mapreport` (the map's report, its MultiQC sections; done:
-      `species/<species>/hic/qc/`); to come, `chromosomix pairsqc` per species
-      (pair classes against the library's enzymes, distance to the cut, the
-      four orientations' P(s)), `chromosomix stats` (pairtools' counts, for
+      `species/<species>/hic/qc/`). Left out (2026-12-02,
+      [Decisions](#decisions)): `chromosomix pairsqc` per species (pair
+      classes against the library's enzymes, distance to the cut, the four
+      orientations' P(s)), `chromosomix stats` (pairtools' counts, for
       MultiQC), `chromosomix expected` (the P(s) that `plexembler junctions`
       scores joins against).
 
@@ -653,8 +659,9 @@ Spearman's ρ ≥ 0.9 for every species.
       `pools/<pool>/`): its species, each linked to its own page, each
       library's pairs by what became of them, the ANI and the Hi-C contacts
       between its species, the screen, and the reads its species share.
-- [ ] **Contamination, further:** EukCC; a GC × depth plot of the contigs,
-      labelled by Tiara, FCS-GX and the screen.
+- *Left out ([Decisions](#decisions), 2026-12-02):* **Contamination, further:**
+      EukCC; a GC × depth plot of the contigs, labelled by Tiara, FCS-GX and the
+      screen.
 - [x] **Ploidy, heterozygosity, aneuploidy:** Clair3 (nanopore) and bcftools (WGS)
       → allele balance; `mosdepth` by chromosome → copy number; Smudgeplot on the
       species' WGS reads. Done: `plexembler ploidy` on the final genome
@@ -703,10 +710,12 @@ Spearman's ρ ≥ 0.9 for every species.
       network too: [usage](usage.md#the-network) lists each download.) To come: the
       closest genome as `--orient_reference`'s default (M3), which needs the
       search on the contigs.
-- [ ] **Each species' identity:** ITS (ITSx, local) and the D1/D2 domain of the
-      28S rRNA, against a local UNITE or NCBI set (BLAST): sample swaps show.
-- [ ] **Comparative**, per pool (`--comparative`): OrthoFinder (orthogroups,
-      species tree), synteny (GENESPACE, local), the ANI matrix of M1.
+- *Left out ([Decisions](#decisions), 2026-12-02):* **Each species' identity:**
+      ITS (ITSx, local) and the D1/D2 domain of the 28S rRNA, against a local
+      UNITE or NCBI set (BLAST): sample swaps show.
+- *Left out ([Decisions](#decisions), 2026-12-02):* **Comparative**, per pool
+      (`--comparative`): OrthoFinder (orthogroups, species tree), synteny
+      (GENESPACE, local), the ANI matrix of M1.
 - [x] **A browser for the delivery: chromosomix.** Done: the store, checked
       by chromosomix's own `check_store` in the package's tests, where
       chromosomix's repository sits beside plexembler's (CI has no checkout
@@ -724,9 +733,18 @@ Spearman's ρ ≥ 0.9 for every species.
       bucket; the species' report embeds its view (`?embed=1`) where the results
       are served. Checked with chromosomix's own `scripts/make_store.py check`.
 - [ ] **The complete workflow** (a 0.x release, see [Versions](#versions-0x-for-good)):
-      `test_full` green on the benchmark, every page written, a metro map
-      (`manifest.diagram`; the README's is done, `docs/assets/metro_map.py`),
-      the benchmarks page (CONVENTIONS.md § 20).
+      `test_full` green on the benchmark, every page written, the README's
+      metro map (`docs/assets/metro_map.py`; `manifest.diagram` left out,
+      2026-12-02), the benchmarks page (CONVENTIONS.md § 20). Done: the
+      benchmarks page, `benchmarks/benchmarks.qmd`, each set's checks
+      milestone by milestone and its run's time and memory
+      (`benchmarks/timing.py`, from Nextflow's trace), which `benchmarks.yml`
+      renders on each release, attaches to it and publishes at
+      [/benchmarks/](https://js2264.github.io/plexembler/benchmarks/)
+      (`docs.yml`), and keeps as an artifact on a run by hand; `test_full`,
+      the benchmark's easy set from its data release (T2); the pages, the
+      steps left out taken off them. To come: `test_full` green, once a run
+      has published the set's files (T2); M3's open boxes.
 
 ## Tracks
 
@@ -897,10 +915,16 @@ pipeline's own steps need a container before the package is anywhere else.
         contig laid the wrong way round, cut, splits its chromosome where
         reversing it would mend it: lay it reversed (the join's `flip`)
         instead of cutting.
-- [ ] **`test_full`**: an in-silico pool of public data (nanopore, Hi-C, Illumina,
-      RNA-seq) of five to ten yeasts with T2T references, subsampled and mixed,
-      on Zenodo; run by hand on a cluster before each release, its numbers on
-      the benchmarks page.
+- [ ] **`test_full`**: the benchmark's easy set, read from its data release
+      (`benchmark-data-v<GENERATOR_VERSION>`), whose files `benchmarks.yml`
+      publishes there one by one with samplesheets naming them so
+      (`benchmarks/flatten.py`; `tests/test_benchmarks.py` checks the
+      version): `-profile test_full` runs it from anywhere, the easy set's
+      checks its verdict. Decided on 2026-12-02, in place of an in-silico pool
+      of public data of five to ten yeasts on Zenodo. Done: the profile, and
+      the files published with their set (a set's run with `publish-data`, or
+      a release's). To come: version 5's sets, which no run has published
+      yet, and a run of `test_full` from them.
 
 ### T3 · Nextflow's language
 
@@ -917,11 +941,18 @@ pipeline's own steps need a container before the package is anywhere else.
 
 ### T4 · instaGRAAL and hicstuff, upstream
 
-- [ ] An AGP beside `final_genome.fa` (then `plexembler agp` loses that job).
-- [ ] A seed for the MCMC, for reproducible runs and tests.
-- [ ] Versioned image tags, a CPU-only image for `--mode cpu`, and a bioconda
-      recipe (then Seqera Containers and BioContainers for free).
-- [ ] nf-core modules for `instagraal-endtoend` and `hicstuff pipeline`.
+instaGRAAL, left out of M3 on 2026-12-02, takes with it the boxes that would
+have brought it in; hicstuff's `cutsite` mode serves M2's polishing.
+
+- *Left out ([Decisions](#decisions), 2026-12-02):* with instaGRAAL: an AGP
+      beside `final_genome.fa` (then `plexembler agp` loses that job).
+- *Left out ([Decisions](#decisions), 2026-12-02):* with instaGRAAL: a seed for
+      the MCMC, for reproducible runs and tests.
+- *Left out ([Decisions](#decisions), 2026-12-02):* with instaGRAAL: versioned
+      image tags, a CPU-only image for `--mode cpu`, and a bioconda recipe (then
+      Seqera Containers and BioContainers for free).
+- *Left out ([Decisions](#decisions), 2026-12-02):* with instaGRAAL: nf-core
+      modules for `instagraal-endtoend` and `hicstuff pipeline`.
 - [ ] hicstuff: a `cutsite` mode that writes each piece once, unpaired, for
       polishing (M2), so that `plexembler digest` can go.
 
@@ -945,8 +976,9 @@ from M2 on.
       Without a conda package, conda's profiles leave chromosomix's steps out;
       a bioconda recipe would bring them back there, and is what nf-core's
       modules need (T6).
-- [ ] **The workspace and store formats** pinned to a chromosomix version, and
-      checked in plexembler's tests with that version's `make_store.py check`.
+- *Left out ([Decisions](#decisions), 2026-12-02):* **The workspace and store
+      formats** pinned to a chromosomix version, and checked in plexembler's
+      tests with that version's `make_store.py check`.
 
 ### T5 · GitHub and the infrastructure
 
@@ -978,8 +1010,8 @@ from M2 on.
       nf-core's `ncbigenomedownload` resolving an accession through NCBI's
       summaries of whole sections.
 - [ ] Each local module that is useful beyond plexembler, contributed to
-      nf-core/modules once stable (instaGRAAL, hicstuff, metacooler, chromosomix,
-      HapHiC, hictk, `dorado polish`, OMArk, Helixer, LRGE, AUGUSTUS).
+      nf-core/modules once stable (hicstuff, metacooler, chromosomix,
+      `dorado polish`, OMArk, Helixer, LRGE, AUGUSTUS).
 - [ ] plexembler itself stays here, nf-core-compatible: nf-core releases a
       pipeline from 1.0.0, which plexembler does not plan
       ([Versions](#versions-0x-for-good)), and nf-core's layout would replace some
@@ -1032,7 +1064,6 @@ All answered ([Decisions](#decisions)):
 | A species scarce in a pooled library | Too few Hi-C pairs or RNA reads for it | Each species' share and depth reported (M2); its steps run with a warning below thresholds |
 | Bleed-through between nanopore runs | Contigs of one species in another's assembly | The three-signal screen (M2) |
 | The Rabl configuration | Scaffolders join chromosomes at their centromeres | Each join scored against the species' P(s), and the unsupported ones cut (M3); and the same signal annotates the centromeres (M6) |
-| An MCMC run differs from the next | instaGRAAL's results change run to run | `cpu` mode by default; a seed upstream (T4) |
-| Large databases (FCS-GX, InterProScan) | Steps that cannot run on a workstation | Optional, behind their `--*_db` parameter; skipped with a note in the report |
+| Large databases (InterProScan) | Steps that cannot run on a workstation | Optional, behind their `--*_db` parameter; skipped with a note in the report |
 | No network on a cluster's nodes | BUSCO's lineages, Medaka's R9 model and the closest known genome's sequence cannot be downloaded | `--busco_db`, or BUSCO's download, once, on the login node; the sourmash database downloaded at the start, on the login node too, or local (`--sourmash_db`), and the closest genome's download warns and stops, never fails the run, and can run on the login node too; R9 reads polished where there is network ([usage](usage.md#the-network)) |
 | nf-core's template and language move | Rewrites of the template's files | `nf-core pipelines sync`; local modules ready for records (T3) |

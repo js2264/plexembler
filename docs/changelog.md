@@ -165,6 +165,18 @@ follow [semantic versioning](https://semver.org).
   what became of them, the ANI and the Hi-C contacts between its species, the
   screen, and the genes whose reads another species explains too; with its
   `.report.txt` and its row of MultiQC's.
+- **`-profile test_full`**: the benchmark pool's easy set, three yeasts and
+  their pool, simulated, read from its data release on GitHub
+  (`benchmark-data-v<N>`), whose files the benchmark's workflow now publishes
+  one by one with samplesheets naming them so (`benchmarks/flatten.py`): the
+  whole pipeline on a pool whose truth is known. Its files reach the release
+  with its sets' next publication.
+- **The benchmarks page**, at
+  [/benchmarks/](https://js2264.github.io/plexembler/benchmarks/) on the
+  documentation's site: each set's checks, milestone by milestone, and each
+  run's time and memory, step by step (`benchmarks/benchmarks.qmd`,
+  `benchmarks/timing.py`), rendered by every release's benchmark run and
+  attached to its release.
 
 ### Fixed
 

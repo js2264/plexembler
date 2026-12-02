@@ -27,7 +27,8 @@ map, its expression table and its report.
 > [!NOTE]
 > plexembler is being built, milestone by milestone: today it makes each
 > species' contigs, splits the pooled libraries between the species, screens
-> and polishes the contigs, scaffolds them into chromosomes with Hi-C, annotates
+> and polishes the contigs, scaffolds them into chromosomes with Hi-C, finds
+> their telomeres, centromeres and ploidy, annotates
 > their repeats, genes, non-coding RNAs and mitochondria (and, given their
 > databases, their genetic code and genes' functions), writes their expression tables, tracks, reports
 > and a chromosomix store, and finds each species' closest known genome in

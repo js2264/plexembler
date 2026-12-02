@@ -65,7 +65,7 @@ Huva,poolA,ont/Huva.fastq.gz,NA,NA,NA,NA
 | `chemistry` | no | The nanopore chemistry: `r10` (R10.4.1, Dorado SUP or HAC) or `r9` (R9.4.1 and older). It sets Flye's mode (`--nano-hq`, `--nano-raw`), Medaka's model and chopper's lowest quality. | told from the reads' median quality, NanoPlot's: Q15 and above is `r10` |
 | `genome_size` | no | The expected genome size, in bases, with an optional `k`, `m` or `g` (`12m`). The nanopore reads are capped at `--ont_max_depth` times it. | estimated from the nanopore reads by LRGE (`species/<species>/estimates/`) |
 | `ploidy` | no | The expected ploidy. A haploid species' assemblies keep no other haplotype's contigs (Flye's `--no-alt-contigs`, hifiasm's `-l0`). | haploid; GenomeScope2's fit of the nanopore k-mers hints at heterozygosity (nanopore errors inflate it), the species' own short reads tell it (milestone 2), and its allele balance and Smudgeplot check it ([ploidy](#ploidy)) |
-| `n_chromosomes` | no | The expected number of nuclear chromosomes: the genome's longest scaffolds, that many, are named its chromosomes ([`plexembler finalize`](cli.md#finalize)); HapHiC's input (to come). | every scaffold of `--min_chromosome` bases (100 kb) or more is a chromosome |
+| `n_chromosomes` | no | The expected number of nuclear chromosomes: the genome's longest scaffolds, that many, are named its chromosomes ([`plexembler finalize`](cli.md#finalize)), and the scaffolding kept has the number of scaffolds nearest it ([`plexembler select`](cli.md#select)). | every scaffold of `--min_chromosome` bases (100 kb) or more is a chromosome |
 | `busco_lineage` | no | A BUSCO lineage (`busco --list-datasets`), such as `saccharomycetes_odb12`. | `--busco_lineage`: `auto_euk` by default, BUSCO's choice |
 | `genetic_code` | no | The NCBI translation table of the nuclear genes, any of them: `1`, `12` for the CUG-Ser clade, `26` for the CUG-Ala clade, `6` for most ciliates. The proteins are translated with it ([`plexembler genes`](cli.md#genes)). | `1`; with `--codetta_db`, the code Codetta infers from the genome ([annotation](#annotation)) |
 | `telomere_repeat` | no | The telomeric repeat unit (`TGTGGG`), on either strand. | chosen among tidk explore's candidates at the contigs' ends |
@@ -96,7 +96,7 @@ rna-ypd-2,poolA,rnaseq,ypd2_R1.fastq.gz,ypd2_R2.fastq.gz,YPD,2,
 | `type` | yes | `hic`, `wgs` or `rnaseq`. |
 | `fastq_1`, `fastq_2` | yes | The pairs' two reads, as gzipped FASTQ. Pooled libraries are paired-end. |
 | `condition`, `replicate` | no | An RNA-seq library's condition and replicate, which name the columns of the expression tables (the library's ID and `1` when absent). |
-| `enzymes` | for `hic` | The Hi-C library's restriction enzymes, comma-separated, as Biopython names them (`DpnII,HinfI` for Arima's kit); `none` for a library made without one, such as Micro-C, which rules out instaGRAAL. Quote the value when it holds a comma. |
+| `enzymes` | for `hic` | The Hi-C library's restriction enzymes, comma-separated, as Biopython names them (`DpnII,HinfI` for Arima's kit); `none` for a library made without one, such as Micro-C, which YaHS scaffolds without motifs. Quote the value when it holds a comma. |
 
 ## An example: three pools
 
@@ -148,7 +148,7 @@ What each pool's species get, once the pipeline is complete
 |---|---|---|---|---|
 | poolA | Arima (DpnII, HinfI), two lanes | yes | 2 conditions × 2 | everything: polished and scaffolded genomes, Hi-C maps, annotation with RNA evidence, expression tables |
 | poolB | DpnII | yes | none | scaffolded genomes and maps; genes from protein evidence only; no expression table |
-| poolC | Micro-C (`none`) | none | 1 condition × 2 | genomes polished with nanopore reads only, and a rougher QV, from nanopore k-mers; YaHS only (instaGRAAL needs an enzyme); expression tables |
+| poolC | Micro-C (`none`) | none | 1 condition × 2 | genomes polished with nanopore reads only, and a rougher QV, from nanopore k-mers; YaHS without motifs; expression tables |
 
 A pool whose Hi-C library was made with a restriction enzyme can do without a
 WGS library: its Hi-C reads, cut at their ligation junctions, polish its
@@ -263,9 +263,8 @@ joins two telomeres: near a chromosome's end, the pairs are too few to judge
 a join, and YaHS, drawn by the contacts between telomeres (the Rabl
 configuration), can join whole chromosomes end to end. The genome's telomeres
 are reported, its chromosomes telomere to telomere among them, and any
-telomeres left inside a sequence. A second scaffolder, to check the first, is
-to come; until then, look at each species' map before trusting its
-chromosomes.
+telomeres left inside a sequence. No second scaffolder checks the first: look
+at each species' map before trusting its chromosomes.
 
 The pool is then split a third time, on the final genomes: each species' share
 of each library, as its report and MultiQC give it, and its WGS pairs, kept as
@@ -543,7 +542,12 @@ silicon Mac.
   containers' tools at their versions, but solved on your machine.
 
 `-profile test` runs on two species of a few dozen kilobases, from
-`tests/data/`: the plumbing, in a few minutes.
+`tests/data/`: the plumbing, in a few minutes. `-profile test_full` runs on
+the benchmark pool's easy set, three yeasts of three chromosomes each and
+their pool, simulated, read from its data release on GitHub: the whole
+pipeline on a pool whose truth is known, in two to three hours on 4 CPUs. The
+benchmark checks what it makes ([the benchmarks](https://js2264.github.io/plexembler/benchmarks/),
+`benchmarks/README.md`).
 
 ## Releases
 

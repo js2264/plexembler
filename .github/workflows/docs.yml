@@ -38,6 +38,26 @@ jobs:
       - name: The site
         run: uv run --locked --only-group docs zensical build --clean --strict
 
+      # The benchmarks page (CONVENTIONS.md § 20), at /benchmarks/, which the
+      # nav links to: the newest release's, which benchmarks.yml renders and
+      # attaches to it hours after its tag, then deploys the site again; until
+      # a release has one, a page that says so.
+      - name: The benchmarks page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site/benchmarks
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq \
+            '[.[] | select((.draft or .prerelease) | not) | select(any(.assets[]; .name == "benchmarks.html"))][0].tag_name // ""')
+          if [ -n "$tag" ]; then
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern benchmarks.html \
+              --output site/benchmarks/index.html
+            echo "The benchmarks page of $tag"
+          else
+            cp benchmarks/placeholder.html site/benchmarks/index.html
+            echo "No release has its benchmarks page yet"
+          fi
+
       # chromokit's files (chromokit.json lists them) are as chromokit wrote them.
       - name: chromokit check
         run: npx --yes github:js2264/chromokit check

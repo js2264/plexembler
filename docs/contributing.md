@@ -157,7 +157,11 @@ pipeline's `manifest.version` in `nextflow.config`, the steps' environments,
 and tags `vX.Y.Z`. The tag starts `release.yml`: CI and the pipeline's tests on
 the tag, the sdist and the wheel checked, PyPI, the GitHub release from the
 changelog, and the image, `ghcr.io/js2264/plexembler:X.Y.Z` and `latest`, which
-the pipeline's own steps run in. The pipeline is released by the same tag:
+the pipeline's own steps run in; and `benchmarks.yml`, the benchmark on every
+set, whose last job, hours later, attaches the benchmarks page to the release
+and deploys the documentation again, which publishes it at
+[/benchmarks/](https://js2264.github.io/plexembler/benchmarks/) (the newest
+release's; `benchmarks/README.md`). The pipeline is released by the same tag:
 `nextflow run js2264/plexembler -r vX.Y.Z`, which `plexembler run` of version
 X.Y.Z runs. A minor release that breaks something says so under *Breaking
 changes* in its changelog section, and comes with `docs/upgrading.md` ([the

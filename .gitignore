@@ -51,5 +51,11 @@ CLAUDE.local.md
 
 # The benchmark data: generated or downloaded (benchmarks/README.md), never committed.
 /benchmarks/data/
+# The benchmarks page, rendered locally (benchmarks/README.md), and Quarto's own files
+/benchmarks/pages/
+/benchmarks/benchmarks.html
+/benchmarks/benchmarks_files/
+/benchmarks/*.quarto_ipynb
+/benchmarks/.quarto/
 # nf-test's wrappers of a workflow test
 /.nf-test-*.nf
