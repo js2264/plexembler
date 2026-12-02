@@ -75,7 +75,9 @@ workflow PLOIDY {
     //
     // MODULES: the WGS reads' k-mers (FastK), their pairs one base apart
     // (Smudgeplot hetmers), and the smudges, when there are enough pairs: a
-    // haploid's are too few, and its smudges fail
+    // haploid's are too few, and its smudges fail. Smudgeplot fails too where
+    // it finds no smudge among enough pairs, all errors: conf/modules.config
+    // ignores that failure, and the ploidy goes on without its report.
     //
     def ch_kmers = ch_wgs_reads
         .map { meta, reads -> [meta.id, reads] }

@@ -286,7 +286,8 @@ from its contigs, named the same way.
   bcftools' on each WGS library (`<species>.<source>.vcf.gz`), with their
   indexes; and `smudgeplot/`, Smudgeplot's plots and report from the WGS
   reads' k-mers (FastK), when they hold 100 rows or more of pairs one base
-  apart: a haploid's hold too few.
+  apart (a haploid's hold too few) and Smudgeplot finds a smudge among them:
+  where it finds none, it fails, and the run goes on without it.
 - `species/<species>/candidates/scaffold/telomeres/`: the contigs'
   telomeres, which the joins are weighed against (`<species>.telomeres.tsv`,
   as the genome's), tidk explore's candidate repeats

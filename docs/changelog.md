@@ -143,7 +143,8 @@ follow [semantic versioning](https://semver.org).
   and of each WGS library in windows of 10 kb (mosdepth); the heterozygous
   sites' allele balance, Clair3's on the nanopore reads and bcftools' on each
   WGS library, fitted as nQuire does by a mixture of binomials for a ploidy of
-  2, 3 or 4; and Smudgeplot on the WGS reads' k-mers (FastK).
+  2, 3 or 4; and Smudgeplot on the WGS reads' k-mers (FastK), whose failure
+  to find a smudge, as on a haploid's noisy reads, the run goes on without.
   `species/<species>/genome/qc/ploidy/`: a table of chromosomes and organelles
   (their copies, heterozygous sites and balance, and each chromosome gained or
   lost), the variants, Smudgeplot's plots, and the verdicts, which the report

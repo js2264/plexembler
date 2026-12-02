@@ -667,8 +667,11 @@ Spearman's ρ ≥ 0.9 for every species.
       to 40 reads; fewer than 0.1 sites per kb says haploid, or homozygous;
       Clair3's model by chemistry (`--clair3_model`), every contig called, no
       phasing; Smudgeplot when its table of k-mer pairs holds 100 rows or more,
-      a haploid's too few, on which it fails. The samplesheet's ploidy checked
-      against each estimate, in the log, the report and MultiQC.
+      a haploid's too few, on which it fails, and, where it finds no smudge even
+      so (a haploid's pairs from noisy reads, all errors: the benchmark's hard
+      set, whose run it stopped), its failure ignored, the ploidy weighed
+      without it. The samplesheet's ploidy checked against each estimate, in
+      the log, the report and MultiQC.
 - [x] **Centromeres from Hi-C:** `plexembler centromeres`, from the
       inter-chromosomal contacts of the Rabl configuration, as centurion does
       (Varoquaux et al. 2015; Marie-Nelly et al. 2014) → `centromeres.bed`.
