@@ -75,6 +75,12 @@ follow [semantic versioning](https://semver.org).
 
 ### Fixed
 
+- **Medaka on R9.4.1 reads, under Docker and Podman**: Medaka downloads R9's
+  model (`r941_min_sup_g507`), which its image lacks, and keeps it in
+  `$HOME/.medaka`; the step's user has no home in the image (`HOME=/`), so it
+  could keep it nowhere, and stopped with `sequence item 0: expected str
+  instance, PosixPath found`, its own error message failing. Its `HOME` is now
+  `/tmp` there. Found on the real pool's *S. pombe*, on GitHub's runner.
 - **Whole chromosomes joined end to end**: on a real pool, YaHS joined
   *S. pombe*'s chrI to its chrII, and *S. cerevisiae*'s chrIX to its chrI,
   drawn by the contacts between telomeres; `plexembler junctions` called each
