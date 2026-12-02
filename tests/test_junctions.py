@@ -409,9 +409,10 @@ def test_the_command(agp, tmp_path: Path, plain):
         "flip_ratio",
         "left_telomere",
         "right_telomere",
+        "centromeres",
     ]
     assert table[2].split("\t")[7:] == [
-        "unsupported", "1.00", "1.00", "left", "0.000", "NA", "NA"
+        "unsupported", "1.00", "1.00", "left", "0.000", "NA", "NA", "NA"
     ]  # fmt: skip
     multiqc = (outdir / "Scer.junctions_mqc.tsv").read_text()
     assert "Scer\t2\t1\t1\t0" in multiqc
@@ -503,8 +504,8 @@ def test_the_command_with_telomeres(agp, tmp_path: Path, plain):
     rows = [
         r.split("\t") for r in (outdir / "Scer.junctions.tsv").read_text().splitlines()
     ]
-    assert rows[1][7] == "unsupported" and rows[1][12:] == ["250", "280"]
-    assert rows[2][12:] == ["0", "0"]
+    assert rows[1][7] == "unsupported" and rows[1][12:] == ["250", "280", "NA"]
+    assert rows[2][12:] == ["0", "0", "NA"]
     log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
     assert (
         "joins two chromosome ends, a telomere on each side (250 and 280 bases)" in log
@@ -513,3 +514,34 @@ def test_the_command_with_telomeres(agp, tmp_path: Path, plain):
     bad.write_text("sequence\tlength_bp\n", encoding="ascii")
     result = CliRunner().invoke(cli, [*arguments[:-1], str(bad), "--force"])
     assert result.exit_code == 1 and "no column left_bp" in plain(result.output)
+
+
+def test_the_command_with_centromeres(agp, tmp_path: Path):
+    """Scer_chr01 holds two centromeres, in Scer_a and in Scer_b: the join
+    between them, supported by its pairs, is the likeliest fusion there, the
+    only one, and cut."""
+    pairs = pairs_file(tmp_path / "Scer.pairs")
+    table = tmp_path / "scaffolds.centromeres.tsv"
+    table.write_text(
+        "sequence\tlength_bp\tstart\tend\tposition\tresolution_bp\tagree\t"
+        "enrichment\tsecond_peak\tsecond_position\tverdict\n"
+        "Scer_chr01\t120200\t5000\t15000\t10000\t10000\t1.00\t5.00\t0.90\t"
+        "50000\tdicentric\n",
+        encoding="ascii",
+    )
+    outdir = tmp_path / "out"
+    arguments = ["junctions", str(pairs), "-a", str(agp), "-p", "Scer", "-o", str(outdir), "-w", "10000", "-c", str(table)]  # fmt: skip
+    result = CliRunner().invoke(cli, arguments)
+    assert result.exit_code == 0, result.output
+    rows = [
+        r.split("\t") for r in (outdir / "Scer.junctions.tsv").read_text().splitlines()
+    ]
+    assert [(r[7], r[14]) for r in rows[1:]] == [
+        ("unsupported", "cut"),
+        ("unsupported", "no"),
+    ]
+    log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
+    assert (
+        "the join of Scer_a and Scer_b at 40000 lies between the scaffold's two "
+        "centromeres, the likeliest fusion there" in log
+    )

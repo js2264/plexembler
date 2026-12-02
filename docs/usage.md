@@ -359,9 +359,14 @@ counted on its genes, and its counts and TPM written, genes by libraries, each
 library named `<condition>_<replicate>` from the libraries' samplesheet. The
 libraries' strandedness is `--rnaseq_strandedness`: `reverse` (dUTP, as
 Illumina's stranded kits make them) by default, `forward`, or `unstranded`.
-The TPM are within each species, from its own pairs alone: a pair the split
-could not give to one species is in neither's. There is no differential
-expression: the tables are made for it.
+The counts are the species' own pairs, those the split gave it. The TPM are
+Salmon's, within each species: each pooled library quantified against every
+species' transcripts at once, their genomes as decoys, its library type found
+from the reads, so that a read two species' genes could both explain is shared
+between them by Salmon's EM, where the split gives it to neither; and
+`<species>.ambiguous.tsv` gives each gene's share of its reads that another
+species' transcripts could explain too. There is no differential expression:
+the tables are made for it.
 
 Each species' tracks go beside them: each RNA-seq library's coverage on each
 strand, each WGS library's depth and the nanopore reads' depth, as bigWig.

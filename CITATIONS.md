@@ -184,6 +184,18 @@ Every tool a step of the pipeline runs, added with its step ([docs/plan.md](docs
 
   > Liao Y, Smyth GK, Shi W. featureCounts: an efficient general purpose program for assigning sequence reads to genomic features. Bioinformatics. 2014 Apr 1;30(7):923-30. doi: 10.1093/bioinformatics/btt656.
 
+- [metacooler](https://github.com/js2264/metacooler)
+
+  > Serizay J. metacooler: Hi-C maps of metagenomes and pools. GitHub.
+
+- [Salmon](https://doi.org/10.1038/nmeth.4197)
+
+  > Patro R, Duggal G, Love MI, Irizarry RA, Kingsford C. Salmon provides fast and bias-aware quantification of transcript expression. Nat Methods. 2017 Apr;14(4):417-419. doi: 10.1038/nmeth.4197.
+
+- [gffread](https://doi.org/10.12688/f1000research.23297.2)
+
+  > Pertea G, Pertea M. GFF Utilities: GffRead and GffCompare. F1000Res. 2020 Apr 28;9:ISCB Comm J-304. doi: 10.12688/f1000research.23297.2.
+
 - [deepTools](https://doi.org/10.1093/nar/gkw257)
 
   > Ramírez F, Ryan DP, Grüning B, Bhardwaj V, Kilpert F, Richter AS, Heyne S, Dündar F, Manke T. deepTools2: a next generation web server for deep-sequencing data analysis. Nucleic Acids Res. 2016 Jul 8;44(W1):W160-5. doi: 10.1093/nar/gkw257.

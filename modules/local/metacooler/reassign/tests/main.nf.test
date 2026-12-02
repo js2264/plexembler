@@ -1,0 +1,87 @@
+nextflow_process {
+
+    name "Test process METACOOLER_REASSIGN"
+    script "../main.nf"
+    process "METACOOLER_REASSIGN"
+
+    tag "modules"
+    tag "modules_local"
+    tag "metacooler"
+    tag "metacooler/reassign"
+
+    test("a contig moved to another species, another dropped") {
+
+        setup {
+            run("METACOOLER_CREATE") {
+                script "../../create/main.nf"
+                process {
+                    """
+                    // A pool of two species: pairs within each one's
+                    // contigs, and a few between sp1's second contig and sp2's.
+                    def random = new Random(1)
+                    def rows = (0..<300).collect { i ->
+                        def a = random.nextInt(9000) + 1
+                        'r' + i + '\\tsp1_contig_1\\t' + a + '\\tsp1_contig_1\\t' + (a + random.nextInt(900) + 1) + '\\t+\\t-\\tUU'
+                    } + (0..<200).collect { i ->
+                        def a = random.nextInt(19000) + 1
+                        's' + i + '\\tsp2_contig_1\\t' + a + '\\tsp2_contig_1\\t' + (a + random.nextInt(900) + 1) + '\\t+\\t-\\tUU'
+                    } + (0..<50).collect { i ->
+                        't' + i + '\\tsp1_contig_2\\t' + (random.nextInt(7000) + 1) + '\\tsp2_contig_1\\t' + (random.nextInt(19000) + 1) + '\\t+\\t-\\tUU'
+                    }
+                    def pairs = file("\${launchDir}/pool.pairs")
+                    pairs.text = '## pairs format v1.0.0\\n#shape: upper triangle\\n' +
+                        '#chromsize: sp1_contig_1 10000\\n#chromsize: sp1_contig_2 8000\\n#chromsize: sp2_contig_1 20000\\n' +
+                        '#columns: readID chrom1 pos1 chrom2 pos2 strand1 strand2 pair_type\\n' + rows.join('\\n') + '\\n'
+                    def fai = file("\${launchDir}/pool.fa.fai")
+                    fai.text = 'sp1_contig_1\\t10000\\t0\\t60\\t61\\nsp1_contig_2\\t8000\\t0\\t60\\t61\\nsp2_contig_1\\t20000\\t0\\t60\\t61\\n'
+                    input[0] = [ [ id: 'pool.contigs', pool: 'pool' ], [ pairs ], fai ]
+                    """
+                }
+            }
+        }
+
+        when {
+            process {
+                """
+                // The screen moved sp1_contig_2 to sp2, and dropped sp1_contig_1.
+                def screen = file("\${launchDir}/pool.screen.tsv")
+                screen.text = 'contig\\tspecies\\tverdict\\tnew_name\\treason\\n' +
+                    'sp1_contig_1\\tsp1\\tdrop\\tsp1_contig_1\\tin sp2\\n' +
+                    'sp1_contig_2\\tsp1\\tmove\\tsp2_sp1_contig_2\\tits reads\\n' +
+                    'sp2_contig_1\\tsp2\\tkeep\\tsp2_contig_1\\t\\n'
+                input[0] = METACOOLER_CREATE.out.metacool.map { meta, map -> [ meta + [ id: 'pool.screened' ], map, screen ] }
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.metacool.collect { meta, map -> file(map).name } == ['pool.screened.metacool'] },
+                { assert path(process.out.contigs[0][1]).readLines().sort() == ['sp1_contig_1\t__unbinned__', 'sp1_contig_2\tsp2', 'sp2_contig_1\tsp2'] },
+            )
+        }
+    }
+
+    test("a pool's map and its screen - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                def screen = file("\${launchDir}/pool.screen.tsv")
+                screen.text = 'contig\\tspecies\\tverdict\\tnew_name\\treason\\nsp1_contig_1\\tsp1\\tmove\\tsp2_sp1_contig_1\\tits reads\\n'
+                input[0] = [ [ id: 'pool.screened', pool: 'pool' ], file('${moduleDir}/main.nf'), screen ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.metacool.collect { meta, map -> file(map).name } == ['pool.screened.metacool'] },
+            )
+        }
+    }
+}

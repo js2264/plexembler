@@ -67,6 +67,13 @@ def files(tmp_path: Path) -> list[Path]:
             "Scer_chrM\t85000\t0\t0\tnone\t0\t0\nScer_unplaced_01\t15000\t0\t0\tnone\t0\t0\n",
         ),
         write(
+            tmp_path / "Scer.centromeres.tsv",
+            "sequence\tlength_bp\tstart\tend\tposition\tresolution_bp\tagree\tenrichment\t"
+            "second_peak\tsecond_position\tverdict\n"
+            "Scer_chr01\t1500000\t140000\t170000\t155000\t10000\t1.00\t6.10\t0.12\t900000\tcentromere\n"
+            "Scer_chr02\t1000000\t400000\t430000\t415000\t10000\t0.00\t1.40\t0.30\t100000\tuncertain\n",
+        ),
+        write(
             tmp_path / "Scer.scaffold.selection.tsv",
             "candidate\tkept\tsequences\tchromosomes\tlong_scaffolds\tn_chromosomes\tt2t\tjoins\t"
             "unsupported_joins\tthin_joins\tscaffold_n50\ttotal_length\treason\n"
@@ -103,7 +110,16 @@ def test_the_report(files):
         "internal": 3,
         "ends_joined": 1,
     }
-    assert report.tables["chromosomes"].rows[1][4:] == (0, 300, 1)
+    assert report.tables["chromosomes"].rows[0][4:] == (310, 280, 2, 155000)
+    # An uncertain centromere is no centromere in the karyotype.
+    assert report.tables["chromosomes"].rows[1][4:] == (0, 300, 1, None)
+    assert report.sections["centromeres"] == {
+        "found": 1,
+        "searched": 2,
+        "dicentric": 0,
+        "uncertain": 1,
+        "resolution_bp": 10000,
+    }
     assert report.sections["scaffold"] == {
         "candidates": 2,
         "kept": "contigs",
@@ -142,13 +158,36 @@ def test_the_report(files):
     assert report.tables["candidates"].rows[1][3] is None
 
 
+def test_no_centromere_found(tmp_path: Path, files):
+    names = next(f for f in files if f.name == "Scer.names.tsv")
+    table = tmp_path / "none" / "Scer.centromeres.tsv"
+    table.parent.mkdir()
+    table.write_text(
+        "sequence\tlength_bp\tstart\tend\tposition\tresolution_bp\tagree\t"
+        "enrichment\tsecond_peak\tsecond_position\tverdict\n"
+        "Scer_chr01\t1500000\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tnone\n"
+        "Scer_chr02\t1000000\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tNA\tnone\n",
+        encoding="ascii",
+    )
+    report = build("Scer", None, [names, table])
+    assert report.sections["centromeres"] == {
+        "found": 0,
+        "searched": 2,
+        "dicentric": 0,
+        "uncertain": 0,
+        "resolution_bp": None,
+    }
+    assert {row[-1] for row in report.tables["chromosomes"].rows} == {None}
+
+
 def test_a_species_with_its_genome_alone(tmp_path: Path, files):
     names = next(f for f in files if f.name == "Scer.names.tsv")
     report = build("Scer", None, [names])
     assert report.sections["quality"] == {"busco_complete": None, "qv": None}
     assert report.sections["genome"]["t2t"] is None
     assert "telomeres" not in report.sections
-    assert report.tables["chromosomes"].rows[0][4:] == (None, None, None)
+    assert report.tables["chromosomes"].rows[0][4:] == (None, None, None, None)
+    assert "centromeres" not in report.sections
     assert "expression" not in report.sections
 
 

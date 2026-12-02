@@ -5,7 +5,10 @@
 // the species of its mates, unique and near-identical (plexembler split).
 // Reused at each stage whose contigs change (docs/plan.md, M2 and M3): the
 // contigs, the screened contigs, and the final genomes, where each species'
-// WGS pairs are written as its alignments, its depth's track.
+// WGS pairs are written as its alignments, its depth's track. On the contigs
+// and on the final genomes, the pool's Hi-C map too: every pair, those between
+// species included, parsed and deduplicated as each species' map's are, as a
+// .metacool whose genomes are the species (metacooler), with its checks.
 //
 
 include { CAT_FASTQ        } from '../../../modules/nf-core/cat/fastq/main'
@@ -13,6 +16,12 @@ include { FIND_CONCATENATE as CAT_REFERENCE } from '../../../modules/nf-core/fin
 include { BWAMEM2_INDEX    } from '../../../modules/nf-core/bwamem2/index/main'
 include { BWAMEM2_MEM      } from '../../../modules/nf-core/bwamem2/mem/main'
 include { PLEXEMBLER_SPLIT } from '../../../modules/local/plexembler/split/main'
+include { SAMTOOLS_FAIDX as SAMTOOLS_FAIDX_POOL   } from '../../../modules/nf-core/samtools/faidx/main'
+include { PAIRTOOLS_PARSE as PAIRTOOLS_PARSE_POOL } from '../../../modules/nf-core/pairtools/parse/main'
+include { PAIRTOOLS_SORT as PAIRTOOLS_SORT_POOL   } from '../../../modules/nf-core/pairtools/sort/main'
+include { PAIRTOOLS_DEDUP as PAIRTOOLS_DEDUP_POOL } from '../../../modules/nf-core/pairtools/dedup/main'
+include { METACOOLER_CREATE } from '../../../modules/local/metacooler/create/main'
+include { METACOOLER_REPORT } from '../../../modules/local/metacooler/report/main'
 
 workflow POOL_DECONVOLVE {
 
@@ -117,6 +126,38 @@ workflow POOL_DECONVOLVE {
             }
         }
 
+    //
+    // MODULES: the pool's Hi-C map, its genomes its species: each library's
+    // pairs on every species' sequences, deduplicated, the pool's libraries
+    // in one map (metacooler); on the contigs and on the final genomes
+    //
+    def ch_pool_maps = channel.empty()
+    def ch_pool_qc = channel.empty()
+    if (stage in ['contigs', 'genome']) {
+        SAMTOOLS_FAIDX_POOL(CAT_REFERENCE.out.file_out.map { meta, fasta -> [meta, fasta, []] }, false)
+        def ch_hic_bams = BWAMEM2_MEM.out.bam
+            .filter { meta, _bam -> meta.type == 'hic' }
+            .map { meta, bam -> [meta.pool, meta, bam] }
+            .combine(SAMTOOLS_FAIDX_POOL.out.fai.map { meta, fai -> [meta.pool, fai] }, by: 0)
+            .multiMap { _pool, meta, bam, fai ->
+                bam: [meta + [id: "${meta.id}.${stage}".toString()], bam]
+                sizes: fai
+            }
+        PAIRTOOLS_PARSE_POOL(ch_hic_bams.bam, ch_hic_bams.sizes)
+        PAIRTOOLS_SORT_POOL(PAIRTOOLS_PARSE_POOL.out.pairsam)
+        PAIRTOOLS_DEDUP_POOL(PAIRTOOLS_SORT_POOL.out.sorted)
+        METACOOLER_CREATE(
+            PAIRTOOLS_DEDUP_POOL.out.pairs
+                .map { meta, pairs -> [meta.pool, pairs] }
+                .groupTuple()
+                .join(SAMTOOLS_FAIDX_POOL.out.fai.map { meta, fai -> [meta.pool, meta, fai] })
+                .map { _pool, pairs, meta, fai -> [meta, pairs, fai] }
+        )
+        METACOOLER_REPORT(METACOOLER_CREATE.out.metacool)
+        ch_pool_maps = METACOOLER_CREATE.out.metacool
+        ch_pool_qc = METACOOLER_REPORT.out.multiqc.map { _meta, yaml -> yaml }
+    }
+
     emit:
     reads      = ch_species_reads                // channel: [ val(meta), [ path(R1), path(R2) ] ], per species, library and part (meta.holdout)
     bams       = ch_species_bams                 // channel: [ val(meta), path(bam), path(bai) ], per species and library, when written as alignments
@@ -124,5 +165,6 @@ workflow POOL_DECONVOLVE {
     table      = PLEXEMBLER_SPLIT.out.table      // channel: [ val(meta), path(tsv) ]
     reference  = CAT_REFERENCE.out.file_out            // channel: [ val(meta), path(fasta) ], per pool
     contacts   = PLEXEMBLER_SPLIT.out.contacts   // channel: [ val(meta), path(tsv) ], per Hi-C library: its contacts between contigs
-    multiqc_files = PLEXEMBLER_SPLIT.out.multiqc.map { _meta, table -> table } // channel: path
+    pool_map   = ch_pool_maps                    // channel: [ val(meta), path(metacool) ], per pool, on the contigs and on the final genomes
+    multiqc_files = PLEXEMBLER_SPLIT.out.multiqc.map { _meta, table -> table }.mix(ch_pool_qc) // channel: path
 }

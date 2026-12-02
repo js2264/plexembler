@@ -35,6 +35,10 @@ library (DpnII and HinfI) simulated here, each pair a ligation of two
 restriction fragments' ends, its read through the junction when the molecule
 is short, its contacts decaying with distance, some between chromosomes and a
 few between species (random ligation), PCR duplicates and unligated molecules;
+of its pairs between chromosomes, ``hic_rabl`` near both chromosomes' centromeres,
+as a yeast's nucleus holds them clustered (the Rabl configuration: on a real
+map of *S. cerevisiae*, the pairs within 20 kb of two centromeres are 5 to 6
+times as many as a uniform draw puts there; here, 5 to 7 times);
 and four RNA-seq libraries, two conditions of two replicates, reverse-stranded
 (dUTP), each gene's fragments drawn at its known level.
 
@@ -71,7 +75,10 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 #: Raised when what this script writes changes: it names the data's release.
-GENERATOR_VERSION = 4
+GENERATOR_VERSION = 5
+#: How far from its centromere a mate of the Rabl configuration's pairs falls:
+#: the standard deviation of a normal draw, in bases.
+CENTROMERE_SPREAD = 15_000
 #: The random streams' seed: version 3's, which later versions keep, so that a
 #: version changing one set leaves the others' reads as they were.
 SEED = "plexembler-benchmark-v3"
@@ -92,6 +99,10 @@ class Species:
     hic_share: float
     rnaseq_share: float
     n_chromosomes: int
+    #: Each kept nuclear sequence's centromere, 1-based and inclusive, in the
+    #: reference's coordinates, and where it comes from.
+    centromeres: dict[str, tuple[int, int]] = field(default_factory=dict)
+    centromere_source: str = ""
 
 
 SPECIES = (
@@ -110,6 +121,12 @@ SPECIES = (
         hic_share=0.4,
         rnaseq_share=0.4,
         n_chromosomes=3,
+        centromeres={
+            "NC_001133.9": (151_465, 151_582),
+            "NC_001135.5": (114_385, 114_501),
+            "NC_001138.5": (148_510, 148_627),
+        },
+        centromere_source="R64's annotation: CEN1, CEN3, CEN6",
     ),
     Species(
         "Spar",
@@ -126,6 +143,16 @@ SPECIES = (
         hic_share=0.35,
         rnaseq_share=0.35,
         n_chromosomes=3,
+        # Not annotated: each kept chromosome's point centromere, found by its
+        # elements as S288C's are, CDEI (RTCACRTG), an 84 to 86 bp CDEII of 90
+        # to 92 % A and T, and a CDEIII S288C's 16 rank highest
+        # (...TTTCCGAAA...); one such site on each.
+        centromeres={
+            "CP020242.1": (141_498, 141_614),
+            "CP020244.1": (139_114, 139_230),
+            "CP020247.1": (162_395, 162_513),
+        },
+        centromere_source="its point centromeres, found by their CDEI, CDEII and CDEIII",
     ),
     Species(
         "Cgla",
@@ -137,6 +164,15 @@ SPECIES = (
         hic_share=0.25,
         rnaseq_share=0.25,
         n_chromosomes=2,
+        # Not annotated, and S288C's centromere elements not found in it: the
+        # benchmark puts each chromosome's in its most A- and T-rich 80 bp
+        # (a CDEII's mark: chrA's 90 %, chrB's 86 %) of its middle half, 10 kb
+        # or more from the repeats any set plants.
+        centromeres={
+            "NC_005967.2": (333_675, 333_754),
+            "NC_005968.1": (274_626, 274_705),
+        },
+        centromere_source="placed by the benchmark: the most A- and T-rich 80 bp of each chromosome's middle half, away from the planted repeats",
     ),
 )
 
@@ -181,6 +217,8 @@ class Level:
     hic_random_ligation: float
     hic_unligated: float
     hic_duplicates: float
+    #: Of the pairs between chromosomes, the share near both centromeres.
+    hic_rabl: float = 0.15
 
 
 LEVELS = (
@@ -762,6 +800,32 @@ def plant_repeats(
     return planted, genes, repeats
 
 
+def shift_centromeres(
+    centromeres: dict[str, tuple[int, int]], repeats: list[dict]
+) -> dict[str, tuple[int, int]]:
+    """Each centromere (1-based, inclusive) moved past the repeats planted
+    before it; a repeat planted within 1 kb of one is an error."""
+    moved = {}
+    for name, (start, end) in centromeres.items():
+        shift = 0
+        planted = sorted(
+            (r for r in repeats if r["chromosome"] == name), key=lambda r: r["start"]
+        )
+        for repeat in planted:
+            length = repeat["end"] - repeat["start"] + 1
+            # Where it was planted, in the chromosome's own coordinates.
+            point = repeat["start"] - 1 - shift
+            if point < start:
+                shift += length
+        moved[name] = (start + shift, end + shift)
+        for repeat in planted:
+            assert not (
+                repeat["start"] - 1_000 <= moved[name][1]
+                and moved[name][0] <= repeat["end"] + 1_000
+            ), f"a repeat planted at {name}'s centromere"
+    return moved
+
+
 def systematic_errors(
     genome: dict[str, str], repeats: list[dict], spacing: int, rng: random.Random
 ) -> tuple[dict[str, str], list[tuple[str, int, str]]]:
@@ -965,10 +1029,15 @@ def mutate(read: str, rng: random.Random, rate: float = SHORT_READ_ERRORS) -> st
 
 
 def hic_pairs(
-    genomes: dict[str, dict[str, str]], level: Level, seed: int, out: Path
+    genomes: dict[str, dict[str, str]],
+    level: Level,
+    seed: int,
+    out: Path,
+    centromeres: dict[str, int],
 ) -> None:
     """The pool's Hi-C pairs, written to ``<out>_R1.fastq.gz`` and
-    ``<out>_R2.fastq.gz`` as they are drawn."""
+    ``<out>_R2.fastq.gz`` as they are drawn: of those between two chromosomes,
+    ``level.hic_rabl`` near both chromosomes' ``centromeres`` (0-based)."""
     rng = random.Random(seed)
     sites = {
         name: find_sites(sequence)
@@ -987,6 +1056,15 @@ def hic_pairs(
         name = rng.choices(names, weights=[len(sequences[n]) for n in names])[0]
         index = rng.randrange(len(sites[name].starts))
         return name, index
+
+    def centromere_site(name: str) -> int:
+        """A site near the chromosome's centromere: CENTROMERE_SPREAD around it."""
+        length = len(sequences[name])
+        target = int(rng.gauss(centromeres[name], CENTROMERE_SPREAD))
+        target = min(length - 1, max(0, target))
+        return min(
+            bisect.bisect_left(sites[name].starts, target), len(sites[name].starts) - 1
+        )
 
     def nearby_site(name: str, index: int):
         """A site at a distance drawn from P(s) ~ 1/s, from 1 kb to the chromosome.
@@ -1043,10 +1121,15 @@ def hic_pairs(
                         + level.hic_trans
                         and len(by_species[species]) > 1
                     ):
-                        name_b, index_b = random_site(
-                            species,
-                            rng.choice([n for n in by_species[species] if n != name_a]),
+                        other = rng.choice(
+                            [n for n in by_species[species] if n != name_a]
                         )
+                        if rng.random() < level.hic_rabl:
+                            # The Rabl configuration: both near their centromeres.
+                            index_a = centromere_site(name_a)
+                            name_b, index_b = other, centromere_site(other)
+                        else:
+                            name_b, index_b = random_site(species, other)
                     else:
                         name_b, index_b = name_a, nearby_site(name_a, index_a)
                     split = rng.randint(30, insert - 30)
@@ -1178,11 +1261,23 @@ def make_set(
     genomes: dict[str, dict[str, str]] = {}
     genes: dict[str, list[Gene]] = {}
     repeats: dict[str, list[dict]] = {}
+    centromeres: dict[str, dict[str, tuple[int, int]]] = {}
     for species in SPECIES:
         original = references[species.name]
         genome, genes[species.name], repeats[species.name] = plant_repeats(
             original, annotations[species.name], level, families[species.name], rng
         )
+        centromeres[species.name] = shift_centromeres(
+            {
+                f"{species.name}_{species.sequences[accession]}": bounds
+                for accession, bounds in species.centromeres.items()
+            },
+            repeats[species.name],
+        )
+        with (root / "truth" / f"{species.name}.centromeres.tsv").open("w") as sink:
+            sink.write("chromosome\tstart\tend\tsource\n")
+            for name, (start, end) in centromeres[species.name].items():
+                sink.write(f"{name}\t{start}\t{end}\t{species.centromere_source}\n")
         # No repeat in a gene: each gene's sequence is the reference's.
         before = {g.gene_id: g for g in annotations[species.name]}
         for g in genes[species.name]:
@@ -1276,7 +1371,17 @@ def make_set(
             with read.open() as handle:
                 write_gzip(root / "pool" / f"wgs_{name}.fastq.gz", handle)
 
-    hic_pairs(genomes, level, 3000, root / "pool" / "hic")
+    hic_pairs(
+        genomes,
+        level,
+        3000,
+        root / "pool" / "hic",
+        {
+            name: (start + end) // 2 - 1
+            for found in centromeres.values()
+            for name, (start, end) in found.items()
+        },
+    )
 
     levels = {s.name: expression_levels(transcripts[s.name], rng) for s in SPECIES}
     for index, (condition, replicate) in enumerate(RNA_LIBRARIES):
@@ -1394,6 +1499,18 @@ def make_set(
             * (1 - sum(s.hic_share**2 for s in SPECIES)),
             "unligated": level.hic_unligated,
             "duplicates": level.hic_duplicates,
+            "rabl": level.hic_rabl,
+            "centromere_spread": CENTROMERE_SPREAD,
+        },
+        "centromeres": {
+            species.name: {
+                "source": species.centromere_source,
+                "chromosomes": {
+                    name: list(bounds)
+                    for name, bounds in centromeres[species.name].items()
+                },
+            }
+            for species in SPECIES
         },
         "rnaseq": {
             "libraries": labels,

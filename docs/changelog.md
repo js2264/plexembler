@@ -88,6 +88,55 @@ follow [semantic versioning](https://semver.org).
   summary whatever the pipeline's outcome, and keeps those tables in its
   artifact: on GitHub's runner, the pipeline stops at its time limit in the
   annotation, after its genomes.
+- **Each species' centromeres** (milestone 6): `plexembler centromeres`, a
+  new command, finds each chromosome's centromere where its Hi-C contacts with
+  the other chromosomes' centromeres peak together, as a yeast's nucleus
+  clusters them (the Rabl configuration): `species/<species>/genome/qc/centromeres/`,
+  a table and a BED, a track of the browser's; each chromosome's centromere in
+  the report's table of chromosomes (`centromere_bp`), and a `centromeres`
+  section. Its centromeres are kept only when their contacts beat those of 39
+  shuffles of the map, so that noise, or cells out of the Rabl configuration,
+  give none. On real maps, it found all 16 of *S. cerevisiae*'s centromeres
+  within 9 kb, and *S. pombe*'s three, each in its interval.
+- **A scaffold holding two centromeres is cut** (milestone 3): YaHS's scaffolds'
+  centromeres are found from the pairs on the contigs
+  (`species/<species>/candidates/scaffold/centromeres/`), and the join
+  between a scaffold's two likeliest their fusion (a telomere at it, else the
+  fewest pairs across for those expected, a thin join's few pairs telling
+  little) is unsupported, and cut (`plexembler junctions --centromeres`, a new
+  option). On a real map of *S. cerevisiae*, each of 12
+  fusions of two chromosomes end to end held a second centromere, no normal
+  chromosome one. The table of joins has a new column, `centromeres`.
+- **The benchmark's data, version 5**: its Hi-C clusters each species'
+  centromeres, 15 % of its pairs between chromosomes near both, as on real
+  maps, and their true places are in `truth/<species>.centromeres.tsv`.
+  Milestone 6's checks, reported: each centromere found within 20 kb, and two
+  chromosomes joined end to end found holding two, their join cut.
+- **Layouts as AGP** (milestone 3): `plexembler agp`, a new command, writes
+  instaGRAAL's layout (`info_frags.txt`) as an AGP, or takes an AGP, checks it
+  against the contigs (each part within its contig, none used twice), keeps
+  each part the layout leaves out as an unplaced sequence, and writes the
+  scaffolds it lays out.
+- **Salmon's TPM** (milestone 5): each pooled RNA-seq library is quantified
+  by Salmon against its pool's transcripts (each species' spliced by gffread,
+  `species/<species>/annotation/<species>.transcripts.fasta`), every species'
+  genome as decoy, so that a read two species' genes could both explain is
+  shared by its EM rather than left out by the split
+  (`pools/<pool>/expression/salmon/`). Each species' `<species>.tpm.tsv` is now
+  Salmon's, within the species; the counts stay featureCounts', on the split's
+  pairs. A new table, `<species>.ambiguous.tsv`, gives each gene's share of
+  its reads another species' transcripts could explain too.
+  `plexembler expression --salmon` (a new option) reads Salmon's folders.
+- **The pool's Hi-C map** (milestone 2): every Hi-C pair of a pool, those
+  between species included, on every species' contigs and on their final
+  genomes, deduplicated as each species' map's are, as a `.metacool` whose
+  genomes are the species (metacooler, in Seqera Containers' image of its
+  PyPI release): `pools/<pool>/hic/`, with its checks in `qc/` (its quality
+  species by species, each species' P(s), the contacts between species) and
+  its report, the final genomes' a row of MultiQC's. The contigs' map is
+  written again as the screen assigned them, `<pool>.screened.metacool`: a
+  moved contig in its new species, a dropped one in none (metacooler
+  `reassign`).
 
 ### Fixed
 

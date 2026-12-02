@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "metacooler_report"
+description: A pool's Hi-C map's checks, its genomes its species - quality, each species' P(s), the contacts between species, and its report (metacooler qc, ps, network, report)
+keywords:
+  - hi-c
+  - metagenomics
+  - qc
+tools:
+  - "metacooler":
+      description: "Hi-C maps of metagenomes and pools, as .metacool files"
+      homepage: "https://github.com/js2264/metacooler"
+      documentation: "https://github.com/js2264/metacooler"
+      tool_dev_url: "https://github.com/js2264/metacooler"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The pool's meta map
+    - metacool:
+        type: file
+        description: The pool's map, a genome per species
+        pattern: "*.metacool"
+output:
+  qc:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${prefix}.qc.json:
+          type: file
+          description: The map's contact-quality statistics
+          pattern: "*.qc.json"
+  qc_species:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${prefix}.qc.species.tsv:
+          type: file
+          description: The statistics, species by species
+          pattern: "*.qc.species.tsv"
+  ps:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${prefix}.ps.tsv:
+          type: file
+          description: Each species' contact probability against distance, P(s)
+          pattern: "*.ps.tsv"
+  ps_plot:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${prefix}.ps.svg:
+          type: file
+          description: The P(s) curves
+          pattern: "*.ps.svg"
+  network:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${prefix}.network.tsv:
+          type: file
+          description: The contacts between species, an edge list
+          pattern: "*.network.tsv"
+  report:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${prefix}.report.txt:
+          type: file
+          description: The map's numbers
+          pattern: "*.report.txt"
+  multiqc:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${prefix}.report_mqc.yaml:
+          type: file
+          description: Its MultiQC row
+          pattern: "*_mqc.yaml"
+  html:
+    - - meta:
+          type: map
+          description: The pool's meta map
+      - ${prefix}.report.html:
+          type: file
+          description: Its page
+          pattern: "*.report.html"
+  versions_metacooler:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - metacooler:
+          type: string
+          description: The tool
+      - "metacooler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - metacooler:
+          type: string
+          description: The tool
+      - "metacooler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

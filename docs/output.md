@@ -13,18 +13,19 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   │                  the table of candidates
 │   ├── genome/        (now) <species>.fa.gz (+ .fai, .gzi), <species>.agp,
 │   │                  <species>.chrom.sizes, <species>.names.tsv,
-│   │                  <species>.softmasked.fa, qc/ (its telomeres among its checks);
-│   │                  later <species>.chrM.fa.gz
+│   │                  <species>.softmasked.fa, qc/ (its telomeres and centromeres
+│   │                  among its checks); later <species>.chrM.fa.gz
 │   ├── annotation/    (now) <species>.gtf.gz, <species>.gff3.gz, <species>.proteins.faa.gz,
-│   │                  <species>.cds.fna.gz, <species>.genes.tsv, <species>.functions.tsv,
-│   │                  repeats/, ncrna/, qc/, genetic_code/, functions/, mitochondrion/;
-│   │                  later centromeres.bed
+│   │                  <species>.cds.fna.gz, <species>.transcripts.fasta,
+│   │                  <species>.genes.tsv, <species>.functions.tsv, repeats/, ncrna/,
+│   │                  qc/, genetic_code/, functions/, mitochondrion/
 │   ├── rnaseq/        (now) <species>.<library>.bam (+ .bai): its pairs of each pooled
 │   │                  RNA-seq library, on its genome
 │   ├── hic/           (now) <species>.mcool, <species>.pairs.gz and their stats; qc/,
 │   │                  the map's report (chromosomix); later <species>.hic,
 │   │                  <species>.pretext, maps (PNG)
-│   ├── expression/    (now) <species>.counts.tsv, <species>.tpm.tsv: genes × RNA-seq libraries
+│   ├── expression/    (now) <species>.counts.tsv, <species>.tpm.tsv (Salmon's),
+│   │                  <species>.ambiguous.tsv: genes × RNA-seq libraries
 │   ├── closest/       (now) its closest known genomes, and its dotplot
 │   │                  against the first: <species>.closest.tsv, <species>.dotplot.svg
 │   ├── variation/     heterozygous sites, ploidy and per-chromosome depth
@@ -48,7 +49,10 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   │                  contigs/, their screened/ contigs and their final genome/:
 │   │                  their shares, ambiguous pairs, pairs between species, epsilon
 │   ├── screen/        (now) each contig's verdict: kept, moved, dropped, organelle
-│   ├── hic/           the pool's map, a .metacool whose genomes are its species
+│   ├── expression/    (now) salmon/: each RNA-seq library's quantification (Salmon)
+│   ├── hic/           (now) the pool's map, a .metacool whose genomes are its
+│   │                  species, on its contigs (as assembled, and as screened)
+│   │                  and on its final genomes; qc/
 │   └── comparative/   orthogroups, species tree, synteny
 ├── multiqc/           multiqc_report.html (now): every step, every species and pool
 └── pipeline_info/     (now) software versions, Nextflow's reports, parameters
@@ -157,6 +161,26 @@ MultiQC, is that third split's. Each species' WGS pairs are kept there as its
 alignments on its genome, its depth's track (`species/<species>/tracks/`), and
 Hi-C's pairs are counted alone: no FASTQ, no pair held out.
 
+### The pool's Hi-C map
+
+`pools/<pool>/hic/`: every Hi-C pair of the pool, those between species
+included, on every species' contigs (`<pool>.contigs.metacool`) and on their
+final genomes (`<pool>.genome.metacool`): each library's pairs from its
+alignment for the split, parsed and deduplicated as each species' map's are
+(pairtools), binned at `--map_resolution`, a map whose genomes are the species
+([metacooler](https://github.com/js2264/metacooler) `create pairs`, each
+contig's species its name's first word), which chromosomix opens as it opens a
+metagenome's; and `<pool>.<stage>.contigs.tsv`, each contig's species.
+`<pool>.screened.metacool` is the contigs' map with each contig in the species
+the screen gave it (metacooler `reassign`; its contacts are not binned again): a
+moved contig in its new species, under its old name, and a dropped one in none
+(`__unbinned__`).
+`pools/<pool>/hic/qc/`: its checks (metacooler): `<pool>.<stage>.qc.json` and
+`.qc.species.tsv`, its contacts' quality, species by species; `.ps.tsv` and
+`.ps.svg`, each species' contact probability against distance, P(s);
+`.network.tsv`, the contacts between species, the noise between them; and its
+report (`.report.txt`, `.report.html`), the final genomes' a row of MultiQC's.
+
 ### Short-read polishing
 
 Each species' screened contigs (below), polished with its own short reads, of
@@ -240,7 +264,14 @@ from its contigs, named the same way.
   `<species>.telomeres.bed`, every tract, a track of the browser's; and
   `<species>.telomere_repeat.tsv`, the repeat. A G-rich tract followed by a
   C-rich one inside a sequence is two chromosome ends joined, which its log
-  warns of.
+  warns of. And `centromeres/`, its chromosomes' centromeres, where their
+  contacts with each other peak together, as a yeast's nucleus clusters them
+  ([`plexembler centromeres`](cli.md#centromeres)): `<species>.centromeres.tsv`,
+  each chromosome's centromere, its interval, its support and its verdict
+  (`centromere`, `dicentric`: two chromosomes joined, which its log warns of,
+  or `uncertain`), and `<species>.centromeres.bed`, a track of the browser's.
+  Without a Rabl configuration in the Hi-C (too few pairs, or cells out of
+  it), none is found: each chromosome's row says `none`, and the log says why.
 - `species/<species>/candidates/scaffold/telomeres/`: the contigs'
   telomeres, which the joins are weighed against (`<species>.telomeres.tsv`,
   as the genome's), tidk explore's candidate repeats
@@ -255,6 +286,10 @@ from its contigs, named the same way.
   its sizes, names and AGP), its telomeres in `telomeres/`.
 - `species/<species>/candidates/scaffold/contigs/`: the contigs' candidate,
   finished the same way, its telomeres in `telomeres/`.
+- `species/<species>/candidates/scaffold/centromeres/`: the centromeres of
+  YaHS's scaffolds (`<species>.centromeres.tsv`, as the genome's above), from
+  the pairs on the contigs: a scaffold holding two is two chromosomes joined,
+  and the join between them likeliest their fusion is cut.
 - `species/<species>/candidates/scaffold/junctions/`: each join of YaHS's
   second pass scored, in its names (`<species>.junctions.tsv`, as the genome's
   above); those `unsupported` are the ones cut, and the genome's log
@@ -263,9 +298,11 @@ from its contigs, named the same way.
 
 The genome is what YaHS makes of the contigs, its unsupported joins cut and
 otherwise uncurated: a join too thin to judge stays (unless a contig of five
-windows or more fits it reversed, or it joins two telomeres), the chromosomes are its
+windows or more fits it reversed, it joins two telomeres, or it is the likeliest
+fusion between a scaffold's two centromeres), the chromosomes are its
 longest scaffolds whatever they hold. The joins' scores say where to look
-first, on the map.
+first, on the map, and a chromosome with two centromeres, where two were
+joined.
 
 ### Hi-C maps
 
@@ -361,14 +398,27 @@ mitochondrion's genes; and the annotation's checks.
 
 Each species' read pairs of each pooled RNA-seq library, counted on its genes
 by [featureCounts](https://subread.sourceforge.net) (exons, by gene,
-`--rnaseq_strandedness`), and its tables written by
-[`plexembler expression`](cli.md#expression).
+`--rnaseq_strandedness`); and each pooled library quantified by
+[Salmon](https://combine-lab.github.io/salmon/) against its pool's transcripts
+(each species' spliced by [gffread](https://github.com/gpertea/gffread)),
+every species' genome as decoy, its library type found from the reads: its EM
+shares a read two species' genes could both explain, a pair the split leaves
+out. The tables are written by [`plexembler expression`](cli.md#expression).
 
 - `species/<species>/expression/<species>.counts.tsv`: the pairs, genes by
   libraries, each library's column named `<condition>_<replicate>`, after each
   gene's length.
-- `species/<species>/expression/<species>.tpm.tsv`: the TPM, within the
-  species, from the counts and the genes' lengths.
+- `species/<species>/expression/<species>.tpm.tsv`: the TPM, Salmon's, within
+  the species: each gene's, as a share of the species' genes', times a million.
+- `species/<species>/expression/<species>.ambiguous.tsv`: each gene's share of
+  the reads it could explain that another species' transcripts could explain
+  too (Salmon's equivalence classes), by library.
+- `species/<species>/annotation/<species>.transcripts.fasta`: each transcript's
+  spliced sequence, which Salmon quantifies.
+- `pools/<pool>/expression/salmon/<library>/`: Salmon's quantification of
+  each pooled library: `quant.sf` (transcripts), `quant.genes.sf` (genes),
+  `lib_format_counts.json` (the library type it found), `aux_info/` (its
+  equivalence classes, `eq_classes.txt.gz`), and MultiQC's section.
 - `species/<species>/expression/featurecounts/`: featureCounts' table and its
   summary.
 - `species/<species>/tracks/`: [deepTools](https://deeptools.readthedocs.io)'

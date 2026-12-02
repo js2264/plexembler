@@ -48,11 +48,11 @@ fixed.) A pull request that ticks a box, or adds one, updates these tables
 |---|---|---|---|---|
 | M0 · Foundations | 8 of 9 | (none) | (none) | 0.5.0 |
 | M1 · Contigs, per species | 8 of 8 | passes: the milestone is done | passes | 0.5.0: done |
-| M2 · The pool, split | 7 of 11 | passes | passes | 0.5.0, in part |
-| M3 · Chromosomes | 7 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
+| M2 · The pool, split | 8 of 11 | passes | passes | 0.5.0, in part |
+| M3 · Chromosomes | 8 of 12 | passes | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part |
 | M4 · Annotation | 9 of 9 | passes | passes | 0.5.0, in part; the rest unreleased |
-| M5 · Expression and tracks | 2 of 3 | passes | passes | 0.5.0, in part; one box unreleased |
-| M6 · Reports and extras | 3 of 9 | (none) | (none) | 0.5.0, in part |
+| M5 · Expression and tracks | 3 of 3 | passes | passes | 0.5.0, in part; two boxes unreleased |
+| M6 · Reports and extras | 4 of 9 | (none) | (none) | 0.5.0, in part; one box unreleased |
 
 | Track | Boxes ticked |
 |---|---|
@@ -62,7 +62,7 @@ fixed.) A pull request that ticks a box, or adds one, updates these tables
 | T4 · instaGRAAL and hicstuff, upstream | 0 of 5 |
 | T5 · GitHub and the infrastructure | 2 of 4 |
 | T6 · nf-core | 1 of 3 |
-| T7 · chromosomix and metacooler | 1 of 3 |
+| T7 · chromosomix and metacooler | 2 of 3 |
 | T8 · plexembler run, and uv | 4 of 5 |
 
 ## Versions: 0.x, for good
@@ -118,6 +118,7 @@ it applies.
 | Benchmark checks | A misassembly is a misjoin between two pieces over 10 kb each, QUAST's translocations included (a subtelomere's copy at a contig's end is not one); epsilon is judged on the screened contigs, the first split's, before the screen, reported (2026-11-27) |
 | Benchmark gate | The easy set gates the benchmarks; the medium and hard sets are reported, and the medium set does not become the gate when the pipeline passes it (2026-12-01) |
 | Telomeres at a join | A join is cut for its telomeres only when both of its sides hold one; a telomere on one side alone is not enough (2026-12-01) |
+| Centromeres | Found from the Hi-C contacts between chromosomes (the Rabl configuration), and checked on the benchmark, whose Hi-C now clusters each species' centromeres (its data's version 5); milestone 6's checks, each centromere within 20 kb and two chromosomes joined end to end found holding two, are reported, M6 having no "Done when" (2026-12-02). A scaffold holding two centromeres has the join between them likeliest their fusion cut (a telomere at it, else the odds of its pairs across), as worth trying while it works (2026-12-02) |
 | Hi-C polishing | The fallback of a pool without WGS, never a rival to WGS's (2026-11-27): a pool with WGS polishes with it. Milestone 2 asks that it never leave a genome with more errors and be kept when it fixes some; its gain against WGS's is reported, 80 % its aim |
 | Upstream | hicstuff, instaGRAAL, chromosomix and metacooler are attached: their changes are prepared there (T4, T7), and worked around here until they are released |
 | The package's container | An image on GHCR per release, `ghcr.io/js2264/plexembler:X.Y.Z`, built from the released wheel; PyPI later (T1), from 0.5.0 on (T8) |
@@ -325,13 +326,17 @@ screened.
       Polishing with the clipped local alignments of its reads (primary and
       supplementary segments, the clipped bases left out) is tried on the
       benchmark first, and offered only if it helps.
-- [ ] **The pool's Hi-C map, species as genomes:** every Hi-C pair of the
+- [x] **The pool's Hi-C map, species as genomes:** every Hi-C pair of the
       pool, those between species included, binned on the pool's contigs as a
       `.metacool` whose genomes are the species (`metacooler create pairs`, the
       contig-to-species table from the contigs' names). `metacooler qc`, `ps
       --by genome` and `network` give each species' contacts, P(s) and the
       contacts between species, the noise floor's raw material; chromosomix
-      opens it as it opens a metagenome's map.
+      opens it as it opens a metagenome's map. Done: on the contigs and on the
+      final genomes (`pools/<pool>/hic/`), each library's pairs from its
+      alignment for the split, deduplicated as each species' map's are, and
+      `metacooler report`'s row in MultiQC (T7's image); the contigs' map
+      again as the screen assigned them (`metacooler reassign`).
 - [x] **The contig screen,** `plexembler screen`, which weighs three signals for
       each contig: the nanopore reads of every species of the pool mapped on the
       pool's contigs (`minimap2 -x map-ont`, the pool's cross-talk matrix); its
@@ -340,7 +345,8 @@ screened.
       between contigs (`chromosomix magpurity` on the pool's `.metacool`, once
       the pool has one). A verdict per contig, keep, move, drop or organelle,
       with its evidence and thresholds; a move renames the contig
-      `<species>_<contig>` (`metacooler reassign` for the pool's map, then).
+      `<species>_<contig>` (`metacooler reassign` for the pool's map:
+      `<pool>.screened.metacool`).
       Each depth is against the species' own: on the contigs its reads cover
       the most. On the benchmark's easy set, bleed-through assembled into all
       of Cgla's genome, longer than Spar's own contigs, had set Spar's depth;
@@ -401,9 +407,13 @@ its Hi-C maps.
         not for a library made without an enzyme;
       - HapHiC (local), opt-in, for species with a `ploidy` of 2 or more and
         an `n_chromosomes`.
-- [ ] **Layouts as AGP:** `plexembler agp`: instaGRAAL's `final_info_frags.txt`
+- [x] **Layouts as AGP:** `plexembler agp`: instaGRAAL's `final_info_frags.txt`
       to AGP (until instaGRAAL writes one, T4); AGP to FASTA, checked against the
-      contigs.
+      contigs. Done: the fragments of a contig that follow each other merged
+      into one component; each component checked against the contigs (its
+      contig, its bounds, no part twice), and the parts the layout leaves out
+      kept as unplaced sequences, so that no base is lost. The pipeline runs
+      it once instaGRAAL is a candidate (above).
 - [x] **Each join scored:** `plexembler junctions`: the pairs across each
       join against the species' own contact decay P(s), from the pairs within
       its contigs, and the joins they do not support (`genome/qc/junctions/`).
@@ -439,7 +449,13 @@ its Hi-C maps.
       (`plexembler junctions --telomeres`): on a real pool, YaHS joined
       *S. pombe*'s chrI to its chrII end to end, and *S. cerevisiae*'s chrIX
       to its chrI, each join `thin`, the coverage rule trusting next to no bin
-      near a chromosome's end (docs/real-runs.md).
+      near a chromosome's end (docs/real-runs.md). And a scaffold holding two
+      centromeres (`plexembler centromeres` on the same pairs, M6) has the
+      join between them likeliest their fusion cut (`plexembler junctions
+      --centromeres`):
+      on a real map of *S. cerevisiae*, each of 12 fusions of two chromosomes
+      end to end held a second centromere 0.79 or more of the first, each
+      normal chromosome 0.18 at most.
 - [x] **Telomeres:** `tidk explore` (nf-core's module) finds candidate
       repeats at the contigs' ends when the samplesheet has none, and
       `plexembler telomeres` chooses, among them and a few known repeats, the
@@ -500,10 +516,10 @@ its Hi-C maps.
       reports'. The second split, on the screened contigs, gives the pairs each
       species is polished, scaffolded and mapped with.
 - [ ] **Maps:** `cooler cload pairs`, `zoomify --balance` (`.mcool`, done:
-      `species/<species>/hic/`); to come, `.hic`
-      (hictk, local); `.pretext` and PNG (`pretextmap`, `pretextsnapshot`); the
-      pool's map on the final genomes, a `.metacool` again, where the blocks
-      between species show the noise.
+      `species/<species>/hic/`); the pool's map on the final genomes, a
+      `.metacool` again, where the blocks between species show the noise
+      (done: `pools/<pool>/hic/`, M2); to come, `.hic` (hictk, local);
+      `.pretext` and PNG (`pretextmap`, `pretextsnapshot`).
 - [ ] **The maps' checks, by chromosomix's command line**, in its image (T7),
       which conda's profiles leave out (`--skip_map_checks`): `chromosomix
       mapreport` (the map's report, its MultiQC sections; done:
@@ -598,15 +614,17 @@ tracks. Differential expression is out of scope (Decisions).
 - [x] **Counts:** featureCounts on each RNA-seq library's per-species
       alignments, its strandedness `--rnaseq_strandedness` (from Salmon's
       library type, to come).
-- [ ] **TPM:** Salmon on the pool's transcripts, every species with its genome
+- [x] **TPM:** Salmon on the pool's transcripts, every species with its genome
       as decoy, so that a read of a gene shared by two species is shared by
       Salmon's EM; TPM within each species, from that species' reads alone.
       `plexembler expression` writes `<species>.counts.tsv` and
       `<species>.tpm.tsv`: genes × libraries (`<condition>_<replicate>`), and each
-      gene's ambiguous fraction. Done: `plexembler expression`'s counts and
-      TPM, from featureCounts' counts and the genes' lengths, the split's
-      pairs alone; to come: Salmon's EM for the shared reads, and each gene's
-      ambiguous fraction.
+      gene's ambiguous fraction. Done: the counts, featureCounts', on the
+      split's pairs; the TPM, Salmon's on the pooled library (each species'
+      transcripts spliced by gffread; its library type found from the reads),
+      each gene's as a share of its species' genes'; and each gene's share of
+      its compatible reads another species' transcripts could explain too
+      (`<species>.ambiguous.tsv`, from Salmon's equivalence classes).
 - [x] **Tracks:** bigWig of the RNA-seq (by strand), the WGS and the nanopore
       reads (`deeptools bamCoverage`): each WGS library's depth from the pool's
       split on the final genomes, `<species>.<library>.bigWig`, in the
@@ -634,9 +652,19 @@ Spearman's ρ ≥ 0.9 for every species.
 - [ ] **Ploidy, heterozygosity, aneuploidy:** Clair3 (nanopore) and bcftools (WGS)
       → allele balance; `mosdepth` by chromosome → copy number; Smudgeplot on the
       species' WGS reads.
-- [ ] **Centromeres from Hi-C:** `plexembler centromeres`, from the
+- [x] **Centromeres from Hi-C:** `plexembler centromeres`, from the
       inter-chromosomal contacts of the Rabl configuration, as centurion does
       (Varoquaux et al. 2015; Marie-Nelly et al. 2014) → `centromeres.bed`.
+      Done: each chromosome's centromere where its contacts with the others'
+      centromeres peak together (`genome/qc/centromeres/`, the report's table
+      of chromosomes, a track of the browser's), held to 39 shuffles of the
+      map, and a chromosome with two found (`dicentric`). On real maps (GEO):
+      all 16 of *S. cerevisiae*'s within 9 kb, with 200,000 pairs or 2
+      million, growing or quiescent; *S. pombe*'s 3, each interval holding its
+      centromere. On the benchmark's simulated Hi-C, each species' within
+      5 kb in every set. YaHS's scaffolds' centromeres too
+      (`candidates/scaffold/centromeres/`), whose two in one scaffold cut the
+      join between them likeliest their fusion (M3).
 - [x] **Each species' closest known genome, and a dotplot against it**
       (by default; `--skip_closest_genome` to go without): the genome's k-mers against a sourmash database of
       genomes (sourmash's prepared NCBI ones; `sourmash gather`), its closest
@@ -882,8 +910,13 @@ pipeline's own steps need a container before the package is anywhere else.
 The project's own tools for maps (CONVENTIONS.md § 22), which plexembler uses
 from M2 on.
 
-- [ ] **metacooler** in a container: its bioconda recipe (metacooler's item 1.1),
-      or the Seqera Containers image of its PyPI release until then.
+- [x] **metacooler** in a container: its bioconda recipe (metacooler's item 1.1),
+      or the Seqera Containers image of its PyPI release until then. Done:
+      Seqera Containers' image of metacooler 0.5.1 from PyPI on Python 3.13,
+      for which its compiled dependencies have wheels: without Python pinned,
+      the image failed to build, pip compiling h5py for Python 3.15; with
+      those dependencies from conda-forge and bioconda, its build ran out of
+      time three times. The same environment for conda's profiles.
 - [x] **chromosomix's command line** in a container: its npm package needs Node
       22.12 or newer, which neither bioconda nor Seqera Containers' pip path
       gives. Done: chromosomix's release publishes its image

@@ -153,8 +153,9 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <text class="label" x="1078.0" y="324.0"><tspan class="own">select</tspan></text>
 <text class="label" x="1166.0" y="324.0"><tspan>skani</tspan></text>
 <text class="label" x="1166.0" y="343.5"><tspan class="own">ani</tspan></text>
-<text class="label" x="1300.0" y="470.5"><tspan>bwa-mem2</tspan></text>
-<text class="label" x="1300.0" y="490.0"><tspan class="own">split</tspan></text>
+<text class="label" x="1300.0" y="451.0"><tspan>bwa-mem2</tspan></text>
+<text class="label" x="1300.0" y="470.5"><tspan class="own">split</tspan></text>
+<text class="label" x="1300.0" y="490.0"><tspan>metacooler</tspan></text>
 <text class="label" x="1206.0" y="470.5"><tspan>minimap2</tspan></text>
 <text class="label" x="1206.0" y="490.0"><tspan class="own">screen</tspan></text>
 <text class="label" x="1112.0" y="470.5"><tspan class="own">split</tspan></text>
@@ -182,6 +183,7 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <text class="label" x="538.0" y="558.0"><tspan>cooler</tspan></text>
 <text class="label muted" x="444.0" y="558.0"><tspan>chromosomix</tspan></text>
 <text class="label" x="336.0" y="558.0"><tspan class="own">junctions</tspan></text>
+<text class="label" x="336.0" y="577.5"><tspan class="own">centromeres</tspan></text>
 <text class="label" x="232.0" y="692.5"><tspan>STAR</tspan></text>
 <text class="label" x="232.0" y="712.0"><tspan class="own">split</tspan></text>
 <text class="label" x="328.0" y="692.5"><tspan>RepeatModeler</tspan></text>
@@ -203,6 +205,7 @@ text { font-family: Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif; fill:
 <text class="label" x="905.0" y="692.5"><tspan>MFannot</tspan></text>
 <text class="label" x="905.0" y="712.0"><tspan class="own">mito</tspan></text>
 <text class="label" x="625.0" y="858.0"><tspan>featureCounts</tspan></text>
+<text class="label" x="625.0" y="877.5"><tspan>Salmon</tspan></text>
 <text class="label" x="740.0" y="858.0"><tspan class="own">expression</tspan></text>
 <text class="label" x="855.0" y="858.0"><tspan>deepTools</tspan></text>
 <text class="label" x="1075.0" y="673.0"><tspan>sourmash</tspan></text>

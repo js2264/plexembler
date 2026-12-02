@@ -245,7 +245,12 @@ STATIONS = [
     Station(1078, (Y1,), own("select")),
     Station(1166, (Y1,), [[("skani", "")], [("ani", "own")]]),
     # 3. The pool, split; the contigs screened, split again, polished.
-    Station(1300, POOLED_2, [[("bwa-mem2", "")], [("split", "own")]], "above"),
+    Station(
+        1300,
+        POOLED_2,
+        [[("bwa-mem2", "")], [("split", "own")], [("metacooler", "")]],
+        "above",
+    ),
     Station(1206, (Y2,), [[("minimap2", "")], [("screen", "own")]], "above"),
     Station(1112, POOLED_2, [[("split", "own")], [("screened", "muted")]], "above"),
     Station(1028, (Y2 + 2 * S,), own("digest"), optional=True),
@@ -269,7 +274,7 @@ STATIONS = [
     Station(624, (Y2 + S,), tool("bwa-mem2", "pairtools")),
     Station(538, (Y2 + S,), tool("cooler")),
     Station(444, (Y2 + S,), tool("chromosomix"), optional=True),
-    Station(336, (Y2 + S,), own("junctions")),
+    Station(336, (Y2 + S,), own("junctions", "centromeres")),
     # 5. The annotation; the expression and the tracks.
     Station(232, (Y3, Y3 + S), [[("STAR", "")], [("split", "own")]], "above"),
     Station(328, (Y3,), tool("RepeatModeler", "RepeatMasker"), "above"),
@@ -301,7 +306,7 @@ STATIONS = [
         optional=True,
     ),
     Station(905, (Y3,), [[("MFannot", "")], [("mito", "own")]], "above"),
-    Station(625, (Y_BRANCH,), tool("featureCounts")),
+    Station(625, (Y_BRANCH,), tool("featureCounts", "Salmon")),
     Station(740, (Y_BRANCH,), own("expression")),
     Station(855, (Y_BRANCH,), tool("deepTools")),
     # 6. The reports.
