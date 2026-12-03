@@ -6,6 +6,15 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+**The complete workflow**: every step of the six milestones of
+[the implementation plan](https://js2264.github.io/plexembler/plan/), from
+each species' contigs to its report and its pool's, and `-profile test_full`,
+the benchmark pool's easy set, passing every check that gates
+([the benchmarks](https://js2264.github.io/plexembler/benchmarks/)). The
+steps left out of it are in the plan's decisions, each of which could come
+back as a step of its own. plexembler stays at 0.x: a minor release may still
+break, and says so.
+
 ### Added
 
 - **One scaffolding kept, of two candidates** (milestone 3): YaHS's
