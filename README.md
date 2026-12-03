@@ -68,6 +68,57 @@ plexembler run -profile docker \
     --input species.csv --libraries libraries.csv --outdir results
 ```
 
+## On a SLURM cluster
+
+Nextflow runs as a SLURM job of its own and submits each step as another, in
+Apptainer's images; one run takes every pool of the samplesheets (their `pool`
+column). Here for Institut Pasteur's Maestro, whose nf-core profile would run
+Singularity without an image cache; elsewhere, your partitions and QoS.
+
+```groovy
+// slurm.config
+process {
+    executor       = 'slurm'
+    queue          = 'common'
+    clusterOptions = '--qos=normal'
+    resourceLimits = [cpus: 96, memory: 500.GB, time: 24.h]   // the QoS's limits
+}
+executor { queueSize = 50; submitRateLimit = '10/1min' }
+apptainer {
+    cacheDir   = '/path/to/shared/apptainer'   // the images, some 15 GB, kept between runs
+    runOptions = '--bind /pasteur'             // Maestro's storage
+}
+```
+
+```bash
+#!/bin/bash
+# run.sbatch: Nextflow waits on its steps for days, on the long QoS
+#SBATCH -J plexembler -p long -q long -c 2 --mem 8G -t 7-00:00:00 -o plexembler.%j.log
+module load java apptainer                           # Java 17 or newer, unless plexembler[java]
+export APPTAINER_CACHEDIR=/path/to/scratch/apptainer # Apptainer's own cache, out of $HOME
+export NXF_OPTS='-Xms1g -Xmx6g'
+plexembler run -profile apptainer -c slurm.config \
+    --input species.csv --libraries libraries.csv --outdir results \
+    -w /path/to/scratch/work -resume -ansi-log false
+```
+
+`sbatch run.sbatch` starts it, and starts it again after a stop: `-resume`
+keeps every step done. The same `plexembler run` with `-preview`, on the login
+node, checks the samplesheets and their files first, running nothing.
+
+- **The samplesheets** ([usage](https://js2264.github.io/plexembler/usage/)):
+  each Hi-C library's `enzymes` (`DpnII,HinfI` for Arima, `none` for Micro-C
+  or Omni-C); each species' `chemistry`, `busco_lineage`, `genetic_code` (12
+  for the CUG-Ser clade) and `ploidy`, where known.
+- **Genes:** AUGUSTUS's *S. cerevisiae* model for every species, unless
+  `--augustus_species` names a closer one; `--orthodb_proteins` (OrthoDB's
+  `Fungi.fa.gz`) adds the proteins of related species as evidence.
+- **The compute nodes download** the images, BUSCO's lineages, sourmash's
+  database and NCBI's genomes ([without network](https://js2264.github.io/plexembler/usage/#the-network)).
+- **A step over 24 h** goes to the long QoS (5 CPUs at most) by a `withName`
+  block; the work folder takes some hundreds of GB for a few dozen species
+  ([compute](https://js2264.github.io/plexembler/guides/compute/)).
+
 ## Documentation
 
 <https://js2264.github.io/plexembler/>: [concepts](https://js2264.github.io/plexembler/concepts/),

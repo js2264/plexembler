@@ -184,6 +184,9 @@ follow [semantic versioning](https://semver.org).
   samplesheets and settings, and the scripts that download, prepare and run a
   pool, on one machine or on a SLURM cluster with Apptainer.
   `benchmarks/README.md` keeps these runs apart from the benchmarks.
+- **A run on a SLURM cluster, in the README**: Nextflow as a job of its own,
+  each step another, in Apptainer's images; the config, the `sbatch` script
+  and what the samplesheets need, for Institut Pasteur's Maestro.
 
 ### Fixed
 
