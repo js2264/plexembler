@@ -6,6 +6,8 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+## [0.6.0] - 2026-12-03
+
 **The complete workflow**: every step of the six milestones of
 [the implementation plan](https://js2264.github.io/plexembler/plan/), from
 each species' contigs to its report and its pool's, and `-profile test_full`,

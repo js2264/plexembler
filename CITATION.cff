@@ -6,7 +6,7 @@ message: "If you use plexembler, please cite it as below."
 type: software
 title: "plexembler"
 abstract: "Reference genomes, gene annotations, Hi-C maps and expression tables for every species of a pool, from per-species nanopore reads and pooled Hi-C, WGS and RNA-seq"
-version: "0.6.0rc1"
+version: "0.6.0"
 date-released: "2026-12-03"
 license: "MIT"
 repository-code: "https://github.com/js2264/plexembler"
