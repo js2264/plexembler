@@ -25,8 +25,7 @@ nextflow run js2264/plexembler -profile docker -c workstation.config \
 ```
 
 With an NVIDIA GPU and the NVIDIA container toolkit, add `gpu` to the profile:
-the steps labelled `process_gpu` (instaGRAAL's MCMC mode, Helixer,
-`dorado polish`) get it (`--gpus all` for Docker, `--nv` for Apptainer).
+the steps labelled `process_gpu` (Helixer, `dorado polish`) get it (`--gpus all` for Docker, `--nv` for Apptainer).
 
 ## On a SLURM cluster
 
@@ -128,9 +127,7 @@ For genomes much larger than a yeast's, raise them in a config of your own
 
 | Step | What it needs | When it runs |
 |---|---|---|
-| FCS-GX (foreign DNA) | its database, about 500 GB, best held in memory | when `--fcsgx_db` is given |
 | InterProScan | its database, about 100 GB | when `--interproscan_db` is given |
-| instaGRAAL, `--instagraal_mode default` | an NVIDIA GPU | `cpu` mode needs none |
 | Helixer, `dorado polish` | a GPU, for speed | optional steps |
 
 These come with their milestones ([implementation plan](../plan.md)). Databases

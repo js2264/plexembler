@@ -82,8 +82,9 @@ Pooling gives controls a single-species library has not:
 ## Candidates: where the pipeline branches
 
 Where more than one tool is worth running, the pipeline runs several and keeps
-the results as **candidates**: assemblers (Flye, hifiasm) and scaffolders
-(YaHS, instaGRAAL, HapHiC). Every candidate of a species goes through the same
+the results as **candidates**: assemblers (Flye, hifiasm), polishers
+(Polypolish, pypolca) and scaffoldings (YaHS's scaffolds, and the contigs as
+they are). Every candidate of a species goes through the same
 checks; one is **selected**, by a rule the report shows, or by the samplesheet,
 which can name it. The others stay in the results, for comparison.
 
@@ -92,13 +93,14 @@ the pool: scaffolding is per species, after the deconvolution. Scaffolding the
 pool's joint reference would ask the scaffolder to find each contig's species,
 which the nanopore reads already give, and would allow joins between species.
 
-## Curation
+## Checking the scaffolds
 
-A Hi-C map shows a scaffolder's mistakes. Each candidate's map is written for
-[PretextView](https://github.com/sanger-tol/PretextView) (`.pretext`) and
-[Juicebox](https://github.com/aidenlab/Juicebox) (`.hic`), with its AGP; a
-species' row of the samplesheet can then give a curated AGP, which the pipeline
-takes up again at the finishing step.
+A Hi-C map shows a scaffolder's mistakes. Each join of YaHS's is scored
+against the species' own contacts before its genome is written, and a join they
+do not support is cut ([`plexembler junctions`](cli.md#junctions)); the
+species' map (`.mcool`) and its AGP are in its results, for a look in
+[chromosomix](https://chromosomix.app) or HiGlass before its chromosomes are
+trusted. The pipeline takes no curated layout back.
 
 ## The words
 

@@ -150,12 +150,48 @@ each set, a job each, in parallel (Docker, on GitHub's runner, the package's
 image built from the checkout), then the checks: every set's and every
 milestone's for every release tag (`v*`), and by hand (Actions, Benchmarks,
 Run workflow: a branch, one set or all, one milestone or all, and whether to
-publish a set the run had to make). The easy set must pass; the medium and
+publish the sets to their data release). The easy set must pass; the medium and
 hard sets measure how far the pipeline gets, their failures reported, not the
 run's, whatever they pass (docs/plan.md, Decisions, "Benchmark gate"). Each
 milestone's table lands in the run's summary, its report in the run's
 artifact. A run takes hours, so a pull request has the pipeline's
 nf-tests instead (`pipeline.yml`).
+
+A set is fetched from its data release, `benchmark-data-v<N>`
+(`make_benchmark_data.py`'s `GENERATOR_VERSION`), as `<set>.tar`, or made by the
+run when the release lacks it. A release's run, or one asked to publish,
+publishes a set it made there, with each file's checksum (`<set>.sha256`), and
+each set's files one by one, `<set>-<path, its / a ->`, with samplesheets naming
+them so, `<set>.species.csv` and `<set>.libraries.csv` (`flatten.py`): a run
+reads them where they are, a relative path from its samplesheet's folder, a
+URL's included. `-profile test_full` runs the easy set so
+(`conf/test_full.config`, whose version `tests/test_benchmarks.py` checks).
+
+### The benchmarks page
+
+The run's last job renders [`benchmarks.qmd`](benchmarks.qmd), a Quarto
+notebook (CONVENTIONS.md § 20): each set's checks, milestone by milestone,
+those that gate passed of those judged, and each run's time and memory, which
+[`timing.py`](timing.py) reads from Nextflow's trace: each step's tasks, their
+hours and CPU hours, the longest of them and the most memory one used, a task
+taken from the cache or retried left out. A release's run attaches the page,
+`benchmarks.html`, to its release and deploys the documentation again, which
+publishes the newest release's at
+[/benchmarks/](https://js2264.github.io/plexembler/benchmarks/) (`docs.yml`,
+a page that says so until a release has one, `placeholder.html`); a run by
+hand keeps it as its artifact, `benchmarks-page`. Locally, from a run's
+results:
+
+```bash
+mkdir -p benchmarks/pages/easy && cp -r results/benchmark benchmarks/pages/easy/
+python benchmarks/timing.py results/pipeline_info/execution_trace_*.txt \
+    -o benchmarks/pages/easy/timing.tsv
+uv run --no-project --python 3.13 --with quarto-cli==1.11.9 --with jupyter==1.1.1 \
+    --with papermill==2.6.0 --with pandas==2.3.3 --with matplotlib==3.10.3 \
+    --with tabulate==0.9.0 quarto render benchmarks/benchmarks.qmd -P results:$PWD/benchmarks/pages
+```
+
+The page is `benchmarks/benchmarks.html`; git ignores it, and the folder.
 
 A run is the same as the last on the same code: the sets' reads are fixed,
 and each step makes the same results from the same input. chopper, which
@@ -187,9 +223,7 @@ which stops it at 6 hours, or on a self-hosted one (`docs/real-runs.md`).
 
 ## To come
 
-`test_full` is real data: public reads of five to ten yeasts with complete
-references, mixed in silico (docs/plan.md, T2). The sets' next versions:
-misjoins the scaffolder itself makes (planted ones are laid out where they are
-scored), a species of R9.4.1 reads, for the chemistries' mix, and Badread's
-junk reads in the easy set too, once the pipeline drops them before assembling
-(docs/plan.md, T2).
+The sets' next versions: misjoins the scaffolder itself makes (planted ones
+are laid out where they are scored), a species of R9.4.1 reads, for the
+chemistries' mix, and Badread's junk reads in the easy set too, once the
+pipeline drops them before assembling (docs/plan.md, T2).

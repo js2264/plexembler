@@ -22,24 +22,22 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   ├── rnaseq/        (now) <species>.<library>.bam (+ .bai): its pairs of each pooled
 │   │                  RNA-seq library, on its genome
 │   ├── hic/           (now) <species>.mcool, <species>.pairs.gz and their stats; qc/,
-│   │                  the map's report (chromosomix); later <species>.hic,
-│   │                  <species>.pretext, maps (PNG)
+│   │                  the map's report (chromosomix)
 │   ├── expression/    (now) <species>.counts.tsv, <species>.tpm.tsv (Salmon's),
 │   │                  <species>.ambiguous.tsv: genes × RNA-seq libraries
 │   ├── closest/       (now) its closest known genomes, and its dotplot
 │   │                  against the first: <species>.closest.tsv, <species>.dotplot.svg
-│   ├── variation/     heterozygous sites, ploidy and per-chromosome depth
 │   ├── tracks/        (now) coverage of the RNA-seq, by strand, and the WGS
 │   │                  libraries' and the nanopore reads' depth (bigWig)
 │   ├── contigs/       (now) <species>.contigs.fa.gz: screened, its organelle named
 │   │                  <species>_chrM; then polished with its short reads (polish/)
 │   ├── polish/        (now) the short-read polishing's choice; the Hi-C reads' digestion
 │   ├── candidates/    assembly/<assembler>/, polish/, scaffold/yahs/, scaffold/contigs/ and genes/ (now):
-│   │                  every candidate, its checks; later every scaffolder's, with its map
+│   │                  every candidate, its checks
 │   ├── estimates/     (now) what the samplesheet left NA: the genome size (LRGE);
 │   │                  the k-mer spectrum's fit (GenomeScope2)
 │   ├── reads/         (now, with --save_ont_reads) the nanopore reads as assembled
-│   ├── qc/            nanoplot/ and filtlong/ (now), OMArk, contamination, …
+│   ├── qc/            (now) nanoplot/ and filtlong/: its nanopore reads
 │   ├── <species>.chromosomix.json   the species' view: map, genome, genes, tracks (to come)
 │   └── <species>.report.html, .report.txt, .report_mqc.yaml (now)
 ├── pools/<pool>/
@@ -51,10 +49,9 @@ pipeline is built towards ([implementation plan](plan.md)); a path marked
 │   │                  their shares, ambiguous pairs, pairs between species, epsilon
 │   ├── screen/        (now) each contig's verdict: kept, moved, dropped, organelle
 │   ├── expression/    (now) salmon/: each RNA-seq library's quantification (Salmon)
-│   ├── hic/           (now) the pool's map, a .metacool whose genomes are its
-│   │                  species, on its contigs (as assembled, and as screened)
-│   │                  and on its final genomes; qc/
-│   └── comparative/   orthogroups, species tree, synteny
+│   └── hic/           (now) the pool's map, a .metacool whose genomes are its
+│                      species, on its contigs (as assembled, and as screened)
+│                      and on its final genomes; qc/
 ├── multiqc/           multiqc_report.html (now): every step, every species and pool
 └── pipeline_info/     (now) software versions, Nextflow's reports, parameters
 ```
