@@ -208,6 +208,11 @@ follow [semantic versioning](https://semver.org).
   four, which failed the benchmark's gate, and the species' errors before
   polishing went from 1.94 to 4.17 per 100 kb between two runs of the same
   reads. One thread filters 56 Mb of reads in a second.
+- **The README's metro map, on GitHub's light page**: the README chose between
+  a light map and a dark one by the system's colour scheme, which GitHub's own
+  theme need not follow, and showed the dark map on GitHub's light page. It is
+  now one map, `docs/assets/metro_map.svg`, on a white card of its own, light
+  or dark page alike; its ploidy station names Smudgeplot, with Clair3.
 
 ## [0.5.0] - 2026-12-01
 
