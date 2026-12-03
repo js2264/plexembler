@@ -169,8 +169,7 @@ follow [semantic versioning](https://semver.org).
   their pool, simulated, read from its data release on GitHub
   (`benchmark-data-v<N>`), whose files the benchmark's workflow now publishes
   one by one with samplesheets naming them so (`benchmarks/flatten.py`): the
-  whole pipeline on a pool whose truth is known. Its files reach the release
-  with its sets' next publication.
+  whole pipeline on a pool whose truth is known.
 - **The benchmarks page**, at
   [/benchmarks/](https://js2264.github.io/plexembler/benchmarks/) on the
   documentation's site: each set's checks, milestone by milestone, and each

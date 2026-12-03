@@ -23,7 +23,7 @@ flowchart LR
 
 ## Progress
 
-Where the plan stands on 2026-12-02: each milestone's boxes, its "Done when"
+Where the plan stands on 2026-12-03: each milestone's boxes, its "Done when"
 on the benchmark, and its release. A milestone is done when every box of it
 is ticked and its "Done when" passes on the benchmark's easy set, which gates
 the benchmarks; the medium and hard sets are reported (T2), whatever they
@@ -43,7 +43,9 @@ on the WGS pairs too, and #15's pypolca, nf-core's module (0.4.0); milestones
 check of the easy set, one of Spar's planted misjoins unflagged, which #21
 fixed.) On 2026-12-02, the maintainer left some of the plan's steps out of
 the complete workflow ([Decisions](#decisions), "Left out"): their bullets have
-no box, and the tables count none of them. A pull request that ticks a box, or
+no box, and the tables count none of them. With `test_full` green, every box
+of M1 to M6 is ticked: the next release is the complete workflow
+([Versions](#versions-0x-for-good)). A pull request that ticks a box, or
 adds one, updates these tables (`tests/test_plan.py` checks them).
 
 | Milestone | Boxes ticked | "Done when", on the easy set | On the medium set | Release |
@@ -54,12 +56,12 @@ adds one, updates these tables (`tests/test_plan.py` checks them).
 | M3 · Chromosomes | 11 of 11 | passes: the milestone is done | fails: one of Scer's chromosomes not 90 % in one sequence, Spar's chrIII not end to end (T2) | 0.5.0, in part; the rest unreleased |
 | M4 · Annotation | 9 of 9 | passes | passes | 0.5.0, in part; the rest unreleased |
 | M5 · Expression and tracks | 3 of 3 | passes | passes | 0.5.0, in part; two boxes unreleased |
-| M6 · Reports and extras | 5 of 6 | (none) | (none) | 0.5.0, in part; two boxes unreleased |
+| M6 · Reports and extras | 6 of 6 | (none) | (none) | 0.5.0, in part; the rest unreleased |
 
 | Track | Boxes ticked |
 |---|---|
 | T1 · The package's container | 4 of 4 |
-| T2 · Test data and the benchmark pool | 6 of 10 |
+| T2 · Test data and the benchmark pool | 7 of 10 |
 | T3 · Nextflow's language | 1 of 3 |
 | T4 · instaGRAAL and hicstuff, upstream | 0 of 1 |
 | T5 · GitHub and the infrastructure | 2 of 4 |
@@ -732,7 +734,7 @@ Spearman's ρ ≥ 0.9 for every species.
       connected, or chromosomix.app with `?store=<url>` once the folder is on a
       bucket; the species' report embeds its view (`?embed=1`) where the results
       are served. Checked with chromosomix's own `scripts/make_store.py check`.
-- [ ] **The complete workflow** (a 0.x release, see [Versions](#versions-0x-for-good)):
+- [x] **The complete workflow** (a 0.x release, see [Versions](#versions-0x-for-good)):
       `test_full` green on the benchmark, every page written, the README's
       metro map (`docs/assets/metro_map.py`; `manifest.diagram` left out,
       2026-12-02), the benchmarks page (CONVENTIONS.md § 20). Done: the
@@ -742,9 +744,10 @@ Spearman's ρ ≥ 0.9 for every species.
       renders on each release, attaches to it and publishes at
       [/benchmarks/](https://js2264.github.io/plexembler/benchmarks/)
       (`docs.yml`), and keeps as an artifact on a run by hand; `test_full`,
-      the benchmark's easy set from its data release (T2); the pages, the
-      steps left out taken off them. To come: `test_full` green, once a run
-      has published the set's files (T2); M3's open boxes.
+      the benchmark's easy set from its data release (T2), green: every
+      milestone's "Done when" passes on its files, in the run that
+      published them ([46971151232](https://github.com/js2264/plexembler/actions/runs/46971151232)); the
+      pages, the steps left out taken off them.
 
 ## Tracks
 
@@ -915,7 +918,7 @@ pipeline's own steps need a container before the package is anywhere else.
         contig laid the wrong way round, cut, splits its chromosome where
         reversing it would mend it: lay it reversed (the join's `flip`)
         instead of cutting.
-- [ ] **`test_full`**: the benchmark's easy set, read from its data release
+- [x] **`test_full`**: the benchmark's easy set, read from its data release
       (`benchmark-data-v<GENERATOR_VERSION>`), whose files `benchmarks.yml`
       publishes there one by one with samplesheets naming them so
       (`benchmarks/flatten.py`; `tests/test_benchmarks.py` checks the
@@ -923,8 +926,12 @@ pipeline's own steps need a container before the package is anywhere else.
       checks its verdict. Decided on 2026-12-02, in place of an in-silico pool
       of public data of five to ten yeasts on Zenodo. Done: the profile, and
       the files published with their set (a set's run with `publish-data`, or
-      a release's). To come: version 5's sets, which no run has published
-      yet, and a run of `test_full` from them.
+      a release's): version 5's, by the benchmark run of
+      [46971151232](https://github.com/js2264/plexembler/actions/runs/46971151232), on which every
+      milestone's "Done when" passes. `-profile test_full -preview` reads its
+      samplesheets from the release, each file found there; each file,
+      staged by Nextflow from the release, is the set's, as its checksums
+      (`easy.sha256`) say.
 
 ### T3 · Nextflow's language
 
