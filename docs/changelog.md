@@ -328,6 +328,14 @@ follow [semantic versioning](https://semver.org).
   its downloads with it. A cluster whose nodes have no network runs the
   download on its login node (the usage page's *The network*).
   ([#18](https://github.com/js2264/plexembler/pull/18))
+- **Fungal pools to run** (`benchmarks/fungi/`): 447 fungal species of ENA in
+  99 pools of species of different genera and similar genome sizes, each with
+  nanopore reads and Hi-C and/or WGS pairs of one BioSample, or with no genome
+  in NCBI at all: each species' runs, chemistry, Hi-C enzymes, genome to
+  compare with and the papers behind its data (`CATALOG.md`), each pool's
+  samplesheets and settings, and the scripts that download, prepare and run a
+  pool, on one machine or on a SLURM cluster with Apptainer.
+  `benchmarks/README.md` keeps these runs apart from the benchmarks.
 
 ### Fixed
 

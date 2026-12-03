@@ -1,10 +1,33 @@
-# The benchmark pool
+# Benchmarks, and runs on many species
+
+Two kinds of runs, for two questions:
+
+- **Benchmarks:** does the pipeline get it right? Their answers are known
+  (reads simulated from references, or real reads of species with finished
+  ones), their checks pass or fail (each milestone's "Done when",
+  [docs/plan.md](../docs/plan.md)), and GitHub Actions runs them.
+- **Runs on many species:** what does the pipeline make of public data it was
+  not tuned on? Dozens to hundreds of species, most without a finished
+  reference, some without any genome, run on your own machine or cluster,
+  never in CI; nothing checks their results.
+
+| | Benchmarks | Runs on many species |
+|---|---|---|
+| What | `make_benchmark_data.py`: three yeasts, simulated, in three sets; `real_pool/`: *S. pombe* and *S. cerevisiae*, real | `fungi/`: 447 fungal species of ENA, in 99 pools |
+| Truth | Known: the references, and where each read comes from | An NCBI genome for 391 species (of the reads' own isolate for 318), none for 56 |
+| Checks | `evaluate.py`, each milestone's; `real_pool/compare.py` | None: `CATALOG.md` names each species' genome to compare with |
+| Where | GitHub Actions (`benchmarks.yml`, `real-pool.yml`), or any machine | Your machine, or a SLURM cluster (`fungi/hpc/`); 1.43 TB to download |
+| Results | The workflows' summaries and artifacts; [docs/real-runs.md](../docs/real-runs.md), a run a section | Each pool's `results/` |
+
+## Benchmarks
+
+### The simulated pool
 
 What each milestone's "Done when" ([docs/plan.md](../docs/plan.md)) is checked
 on: a pool of yeasts whose truth is known, simulated from their references, in
 three sets, from the easiest to the hardest.
 
-## The species
+#### The species
 
 `make_benchmark_data.py` writes each set from three references at NCBI and
 their annotations:
@@ -24,7 +47,7 @@ annotations; a gene is characterized unless its annotation calls it
 an *S. cerevisiae* homolog that is itself characterized
 (`truth/<species>.genes.tsv`, each gene's class and why).
 
-## The three sets
+#### The three sets
 
 Each set plants more of the repeats yeast genomes hold, and gives nanopore
 reads and Hi-C less able to resolve them. The repeats are S288C's own: its Ty1
@@ -89,7 +112,7 @@ micromamba create -p .bench -c conda-forge -c bioconda python=3.12 badread=0.4.1
 PATH=$PWD/.bench/bin:$PATH python benchmarks/make_benchmark_data.py --outdir benchmarks/data --threads 4
 ```
 
-## A run, and its checks
+#### A run, and its checks
 
 ```bash
 nextflow run . -profile benchmark_medium,docker --outdir results
@@ -132,7 +155,7 @@ far the pipeline gets and decides nothing). Each milestone's checks are its
 - milestone 5, Spearman's rho between its TPM and the true TPM, in every
   RNA-seq library, on its genes paired with the reference's.
 
-## In CI
+#### In CI
 
 [`benchmarks.yml`](../.github/workflows/benchmarks.yml) runs the pipeline on
 each set, a job each, in parallel (Docker, on GitHub's runner, the package's
@@ -146,7 +169,7 @@ milestone's table lands in the run's summary, its report in the run's
 artifact. A run takes hours, so a pull request has the pipeline's
 nf-tests instead (`pipeline.yml`).
 
-## Real pools
+### The real pool
 
 The sets simulate their reads; [`real_pool/`](real_pool/) runs the pipeline
 on public reads of real species, measured against their references
@@ -161,15 +184,7 @@ named after its run). `real-pool.yml` runs it all on GitHub Actions, by hand:
 on GitHub's runner, which stops it at 6 hours, or on a self-hosted one
 (`docs/real-runs.md`).
 
-[`fungi/`](fungi/) goes wide: 447 fungal species of ENA in 99 pools, each with
-nanopore reads and Hi-C and/or WGS pairs of one BioSample, or with no genome in
-NCBI at all, as found on 30 November 2026 ([`fungi/README.md`](fungi/README.md)).
-`CATALOG.md` gives each species' runs, its genome to compare with and the
-papers behind its data; `pools/` each pool's samplesheets and settings;
-`scripts/` and `hpc/` download, prepare and run a pool, on one machine or on a
-SLURM cluster with Apptainer; `curation/` makes the list again.
-
-## To come
+### To come
 
 `test_full` is real data: public reads of five to ten yeasts with complete
 references, mixed in silico (docs/plan.md, T2). The sets' next versions:
@@ -177,3 +192,39 @@ misjoins the scaffolder itself makes (planted ones are laid out where they are
 scored), a species of R9.4.1 reads, for the chemistries' mix, and Badread's
 junk reads in the easy set too, once the pipeline drops them before assembling
 (docs/plan.md, T2).
+
+## Runs on many species
+
+Public reads of many species, chosen and pooled ahead of a run: each species'
+runs and samplesheet values, each pool's samplesheets and settings, and the
+scripts that download a pool's reads, prepare them and run the pipeline on
+them, on one machine or on a cluster. A run makes each species' genome,
+annotation, Hi-C map and expression table; nothing here measures them, and a
+species' reference, where there is one, may be another isolate's.
+
+### Fungi
+
+[`fungi/`](fungi/): 447 fungal species of ENA in 99 pools, each with nanopore
+reads and Hi-C and/or WGS pairs of one BioSample, or with no genome in NCBI at
+all, as found on 30 November 2026. [`fungi/README.md`](fungi/README.md) is its
+guide: the files, a pool's run on one machine or on a cluster, how the list was
+made, and what to keep in mind. [`fungi/CATALOG.md`](fungi/CATALOG.md) gives
+each species' runs, its genome to compare with and the papers behind its data.
+
+```bash
+# A pool on one machine: its reads from ENA into /path/to/data/hw-01/, pooled, then the pipeline
+bash benchmarks/fungi/scripts/run_pool.sh hw-01 /path/to/data -resume
+
+# On a SLURM cluster, with Apptainer: benchmarks/fungi/hpc/hpc.env edited first
+bash benchmarks/fungi/hpc/setup.sh                                               # once, on a login node
+bash benchmarks/fungi/hpc/submit.sh $(bash benchmarks/fungi/hpc/pools.sh pilot)  # two small pools first
+bash benchmarks/fungi/hpc/submit.sh $(bash benchmarks/fungi/hpc/pools.sh hic)    # then a tier at a time
+```
+
+### Another collection
+
+Another clade, or another kind of data, goes in a folder of its own beside
+`fungi/`, laid out the same way: a guide, a catalog, `pools/<pool>/` with each
+pool's samplesheets, `params.yaml` and `pool.config`, and the scripts that
+fetch and prepare a pool's reads. What its list is made from, the archives'
+metadata of the day, stays out of git (`.gitignore`).
