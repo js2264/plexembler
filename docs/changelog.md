@@ -6,6 +6,15 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+**The complete workflow**: every step of the six milestones of
+[the implementation plan](https://js2264.github.io/plexembler/plan/), from
+each species' contigs to its report and its pool's, and `-profile test_full`,
+the benchmark pool's easy set, passing every check that gates
+([the benchmarks](https://js2264.github.io/plexembler/benchmarks/)). The
+steps left out of it are in the plan's decisions, each of which could come
+back as a step of its own. plexembler stays at 0.x: a minor release may still
+break, and says so.
+
 ### Added
 
 - **One scaffolding kept, of two candidates** (milestone 3): YaHS's
@@ -208,6 +217,11 @@ follow [semantic versioning](https://semver.org).
   four, which failed the benchmark's gate, and the species' errors before
   polishing went from 1.94 to 4.17 per 100 kb between two runs of the same
   reads. One thread filters 56 Mb of reads in a second.
+- **The README's metro map, on GitHub's light page**: the README chose between
+  a light map and a dark one by the system's colour scheme, which GitHub's own
+  theme need not follow, and showed the dark map on GitHub's light page. It is
+  now one map, `docs/assets/metro_map.svg`, on a white card of its own, light
+  or dark page alike; its ploidy station names Smudgeplot, with Clair3.
 
 ## [0.5.0] - 2026-12-01
 

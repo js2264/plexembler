@@ -8,10 +8,7 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/metro_map_dark.svg">
-  <img alt="plexembler's metro map: each species' nanopore reads, filtered and assembled into contigs; the pooled WGS, Hi-C and RNA-seq libraries split between the species, then the contigs screened, polished, scaffolded into chromosomes, mapped and annotated; each species' expression, tracks and report." src="docs/assets/metro_map_light.svg">
-</picture>
+<img alt="plexembler's metro map: each species' nanopore reads, filtered and assembled into contigs; the pooled WGS, Hi-C and RNA-seq libraries split between the species, then the contigs screened, polished, scaffolded into chromosomes, mapped and annotated; each species' expression, tracks, ploidy, closest known genome and report, and its pool's report." src="docs/assets/metro_map.svg">
 
 Reference genomes, gene annotations, Hi-C maps and expression tables for every
 species of a pool, from per-species nanopore reads and pooled Hi-C, WGS and
@@ -25,16 +22,19 @@ its polished, screened and scaffolded genome, its gene annotation, its Hi-C
 map, its expression table and its report.
 
 > [!NOTE]
-> plexembler is being built, milestone by milestone: today it makes each
-> species' contigs, splits the pooled libraries between the species, screens
-> and polishes the contigs, scaffolds them into chromosomes with Hi-C, finds
-> their telomeres, centromeres and ploidy, annotates
-> their repeats, genes, non-coding RNAs and mitochondria (and, given their
-> databases, their genetic code and genes' functions), writes their expression tables, tracks, reports
-> and a chromosomix store, and finds each species' closest known genome in
-> sourmash's database of NCBI's fungi and draws its dotplot against it. Each milestone has steps still to come:
-> [the implementation plan](https://js2264.github.io/plexembler/plan/) says
-> which.
+> plexembler 0.6.0 is the complete workflow, every step of the six milestones
+> of [the implementation plan](https://js2264.github.io/plexembler/plan/): it
+> makes each species' contigs, splits the pooled libraries between the
+> species, screens and polishes the contigs, scaffolds them into chromosomes
+> with Hi-C, finds their telomeres, centromeres and ploidy, annotates their
+> repeats, genes, non-coding RNAs and mitochondria (and, given their
+> databases, their genetic code and genes' functions), writes their
+> expression tables, tracks and reports, each pool's report and a chromosomix
+> store, and finds each species' closest known genome in sourmash's database
+> of NCBI's fungi and draws its dotplot against it. `-profile test_full` runs
+> it on the benchmark pool's easy set, whose every check that gates it passes
+> ([the benchmarks](https://js2264.github.io/plexembler/benchmarks/)). The
+> steps left out of it are in the plan.
 
 ## Install
 
