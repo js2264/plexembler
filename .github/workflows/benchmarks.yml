@@ -108,7 +108,7 @@ jobs:
           # No cache: this workflow publishes a release (zizmor's cache-poisoning).
           enable-cache: false
 
-      - uses: mamba-org/setup-micromamba@b09ef9b599704322748535812ca03efb2625677b # v2.0.5
+      - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:
           environment-name: bench
           create-args: >-
