@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Cbet,w-40,ont/Cbet.fastq.gz,NA,36.1m,NA,12,mycosphaerellaceae_odb12,1,NA
+Ccol,w-40,ont/Ccol.fastq.gz,r9,36.5m,NA,NA,agaricomycetes_odb12,1,NA
+Fgra,w-40,ont/Fgra.fastq.gz,r9,36.5m,NA,4,nectriaceae_odb12,1,NA
+Mmaj,w-40,ont/Mmaj.fastq.gz,r9,36.5m,NA,NA,xylariales_odb12,1,NA
+Podpseu,w-40,ont/Podpseu.fastq.gz,r9,36.1m,NA,NA,sordariales_odb12,1,NA

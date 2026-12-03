@@ -1,0 +1,89 @@
+run	kind	reason
+SRR19486031	ont	PacBio CLR reads (read names m64141e_...), no qualities: labelled Oxford Nanopore in ENA
+SRR38032439	ont	PacBio HiFi reads (read names m84071_.../ccs): labelled Oxford Nanopore in ENA
+SRR40536152	ont	PacBio HiFi reads (read names m84129_.../ccs): labelled Oxford Nanopore in ENA
+SRR22436052	ont	no base qualities (every base Q0): chopper's quality filter would drop every read
+SRR27501865	hic	not proximity ligation: all mapped pairs within 1 kb of each other (a WGS library labelled Hi-C)
+ERR11904112	hic	5% of its pairs map to the species' reference (GCA_006506795.2): another genome than the species'
+SRR949937	wgs	a mate-pair, jumping or linked-read library (Solexa-162816 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR18971041	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17574378	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17066038	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17066029	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17066030	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+ERR16916641	wgs	named or prepared as RNA, labelled WGS (VIVI0_RNA1 | Illumina NovaSeq X sequencing | RANDOM)
+SRR20818246	wgs	a mate-pair, jumping or linked-read library (mrorMP | Illumina HiSeq 2500 sequencing: MroreriMCA2952MatePairs | size fraction; nominal length nan)
+DRR042669	wgs	a mate-pair, jumping or linked-read library (Illumina HiSeq 2500 paired end sequencing: Illumina HiSeq 2500 paired end sequen; nominal length 3300)
+SRR32104455	wgs	a Hi-C library labelled WGS (Val Hi-C | NextSeq 2000 sequencing: Verticillium albo-atrum | DNase)
+SRR17066023	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17066042	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17760762	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464496	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464497	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR798891	wgs	a mate-pair, jumping or linked-read library (Solexa-132813 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR798686	wgs	a mate-pair, jumping or linked-read library (Solexa-132821 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR17863343	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17863344	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR18312935	wgs	a mate-pair, jumping or linked-read library (Chromium10X_UCB | Illumina HiSeq 4000 sequencing: 10X DNA Sequencing of Entomoph; nominal length nan)
+DRR720442	wgs	named or prepared as RNA, labelled WGS (MB75SC_L3_1.fq.gz | Illumina NovaSeq X paired end sequencing: Illumina NovaSeq X)
+SRR21762768	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21762762	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21762763	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21493546	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21843300	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17374239	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR22460104	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR22460105	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR19097913	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR19097914	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR949809	wgs	a mate-pair, jumping or linked-read library (Solexa-162783 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR15058294	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR15023655	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR15023654	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR15058293	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR949815	wgs	a mate-pair, jumping or linked-read library (Solexa-162801 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR23237862	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR23237863	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR14425513	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR27322279	wgs	its title names another species (Morchella eohespera) than its sample (M. norvegiensis)
+SRR8526367	wgs	a Tn-seq library labelled WGS
+SRR949936	wgs	a mate-pair, jumping or linked-read library (Solexa-162816 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+ERR16916642	wgs	named or prepared as RNA, labelled WGS (VIVI0_RNA2 | Illumina NovaSeq X sequencing | RANDOM)
+SRR17760723	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464498	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464499	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR798257	wgs	a mate-pair, jumping or linked-read library (Solexa-132813 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR798273	wgs	a mate-pair, jumping or linked-read library (Solexa-132821 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR17863345	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17863346	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21762769	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21762764	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21762765	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR18476775	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR22460106	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR22460107	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR19097915	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR19097916	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR949808	wgs	a mate-pair, jumping or linked-read library (Solexa-162783 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR949817	wgs	a mate-pair, jumping or linked-read library (Solexa-162801 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR23237864	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+ERR16916643	wgs	named or prepared as RNA, labelled WGS (VIVI0_RNA3 | Illumina NovaSeq X sequencing | RANDOM)
+SRR17760759	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464500	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464501	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR823279	wgs	a mate-pair, jumping or linked-read library (Solexa-132813 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR823281	wgs	a mate-pair, jumping or linked-read library (Solexa-132821 | Illumina HiSeq 2000 paired end sequencing: Illumina whole genome; nominal length 5000)
+SRR17863347	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17863348	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR18490842	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR22460108	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR22460109	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR19097917	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR19097918	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR17760733	wgs	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464502	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464503	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464504	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464505	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464506	rna	ENA serves no pair of FASTQ files (_1, _2) for it
+SRR21464507	rna	ENA serves no pair of FASTQ files (_1, _2) for it

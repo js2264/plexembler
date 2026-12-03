@@ -1,0 +1,2 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Rirr,big-hr-01,ont/Rirr.fastq.gz,r9,146.8m,NA,32,fungi_odb12,1,NA

@@ -1,0 +1,17 @@
+# Pool big-hwr-02: Pgra (Puccinia graminis).
+# Run from the pool's data folder, which prepare.py filled (its samplesheets beside the reads):
+#     bash <fungi>/scripts/run_pool.sh big-hwr-02 <data>
+input: species.csv
+libraries: libraries.csv
+outdir: results
+# The nanopore reads are downloaded to about 60x; the pipeline keeps 50x of the longest and best.
+ont_max_depth: 50
+publish_dir_mode: link
+# AUGUSTUS's model for a species predicted ab initio (one per run): the pool's most common;
+# pool.config gives BRAKER3 each species' own.
+augustus_species: coprinus_cinereus
+# Every species through BRAKER3 with its own model, RNA-seq or not: OrthoDB's fungal proteins
+# (run_pool.sh passes $ORTHODB_FUNGI when set).
+# orthodb_proteins: /path/to/Fungi.fa.gz
+# Where tasks cannot reach BUSCO's server: its lineages, downloaded beforehand.
+# busco_db: /path/to/busco_downloads   # pucciniomycetes_odb12

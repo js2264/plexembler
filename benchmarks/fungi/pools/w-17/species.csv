@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Bade,w-17,ont/Bade.fastq.gz,NA,19.4m,NA,NA,mucoromycota_odb12,1,NA
+Cden,w-17,ont/Cden.fastq.gz,r10,19.1m,NA,14,tremellomycetes_odb12,1,NA
+MetsSpJCM33374,w-17,ont/MetsSpJCM33374.fastq.gz,r9,20.1m,NA,NA,saccharomycetes_odb12,12,NA
+Nliq,w-17,ont/Nliq.fastq.gz,NA,19.5m,NA,NA,tremellomycetes_odb12,1,NA
+Rara,w-17,ont/Rara.fastq.gz,NA,19.7m,NA,NA,microbotryomycetes_odb12,1,NA

@@ -1,0 +1,17 @@
+# Pool w-29: Cgly (Coniothyrium glycines), DidySpIMI35509 (Didymella sp. IMI 355093), Kbes (Kwoniella bestiolae), Ptet (Podospora tetraspora), SchiSpGE2024c (Schizothecium sp. GE-2024c).
+# Run from the pool's data folder, which prepare.py filled (its samplesheets beside the reads):
+#     bash <fungi>/scripts/run_pool.sh w-29 <data>
+input: species.csv
+libraries: libraries.csv
+outdir: results
+# The nanopore reads are downloaded to about 60x; the pipeline keeps 50x of the longest and best.
+ont_max_depth: 50
+publish_dir_mode: link
+# AUGUSTUS's model for a species predicted ab initio (one per run): the pool's most common;
+# pool.config gives BRAKER3 each species' own.
+augustus_species: aspergillus_fumigatus
+# Every species through BRAKER3 with its own model, RNA-seq or not: OrthoDB's fungal proteins
+# (run_pool.sh passes $ORTHODB_FUNGI when set).
+# orthodb_proteins: /path/to/Fungi.fa.gz
+# Where tasks cannot reach BUSCO's server: its lineages, downloaded beforehand.
+# busco_db: /path/to/busco_downloads   # pleosporales_odb12, sordariales_odb12, tremellomycetes_odb12

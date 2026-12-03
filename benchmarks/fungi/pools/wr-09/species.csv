@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Afis,wr-09,ont/Afis.fastq.gz,r10,31.4m,NA,NA,aspergillus_odb12,1,NA
+Cfim,wr-09,ont/Cfim.fastq.gz,r9,30.8m,NA,NA,sordariomycetes_odb12,1,NA
+Mcir,wr-09,ont/Mcir.fastq.gz,NA,33.9m,NA,NA,mucorales_odb12,1,NA
+Pdis,wr-09,ont/Pdis.fastq.gz,NA,33.3m,NA,NA,penicillium_odb12,1,NA
+PithSpSM2023a,wr-09,ont/PithSpSM2023a.fastq.gz,NA,33.9m,NA,9,sordariomycetes_odb12,1,NA

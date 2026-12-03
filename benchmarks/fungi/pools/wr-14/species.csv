@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Aaur,wr-14,ont/Aaur.fastq.gz,r9,43.1m,NA,16,helotiales_odb12,1,NA
+Epar,wr-14,ont/Epar.fastq.gz,r9,41.8m,NA,14,fungi_odb12,1,NA
+Fave,wr-14,ont/Fave.fastq.gz,r9,42.0m,NA,9,nectriaceae_odb12,1,NA
+MortSpSJ0107,wr-14,ont/MortSpSJ0107.fastq.gz,NA,39.2m,NA,NA,fungi_odb12,1,NA
+Pory,wr-14,ont/Pory.fastq.gz,r9,41.0m,NA,8,sordariomycetes_odb12,1,NA

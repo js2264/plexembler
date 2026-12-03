@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Cele,w-56,ont/Cele.fastq.gz,r9,53.5m,NA,NA,glomerellales_odb12,1,NA
+Dcuc,w-56,ont/Dcuc.fastq.gz,NA,57.0m,NA,NA,sordariomycetes_odb12,1,NA
+Fpet,w-56,ont/Fpet.fastq.gz,r9,46.7m,NA,NA,nectriaceae_odb12,1,NA
+HyalSpY92026,w-56,ont/HyalSpY92026.fastq.gz,r10,56.1m,NA,NA,ascomycota_odb12,1,NA
+MorcSp2015shan,w-56,ont/MorcSp2015shan.fastq.gz,r9,51.4m,NA,NA,ascomycota_odb12,1,NA

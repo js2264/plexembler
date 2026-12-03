@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Aory,w-43,ont/Aory.fastq.gz,r9,37.9m,NA,8,aspergillus_odb12,1,NA
+Etyp,w-43,ont/Etyp.fastq.gz,r9,38.3m,NA,7,clavicipitaceae_odb12,1,NA
+Psem,w-43,ont/Psem.fastq.gz,r9,38.6m,NA,NA,agaricales_odb12,1,NA
+PseuSpx,w-43,ont/PseuSpx.fastq.gz,NA,39.1m,NA,NA,pleosporales_odb12,1,NA
+Tgam,w-43,ont/Tgam.fastq.gz,r10,38.5m,NA,7,hypocreaceae_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Apar,w-45,ont/Apar.fastq.gz,r9,38.6m,NA,NA,aspergillus_odb12,1,NA
+Mfah,w-45,ont/Mfah.fastq.gz,r9,39.6m,NA,7,sordariales_odb12,1,NA
+Pdal,w-45,ont/Pdal.fastq.gz,r9,39.7m,NA,NA,penicillium_odb12,1,NA
+Saur,w-45,ont/Saur.fastq.gz,r10,39.6m,NA,NA,sordariomycetes_odb12,1,NA
+Ztri,w-45,ont/Ztri.fastq.gz,r9,39.7m,NA,20,mycosphaerellaceae_odb12,1,NA

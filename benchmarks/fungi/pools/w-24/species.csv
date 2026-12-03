@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Kend,w-24,ont/Kend.fastq.gz,r10,22.8m,NA,NA,tremellomycetes_odb12,1,NA
+LeotSpStyx10C1,w-24,ont/LeotSpStyx10C1.fastq.gz,r10,26.9m,NA,NA,leotiomycetes_odb12,1,NA
+Msco,w-24,ont/Msco.fastq.gz,r9,27.6m,NA,NA,microbotryomycetes_odb12,1,NA
+Pcha,w-24,ont/Pcha.fastq.gz,NA,27.5m,NA,NA,clavicipitaceae_odb12,1,NA
+Rkra,w-24,ont/Rkra.fastq.gz,r10,22.2m,NA,17,microbotryomycetes_odb12,1,NA

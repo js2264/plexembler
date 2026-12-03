@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Huva,w-01,ont/Huva.fastq.gz,r9,8.9m,NA,7,saccharomycetes_odb12,1,NA
+Mpsi,w-01,ont/Mpsi.fastq.gz,r9,8.2m,NA,8,basidiomycota_odb12,1,NA
+Opol,w-01,ont/Opol.fastq.gz,r9,8.9m,NA,7,pichiaceae_odb12,1,NA
+Tdel,w-01,ont/Tdel.fastq.gz,r10,9.2m,NA,8,saccharomycetaceae_odb12,1,NA
+Wich,w-01,ont/Wich.fastq.gz,r10,9.5m,NA,NA,basidiomycota_odb12,1,NA

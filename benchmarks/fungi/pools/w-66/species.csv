@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+CaloSp1342022,w-66,ont/CaloSp1342022.fastq.gz,NA,61.8m,NA,NA,nectriaceae_odb12,1,NA
+Cech,w-66,ont/Cech.fastq.gz,r9,62.2m,NA,NA,glomerellales_odb12,1,NA
+HyalSpY52026,w-66,ont/HyalSpY52026.fastq.gz,r10,56.1m,NA,NA,ascomycota_odb12,1,NA
+MorcSp2018W16,w-66,ont/MorcSp2018W16.fastq.gz,r9,57.0m,NA,NA,ascomycota_odb12,1,NA
+RhexSpx,w-66,ont/RhexSpx.fastq.gz,r9,62.7m,NA,NA,helotiales_odb12,1,NA

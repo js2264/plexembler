@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Ache,wr-08,ont/Ache.fastq.gz,r9,29.7m,NA,8,aspergillus_odb12,1,NA
+Apul,wr-08,ont/Apul.fastq.gz,r10,28.4m,NA,11,dothideomycetes_odb12,1,NA
+Smus,wr-08,ont/Smus.fastq.gz,r10,29.8m,NA,13,mycosphaerellaceae_odb12,1,NA
+Sros,wr-08,ont/Sros.fastq.gz,r9,22.5m,NA,NA,microbotryomycetes_odb12,1,NA
+Zcul,wr-08,ont/Zcul.fastq.gz,r9,27.9m,NA,NA,fungi_odb12,1,NA

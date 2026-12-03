@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Alat,w-59,ont/Alat.fastq.gz,r9,64.2m,NA,NA,aspergillus_odb12,1,NA
+Flic,w-59,ont/Flic.fastq.gz,r9,46.7m,NA,NA,nectriaceae_odb12,1,NA
+HyalSpY142026,w-59,ont/HyalSpY142026.fastq.gz,r10,56.1m,NA,NA,ascomycota_odb12,1,NA
+MorcSp2015Win8,w-59,ont/MorcSp2015Win8.fastq.gz,r9,50.4m,NA,NA,ascomycota_odb12,1,NA
+Mten,w-59,ont/Mten.fastq.gz,r9,65.9m,NA,NA,agaricales_odb12,1,NA

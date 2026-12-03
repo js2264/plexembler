@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Hbur,w-10,ont/Hbur.fastq.gz,r10,12.4m,NA,8,debaryomycetaceae_odb12,12,NA
+Kdel,w-10,ont/Kdel.fastq.gz,r9,12.5m,NA,NA,pichiaceae_odb12,1,NA
+Ngla,w-10,ont/Ngla.fastq.gz,NA,12.7m,NA,13,saccharomycetaceae_odb12,1,NA
+PhafSpUCD2329,w-10,ont/PhafSpUCD2329.fastq.gz,r10,12.6m,NA,NA,saccharomycetes_odb12,1,NA
+Slud,w-10,ont/Slud.fastq.gz,r9,12.5m,NA,7,saccharomycetes_odb12,1,NA

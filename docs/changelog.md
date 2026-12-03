@@ -185,6 +185,17 @@ break, and says so.
   run's time and memory, step by step (`benchmarks/benchmarks.qmd`,
   `benchmarks/timing.py`), rendered by every release's benchmark run and
   attached to its release.
+- **Fungal pools to run** (`benchmarks/fungi/`): 447 fungal species of ENA in
+  99 pools of species of different genera and similar genome sizes, each with
+  nanopore reads and Hi-C and/or WGS pairs of one BioSample, or with no genome
+  in NCBI at all: each species' runs, chemistry, Hi-C enzymes, genome to
+  compare with and the papers behind its data (`CATALOG.md`), each pool's
+  samplesheets and settings, and the scripts that download, prepare and run a
+  pool, on one machine or on a SLURM cluster with Apptainer.
+  `benchmarks/README.md` keeps these runs apart from the benchmarks.
+- **A run on a SLURM cluster, in the README**: Nextflow as a job of its own,
+  each step another, in Apptainer's images; the config, the `sbatch` script
+  and what the samplesheets need, for Institut Pasteur's Maestro.
 
 ### Fixed
 

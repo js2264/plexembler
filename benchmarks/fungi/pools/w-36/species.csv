@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Aten,w-36,ont/Aten.fastq.gz,r9,34.3m,NA,NA,pleosporaceae_odb12,1,NA
+Ncav,w-36,ont/Ncav.fastq.gz,r9,34.8m,NA,NA,pleosporales_odb12,1,NA
+Pcom,w-36,ont/Pcom.fastq.gz,r9,34.5m,NA,7,sordariales_odb12,1,NA
+PeniSpD9,w-36,ont/PeniSpD9.fastq.gz,NA,35.1m,NA,NA,penicillium_odb12,1,NA
+Vdah,w-36,ont/Vdah.fastq.gz,NA,34.9m,NA,8,glomerellales_odb12,1,NA

@@ -1,0 +1,4 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Keur,hw-01,ont/Keur.fastq.gz,r9,22.8m,NA,3,tremellomycetes_odb12,1,NA
+MorcSp2018W30,hw-01,ont/MorcSp2018W30.fastq.gz,r9,52.0m,NA,NA,ascomycota_odb12,1,NA
+Simb,hw-01,ont/Simb.fastq.gz,NA,33.9m,NA,NA,agaricomycetes_odb12,1,NA

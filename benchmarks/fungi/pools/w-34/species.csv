@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Aalt,w-34,ont/Aalt.fastq.gz,r9,33.8m,NA,10,pleosporaceae_odb12,1,NA
+FungSpIPVF433,w-34,ont/FungSpIPVF433.fastq.gz,r9,34.2m,NA,NA,fungi_odb12,1,NA
+KwonSpDSM10320,w-34,ont/KwonSpDSM10320.fastq.gz,r10,22.8m,NA,NA,tremellomycetes_odb12,1,NA
+Mgel,w-34,ont/Mgel.fastq.gz,r9,34.2m,NA,NA,tremellomycetes_odb12,1,NA
+PeniSpF22024,w-34,ont/PeniSpF22024.fastq.gz,NA,32.9m,NA,NA,penicillium_odb12,1,NA

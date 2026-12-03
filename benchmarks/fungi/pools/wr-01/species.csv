@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Bcus,wr-01,ont/Bcus.fastq.gz,r9,10.4m,NA,NA,pichiaceae_odb12,1,NA
+Dzey,wr-01,ont/Dzey.fastq.gz,r9,10.7m,NA,8,debaryomycetaceae_odb12,12,NA
+Kpha,wr-01,ont/Kpha.fastq.gz,r9,9.2m,NA,4,pichiaceae_odb12,1,NA
+Masi,wr-01,ont/Masi.fastq.gz,r9,10.5m,NA,NA,pichiaceae_odb12,1,NA
+Sbac,wr-01,ont/Sbac.fastq.gz,r9,9.4m,NA,NA,saccharomycetes_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Asvic,w-50,ont/Asvic.fastq.gz,r9,45.8m,NA,NA,pleosporales_odb12,1,NA
+Fmus,w-50,ont/Fmus.fastq.gz,r9,44.0m,NA,12,nectriaceae_odb12,1,NA
+Frim,w-50,ont/Frim.fastq.gz,r9,45.5m,NA,NA,agaricomycetes_odb12,1,NA
+Htex,w-50,ont/Htex.fastq.gz,r10,45.1m,NA,9,xylariales_odb12,1,NA
+Veff,w-50,ont/Veff.fastq.gz,r9,45.2m,NA,20,dothideomycetes_odb12,1,NA

@@ -1,0 +1,2 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+PneuSpmacacae,host-wr-01,ont/PneuSpmacacae.fastq.gz,r9,8.3m,NA,16,ascomycota_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+CrypSpDSM10835,w-19,ont/CrypSpDSM10835.fastq.gz,NA,18.6m,NA,NA,tremellomycetes_odb12,1,NA
+Mpar,w-19,ont/Mpar.fastq.gz,r9,21.2m,NA,NA,saccharomycetes_odb12,1,NA
+Nalb,w-19,ont/Nalb.fastq.gz,NA,20.7m,NA,NA,tremellomycetes_odb12,1,NA
+Rtor,w-19,ont/Rtor.fastq.gz,r9,20.5m,NA,17,microbotryomycetes_odb12,1,NA
+TeunSpx,w-19,ont/TeunSpx.fastq.gz,r10,20.8m,NA,NA,tremellomycetes_odb12,1,NA

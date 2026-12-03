@@ -1,0 +1,7 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Cfio,w-53,ont/Cfio.fastq.gz,r9,50.0m,NA,10,glomerellales_odb12,1,NA
+Facu,w-53,ont/Facu.fastq.gz,r9,46.7m,NA,11,nectriaceae_odb12,1,NA
+HyalSpY32026,w-53,ont/HyalSpY32026.fastq.gz,r10,56.1m,NA,NA,ascomycota_odb12,1,NA
+Mexi,w-53,ont/Mexi.fastq.gz,r9,50.0m,NA,NA,ascomycota_odb12,1,NA
+Mpha,w-53,ont/Mpha.fastq.gz,r9,49.4m,NA,NA,dothideomycetes_odb12,1,NA
+Pruw,w-53,ont/Pruw.fastq.gz,r10,50.0m,NA,NA,xylariales_odb12,1,NA

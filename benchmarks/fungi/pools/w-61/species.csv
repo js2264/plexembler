@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Fsut,w-61,ont/Fsut.fastq.gz,r9,46.7m,NA,NA,nectriaceae_odb12,1,NA
+Gjun,w-61,ont/Gjun.fastq.gz,r9,59.5m,NA,NA,agaricales_odb12,1,NA
+HyalSpY112026,w-61,ont/HyalSpY112026.fastq.gz,r10,56.1m,NA,NA,ascomycota_odb12,1,NA
+MorcSp201672,w-61,ont/MorcSp201672.fastq.gz,r9,53.8m,NA,NA,ascomycota_odb12,1,NA
+Pcae,w-61,ont/Pcae.fastq.gz,r9,59.8m,NA,NA,agaricales_odb12,1,NA

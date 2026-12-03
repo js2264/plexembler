@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Kdej,w-30,ont/Kdej.fastq.gz,r9,23.9m,NA,11,tremellomycetes_odb12,1,NA
+Ppau,w-30,ont/Ppau.fastq.gz,r9,32.2m,NA,NA,sordariales_odb12,1,NA
+Prub,w-30,ont/Prub.fastq.gz,NA,32.1m,NA,NA,penicillium_odb12,1,NA
+PseuSpGd267,w-30,ont/PseuSpGd267.fastq.gz,NA,32.0m,NA,NA,leotiomycetes_odb12,1,NA
+SchiSpGE2024f,w-30,ont/SchiSpGE2024f.fastq.gz,r9,32.6m,NA,NA,sordariales_odb12,1,NA

@@ -1,0 +1,3 @@
+library,pool,type,fastq_1,fastq_2,condition,replicate,enzymes
+rna-1,wr-05,rnaseq,rna-1_R1.fastq.gz,rna-1_R2.fastq.gz,culture,1,
+wgs,wr-05,wgs,wgs_R1.fastq.gz,wgs_R2.fastq.gz,,,

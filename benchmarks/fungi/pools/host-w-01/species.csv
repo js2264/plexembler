@@ -1,0 +1,2 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Ecun,host-w-01,ont/Ecun.fastq.gz,NA,2.5m,NA,11,microsporidia_odb12,1,NA

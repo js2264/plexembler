@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Arab,w-47,ont/Arab.fastq.gz,r9,40.8m,NA,22,pleosporales_odb12,1,NA
+Heri,w-47,ont/Heri.fastq.gz,r10,41.2m,NA,15,agaricomycetes_odb12,1,NA
+Hygui,w-47,ont/Hygui.fastq.gz,r10,40.6m,NA,NA,xylariales_odb12,1,NA
+KalmSpIMI36720,w-47,ont/KalmSpIMI36720.fastq.gz,r9,42.8m,NA,NA,pleosporales_odb12,1,NA
+Nfag,w-47,ont/Nfag.fastq.gz,r9,42.2m,NA,NA,nectriaceae_odb12,1,NA

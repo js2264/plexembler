@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Aqua,w-32,ont/Aqua.fastq.gz,r9,32.9m,NA,NA,aspergillus_odb12,1,NA
+Ccat,w-32,ont/Ccat.fastq.gz,NA,32.7m,NA,7,cordycipitaceae_odb12,1,NA
+Kbot,w-32,ont/Kbot.fastq.gz,r9,23.0m,NA,3,tremellomycetes_odb12,1,NA
+PeniSpF50,w-32,ont/PeniSpF50.fastq.gz,NA,33.0m,NA,NA,penicillium_odb12,1,NA
+VictSpMUT5898,w-32,ont/VictSpMUT5898.fastq.gz,r9,NA,NA,NA,sordariomycetes_odb12,1,NA

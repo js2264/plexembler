@@ -1,0 +1,4 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Bdap,host-w-03,ont/Bdap.fastq.gz,r9,9.6m,NA,NA,microsporidia_odb12,1,NA
+Eint,host-w-03,ont/Eint.fastq.gz,r9,2.2m,NA,11,microsporidia_odb12,1,NA
+Gple,host-w-03,ont/Gple.fastq.gz,r9,16.7m,NA,NA,microsporidia_odb12,1,NA

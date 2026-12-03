@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Brou,w-25,ont/Brou.fastq.gz,NA,28.2m,NA,NA,sordariomycetes_odb12,1,NA
+Ksha,w-25,ont/Ksha.fastq.gz,r9,21.3m,NA,14,tremellomycetes_odb12,1,NA
+Rmic,w-25,ont/Rmic.fastq.gz,NA,28.1m,NA,13,mucorales_odb12,1,NA
+Rpal,w-25,ont/Rpal.fastq.gz,r9,20.9m,NA,NA,microbotryomycetes_odb12,1,NA
+Tmar,w-25,ont/Tmar.fastq.gz,r9,28.2m,NA,8,eurotiales_odb12,1,NA

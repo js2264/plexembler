@@ -1,0 +1,7 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Ccer,hwr-01,ont/Ccer.fastq.gz,r9,41.5m,NA,16,agaricomycetes_odb12,1,NA
+Cfru,hwr-01,ont/Cfru.fastq.gz,r9,56.6m,NA,12,glomerellales_odb12,1,NA
+Foxy,hwr-01,ont/Foxy.fastq.gz,NA,50.4m,NA,16,nectriaceae_odb12,1,NA
+Gesc,hwr-01,ont/Gesc.fastq.gz,r9,47.1m,NA,NA,ascomycota_odb12,1,NA
+Pstr,hwr-01,ont/Pstr.fastq.gz,r9,89.5m,2,18,pucciniomycetes_odb12,1,NA
+Pxin,hwr-01,ont/Pxin.fastq.gz,r9,48.2m,NA,NA,ascomycota_odb12,1,NA

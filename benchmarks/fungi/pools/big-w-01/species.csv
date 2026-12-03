@@ -1,0 +1,3 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Aano,big-w-01,ont/Aano.fastq.gz,NA,342.4m,NA,9,sordariomycetes_odb12,1,NA
+Pxan,big-w-01,ont/Pxan.fastq.gz,r9,157.4m,NA,NA,helotiales_odb12,1,NA

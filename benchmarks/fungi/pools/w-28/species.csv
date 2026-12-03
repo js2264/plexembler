@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Aspi,w-28,ont/Aspi.fastq.gz,r9,31.3m,NA,NA,aspergillus_odb12,1,NA
+Ayam,w-28,ont/Ayam.fastq.gz,r9,31.5m,NA,NA,ophiocordycipitaceae_odb12,1,NA
+Kova,w-28,ont/Kova.fastq.gz,r10,24.9m,NA,11,tremellomycetes_odb12,1,NA
+Nbar,w-28,ont/Nbar.fastq.gz,r9,31.5m,NA,NA,onygenales_odb12,1,NA
+Pste,w-28,ont/Pste.fastq.gz,NA,31.2m,NA,NA,chytridiomycota_odb12,1,NA

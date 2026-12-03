@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Aaru,wr-15,ont/Aaru.fastq.gz,r9,51.6m,NA,NA,sordariomycetes_odb12,1,NA
+Bnep,wr-15,ont/Bnep.fastq.gz,NA,43.5m,NA,6,glomerellales_odb12,1,NA
+Coll,wr-15,ont/Coll.fastq.gz,r9,45.2m,NA,NA,agaricales_odb12,1,NA
+MortSpSJ0101,wr-15,ont/MortSpSJ0101.fastq.gz,r9,39.2m,NA,NA,fungi_odb12,1,NA
+Msul,wr-15,ont/Msul.fastq.gz,r9,43.5m,NA,NA,helotiales_odb12,1,NA

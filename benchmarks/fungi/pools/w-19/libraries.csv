@@ -1,0 +1,2 @@
+library,pool,type,fastq_1,fastq_2,condition,replicate,enzymes
+wgs,w-19,wgs,wgs_R1.fastq.gz,wgs_R2.fastq.gz,,,

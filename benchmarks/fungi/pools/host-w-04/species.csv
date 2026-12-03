@@ -1,0 +1,2 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Mcic,host-w-04,ont/Mcic.fastq.gz,r9,1127.7m,NA,NA,fungi_odb12,1,NA

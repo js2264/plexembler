@@ -1,0 +1,100 @@
+pool	tier	libraries	n_species	species	genome_mb_min	genome_mb_max	chemistries	hic_libraries	download_gb
+hwr-01	main	Hi-C+WGS+RNA-seq	6	Ccer Ceratobasidium cereale; Cfru Colletotrichum fructicola; Foxy Fusarium oxysporum; Gesc Gyromitra esculenta; Pstr Puccinia striiformis; Pxin Paragyromitra xinjiangensis	41.5	89.5	NA,r9	hic-dpnii,hic-none	49.8
+hw-01	main	Hi-C+WGS	3	Keur Kwoniella europaea; MorcSp2018W30 Morchella sp. 2018-W30; Simb Sarcodon imbricatus	22.8	52.0	NA,r9	hic-dpnii,hic-msei	11.9
+hw-02	main	Hi-C+WGS	3	Gapp Ganoderma applanatum; Mruf Morchella rufobrunnea; Tcor Trichoderma cornu-damae	38.6	57.3	r9	hic-dpnii,hic-none	17.4
+hw-03	main	Hi-C+WGS	3	Glin Ganoderma lingzhi; Kman Kwoniella mangrovensis; Msex Morchella sextelata	22.8	53.3	r9	hic-dpnii,hic-msei	14.5
+hr-01	main	Hi-C+RNA-seq	3	Bden Batrachochytrium dendrobatidis; Hocc Hanseniaspora occidentalis; Vboh Verpa bohemica	12.3	44.5	NA,r9	hic-dpnii,hic-dpnii-hinfi	8.7
+hr-02	main	Hi-C+RNA-seq	2	Slat Sparassis latifolia; Vcon Verpa conica	41.4	45.3	r9	hic	10.4
+h-01	main	Hi-C	4	Bcal Barnettozyma californica; Gbot Gotozyma botsteinii; Lque Liangdongia quercuum; Wcan Wickerhamomyces canadensis	11.0	12.4	NA,r9	hic-dpnii,hic-dpnii-hinfi	4.6
+wr-01	main	WGS+RNA-seq	5	Bcus Brettanomyces custersianus; Dzey Dujonia zeylanoides; Kpha Komagataella phaffii; Masi Martiniozyma asiatica (nom. inval.); Sbac Starmerella bacillaris	9.2	10.7	r9		7.2
+wr-02	main	WGS+RNA-seq	5	Clus Clavispora lusitaniae; Lpar Lodderomyces parapsilosis; Mser Monosporozyma servazzii; Pklu Pichia kluyveri; Seub Saccharomyces eubayanus	10.9	12.9	r9		8.0
+wr-03	main	WGS+RNA-seq	5	Calb Candida albicans; Caur Candidozyma auris; Muni Monosporozyma unispora; Sjap Schizosaccharomyces japonicus; Spar Saccharomyces paradoxus	12.0	14.3	NA,r10,r9		8.7
+wr-04	main	WGS+RNA-seq	5	Lbei Lodderomyces beijingensis; Mhum Maudiozyma humilis; Scra Saccharomycopsis crataegensis; Skud Saccharomyces kudriavzevii; Ssti Scheffersomyces stipitis	11.9	15.4	NA,r9		9.6
+wr-05	main	WGS+RNA-seq	5	Cspe Cutaneotrichosporon spelunceum; Mcap Magnusiomyces capitatus; MetsSpNBRC1150 Metschnikowia sp. NBRC 115071; Pphy Parajaminaea phylloscopi; Skan Sympodiomycopsis kandeliae	16.3	19.5	NA,r9		9.7
+wr-06	main	WGS+RNA-seq	5	Ccav Cutaneotrichosporon cavernicola; Jpal Jaminaea pallidilutea; MetscSpNBRC11502 Metschnikowia sp. NBRC 115076; Mfun Magnusiomyces fungicola; Ylip Yarrowia lipolytica	16.3	20.5	NA,r9		11.2
+wr-07	main	WGS+RNA-seq	5	CutaSpHIS471 Cutaneotrichosporon sp. HIS471; Jang Jaminaea angkorensis; Msua Magnusiomyces suaveolens; Ocor Onygena corvina; Sppar Sporobolomyces pararoseus	20.6	24.4	r9		12.3
+wr-08	main	WGS+RNA-seq	5	Ache Aspergillus chevalieri; Apul Aureobasidium pullulans; Smus Sphaerulina musiva; Sros Sporobolomyces roseus; Zcul Zancudomyces culisetae	22.5	29.8	r10,r9		14.7
+wr-09	main	WGS+RNA-seq	5	Afis Aspergillus fischeri; Cfim Ceratocystis fimbriata; Mcir Mucor circinelloides; Pdis Penicillium discolor; PithSpSM2023a Pithoascus sp. SM-2023a	30.8	33.9	NA,r10,r9		17.6
+wr-10	main	WGS+RNA-seq	6	Ceuc Ceratocystis eucalypticola; Hcap Histoplasma capsulatum; Mind Macrocybe indica; MortSpNG0101 Mortierella sp. NG01-01; Pbig Plenodomus biglobosus; Pvit Penicillium viticola	30.7	39.2	r10,r9		23.7
+wr-11	main	WGS+RNA-seq	6	Apuu Aspergillus puulaauensis; Bory Bipolaris oryzae; Fpse Fusarium pseudograminearum; MortSpNG0110 Mortierella sp. NG01-10; Pllin Plenodomus lingam; Svir Stereocaulon virgatum	34.3	39.2	r9		23.1
+wr-12	main	WGS+RNA-seq	6	Afla Aspergillus flavus; Ccin Coprinopsis cinerea; Fven Fusarium venenatum; MortSpBG0511 Mortierella sp. BG05-11; Plin Plenodomus lindquistii; Pvag Phlyctema vagabunda	37.7	39.2	r9		25.1
+wr-13	main	WGS+RNA-seq	5	Anig Aspergillus niger; Cjan Cercospora janseana; Lfin Lepraria finkii; MortSpBG0504 Mortierella sp. BG05-04; Tsim Trichoderma simmonsii	35.7	40.1	NA,r10,r9		21.6
+wr-14	main	WGS+RNA-seq	5	Aaur Arachnopeziza aurata; Epar Entomortierella parvispora; Fave Fusarium avenaceum; MortSpSJ0107 Mortierella sp. SJ01-07; Pory Pyricularia oryzae	39.2	43.1	NA,r9		23.6
+wr-15	main	WGS+RNA-seq	5	Aaru Apiospora arundinis; Bnep Brunneochlamydosporium nepalense; Coll Cyathus olla; MortSpSJ0101 Mortierella sp. SJ01-01; Msul Myriosclerotinia sulcatula	39.2	51.6	NA,r9		22.6
+wr-16	main	WGS+RNA-seq	5	AlteSpsectUndi Alternaria sp. 'sect. Undifilum'; Csco Colletotrichum scovillei; Ffal Fusarium falciforme; MortSpNG0112 Mortierella sp. NG01-12; Pmay Phyllachora maydis	39.2	74.5	r9		28.2
+w-01	main	WGS	5	Huva Hanseniaspora uvarum; Mpsi Malassezia psittaci; Opol Ogataea polymorpha; Tdel Torulaspora delbrueckii; Wich Wallemia ichthyophaga	8.2	9.5	r10,r9		3.7
+w-02	main	WGS	5	Hmol Hanseniaspora mollemarum; Kpas Komagataella pastoris; Mequ Malassezia equina; Tglo Torulaspora globosa; Wmel Wallemia mellicola	7.8	9.7	r10,r9		4.0
+w-03	main	WGS	5	Bnan Brettanomyces nanus; Hmen Hanseniaspora menglaensis; MalaSpCBS17886 Malassezia sp. CBS 17886; Mcar Meyerozyma caribbica; Zrou Zygosaccharomyces rouxii	9.3	10.4	NA,r10,r9		4.2
+w-04	main	WGS	5	Hopu Hanseniaspora opuntiae; Mbra Malassezia brasiliensis; Pkud Pichia kudriavzevii; Tque Torulaspora quercuum; Yjar Yamadazyma jaroonii	8.0	10.8	r10,r9		4.6
+w-05	main	WGS	5	Hgui Hanseniaspora guilliermondii; Kmar Kluyveromyces marxianus; Lathe Lachancea thermotolerans; Maru Malassezia arunalokei; Zflo Zygotorulaspora florentina	7.3	11.0	NA,r10,r9		4.1
+w-06	main	WGS	5	BarnSpNCYC4493 Barnettozyma sp. NCYC 4493; Bnaa Brettanomyces naardenensis; DebaSpJAC2022a Debaryomycetaceae sp. JAC-2022a; Hval Hanseniaspora valbyensis; Wvar Williopsis vartiovaarae	11.1	11.3	r10,r9		4.5
+w-07	main	WGS	5	Hosm Hanseniaspora osmophila; Icor Insectozyma corydali; Kcap Kuraishia capsulata; Lnot Lachancea nothofagi; Pman Pichia manshurica	11.3	11.9	r10,r9		4.9
+w-08	main	WGS	5	Hvin Hanseniaspora vineae; Iver Insectozyma verbasci; Lspa Lizanozyma spartinae; Pocc Pichia occidentalis; Scap Schwanniomyces capriottii	11.7	12.1	r9		4.3
+w-09	main	WGS	5	Dhan Debaryomyces hansenii; Kqin Komagataea qinlingensis; Nbra Nakaseomyces bracarensis; Pfab Petasospora fabianii; Tony Taiozyma onychis	12.2	12.4	NA,r10,r9		5.6
+w-10	main	WGS	5	Hbur Hyphopichia burtonii; Kdel Kregervanrija delftensis; Ngla Nakaseomyces glabratus; PhafSpUCD2329 Phaffomycetaceae sp. UCD2329; Slud Saccharomycodes ludwigii	12.4	12.7	NA,r10,r9		5.0
+w-11	main	WGS	5	Bari Blastobotrys aristatus; Bbru Brettanomyces bruxellensis; Kflu Kregervanrija fluxuum; Lthe Lodderomyces theae; Wsol Waltiozyma solani	12.7	13.2	r10,r9		5.3
+w-12	main	WGS	5	Apin Arxiozyma pintolopesii; Bano Brettanomyces anomalus; Drug Diutina rugosa; Psyl Petasospora sylvatica; SaccSpB70791 Saccharomycodes sp. B7079-1	13.3	13.6	r10,r9		6.4
+w-13	main	WGS	5	Ahet Arxiozyma heterogenica; Cang [Candida] anglica; Dcat Diutina catenulata; Fsak Fermentozyma sake; Tbla Tardiomyces blankii	13.7	14.7	r10,r9		6.0
+w-14	main	WGS	5	Cdeu Cryptococcus deuterogattii; Mcla Magnusiomyces clavatus; MetscSpNBRC1150 Metschnikowia sp. NBRC 115074; Rsph Rhodotorula sphaerocarpa; Sver Schizosaccharomyces versatilis (nom. inval.)	15.5	17.6	NA,r9		7.5
+w-15	main	WGS	5	Cdec Cryptococcus decagattii; KwonSpDSM27419 Kwoniella sp. DSM 27419; Lmar Lipomyces maratuensis; Mant Moesziomyces antarcticus; MicrSpJL201 Microbotryomycetes sp. JL201	17.6	19.1	r10,r9		7.3
+w-16	main	WGS	5	Apan Anthracocystis panici-leucophaei; CrypSpNCYC1536 Cryptococcus sp. NCYC 1536; Pfru Peltaster fructicola; Rdai Rhodotorula dairenensis; Vcar Vishniacozyma carnescens	18.6	19.4	NA,r10,r9		7.2
+w-17	main	WGS	5	Bade Bifiguratus adelaidae; Cden Cryptococcus deneoformans; MetsSpJCM33374 Metschnikowia sp. JCM 33374; Nliq Naganishia liquefaciens; Rara Rhodotorula araucariae	19.1	20.1	NA,r10,r9		7.6
+w-18	main	WGS	5	Cneo Cryptococcus neoformans; Knew Kwoniella newhampshirensis; MicrSpJL221 Microbotryomycetes sp. JL221; Naur Naematelia aurantialba; Reve Rhodotorula evergladensis	18.9	20.5	NA,r10,r9		8.6
+w-19	main	WGS	5	CrypSpDSM10835 Cryptococcus sp. DSM 108352; Mpar Magnusiomyces paraingens; Nalb Naganishia albida; Rtor Rhodotorula toruloides; TeunSpx Teunia sp.	18.6	21.2	NA,r10,r9		8.9
+w-20	main	WGS	5	Cgat Cryptococcus gattii; CystSpDBVPG794 Cystobasidium sp. DBVPG 7947; Kpin Kwoniella pini; Nade Naganishia adeliensis; Rpac Rhodotorula pacifica	18.4	21.6	NA,r9		9.2
+w-21	main	WGS	5	CrypSpDSM10454 Cryptococcus sp. DSM 104549; Csan Candida sanyaensis; Isin Isaria sinclairii; Kfic Kwoniella fici; Rgra Rhodotorula graminis	18.6	25.2	NA,r10,r9		10.0
+w-22	main	WGS	5	CrypSpDSM11120 Cryptococcus sp. DSM 111204; Kshi Kwoniella shivajii; Rmuc Rhodotorula mucilaginosa; UmbeSpWA50703 Umbelopsis sp. WA50703; Valb Vanrija albida	18.6	22.9	NA,r10,r9		7.6
+w-23	main	WGS	5	Ctet Cryptococcus tetragattii; KwonSpJL210 Kwoniella sp. JL210; Mker Myriodontium keratinophilum; Rdio Rhodotorula diobovata; Smil Sorochytrium milnesiophthora	17.8	24.9	NA,r10,r9		9.4
+w-24	main	WGS	5	Kend Kwoniella endophytica; LeotSpStyx10C1 Leotiomycetes sp. Styx10C10m-37; Msco Microbotryum scorzonerae; Pcha Parametarhizium changbaiense; Rkra Rhodotorula kratochvilovae	22.2	27.6	NA,r10,r9		11.6
+w-25	main	WGS	5	Brou Berkeleyomyces rouxiae; Ksha Kwoniella shandongensis; Rmic Rhizopus microsporus; Rpal Rhodotorula paludigena; Tmar Talaromyces marneffei	20.9	28.2	NA,r9		8.8
+w-26	main	WGS	5	Afum Aspergillus fumigatus; KwonSpCBS6097 Kwoniella sp. CBS 6097; Loff Laricifomes officinalis; Mrrob Mrakia robertii; Pthe Phialemonium thermophilum	26.1	29.5	NA,r9		10.6
+w-27	main	WGS	5	Abis Agaricus bisporus; Anid Aspergillus nidulans; KwonSpCBS9459 Kwoniella sp. CBS 9459; Ocam Ophiocordyceps camponoti-floridani; Pbra Paracoccidioides brasiliensis	25.2	30.4	NA,r9		11.5
+w-28	main	WGS	5	Aspi Aspergillus spinulosporus; Ayam Albophoma yamanashiensis; Kova Kwoniella ovata; Nbar Nannizziopsis barbatae; Pste Polyrhizophydium stewartii	24.9	31.5	NA,r10,r9		13.5
+w-29	main	WGS	5	Cgly Coniothyrium glycines; DidySpIMI35509 Didymella sp. IMI 355093; Kbes Kwoniella bestiolae; Ptet Podospora tetraspora; SchiSpGE2024c Schizothecium sp. GE-2024c	24.6	31.9	NA,r9		14.3
+w-30	main	WGS	5	Kdej Kwoniella dejecticola; Ppau Podospora pauciseta; Prub Penicillium rubens; PseuSpGd267 Pseudogymnoascus sp. Gd267; SchiSpGE2024f Schizothecium sp. GE-2024f	23.9	32.6	NA,r9		12.8
+w-31	main	WGS	5	Asol Alternaria solani; Bbas Beauveria bassiana; Dcon Drechmeria coniospora; KwonSpB9012 Kwoniella sp. B9012; Pexp Penicillium expansum	23.0	32.8	NA,r10,r9		14.5
+w-32	main	WGS	5	Aqua Aspergillus quadrilineatus; Ccat Cordyceps cateniannulata; Kbot Kwoniella botswanensis; PeniSpF50 Penicillium sp. F50; VictSpMUT5898 Victoriomyces sp. MUT 5898	23.0	33.0	NA,r9		14.7
+w-33	main	WGS	5	Araur Arcopilus aureus; KwonSpJL263 Kwoniella sp. JL263; PeniSpF51 Penicillium sp. F51; SchiSpGE2024d Schizothecium sp. GE-2024d; VictSpMUT5937 Victoriomyces sp. MUT 5937	22.8	33.8	NA,r10,r9		13.4
+w-34	main	WGS	5	Aalt Alternaria alternata; FungSpIPVF433 fungal sp. IPV F-433; KwonSpDSM10320 Kwoniella sp. DSM 103209; Mgel Mrakia gelida; PeniSpF22024 Penicillium sp. F2(2024)	22.8	34.2	NA,r10,r9		14.1
+w-35	main	WGS	5	Agai Alternaria gaisen; Pbel Podospora bellae-mahoneyi; Pscl Penicillium sclerotiorum; TalaSpF31 Talaromyces sp. F31; Tree Trichoderma reesei	33.9	34.8	NA,r9		13.0
+w-36	main	WGS	5	Aten Alternaria tenuissima; Ncav Neocucurbitaria cava; Pcom Podospora comata; PeniSpD9 Penicillium sp. D9; Vdah Verticillium dahliae	34.3	35.1	NA,r9		14.9
+w-37	main	WGS	5	Atub Aspergillus tubingensis; Fmon Fonsecaea monophora; Gsmi Gnomoniopsis smithogilvyi; Pdes Pseudogymnoascus destructans; Popse Podospora pseudocomata	35.0	35.3	NA,r9		15.2
+w-38	main	WGS	5	Cnic Cercospora nicotianae; Mpse Madurella pseudomycetomatis (nom. inval.); Ppse Podospora pseudoanserina; Ptak Purpureocillium takamizusanense; SchiSpPSN970As Schizothecium sp. PSN970A-sp2	34.8	35.7	r9		16.0
+w-39	main	WGS	5	CephSpMUT6686 Cephalotrichum sp. MUT 6686; Dker Didymella keratinophila; MycoSpx Mycogone sp.; Ngae Nothophaeocryptopus gaeumannii; Pans Podospora anserina	34.6	36.4	NA,r10,r9		14.1
+w-40	main	WGS	5	Cbet Cercospora beticola; Ccol Clathrus columnatus; Fgra Fusarium graminearum; Mmaj Microdochium majus; Podpseu Podospora pseudopauciseta	36.1	36.5	NA,r9		15.7
+w-41	main	WGS	5	Cban Cladophialophora bantiana; Fcer Fusarium cerealis; Lpro Lomentospora prolificans; Mniv Microdochium nivale; SchiSpGE2024q Schizothecium sp. GE-2024q	36.6	37.0	NA,r10,r9		17.1
+w-42	main	WGS	5	Aluc Aspergillus luchuensis; Dsap Diplodia sapinea; Epus Endocarpon pusillum; Mbru Metarhizium brunneum; Tcap Trichoderma capillare	37.1	38.1	r10,r9		15.8
+w-43	main	WGS	5	Aory Aspergillus oryzae; Etyp Epichloe typhina; Psem Psilocybe semilanceata; PseuSpx Pseudopithomyces sp.; Tgam Trichoderma gamsii	37.9	39.1	NA,r10,r9		17.6
+w-44	main	WGS	5	Apse Aspergillus pseudotamarii; Dvar Didymosphaeria variabile; Hohi Histoplasma ohiense; Hsem Hypomyces semicircularis; Tdis Thelonectria discophora	38.8	39.5	r10,r9		17.8
+w-45	main	WGS	5	Apar Aspergillus parasiticus; Mfah Madurella fahalii; Pdal Penicillium daleae; Saur Scedosporium aurantiacum; Ztri Zymoseptoria tritici	38.6	39.7	r10,r9		15.4
+w-46	main	WGS	5	Aafl Aspergillus aflatoxiformans; Hinv Hypoxylon invadens; Msuc Metapochonia suchlasporia; Rsol Rhizoctonia solani; Tafr Trichoderma afroharzianum	37.8	40.7	NA,r10,r9		17.0
+w-47	main	WGS	5	Arab Ascochyta rabiei; Heri Hericium erinaceus; Hygui Hypoxylon guilanense; KalmSpIMI36720 Kalmusia sp. IMI 367209; Nfag Neonectria faginata	40.6	42.8	r10,r9		16.6
+w-48	main	WGS	5	Ffuj Fusarium fujikuroi; Mmar Marquandomyces marquandii; Mrob Metarhizium robertsii; Rarr Rhizopus arrhizus; Sapi Scedosporium apiospermum	42.8	43.8	NA,r10,r9		17.6
+w-49	main	WGS	5	Asub Agaricus subrufescens; Fpro Fusarium proliferatum; More Marasmius oreades; Pgri Pyricularia grisea; VentSpKMAF11 Venturiaceae sp. KMAF11	44.2	44.6	NA,r9		20.5
+w-50	main	WGS	5	Asvic Ascochyta viciae-villosae; Fmus Fusarium musae; Frim Fulvifomes rimosus; Htex Hypoxylon texense; Veff Venturia effusa	44.0	45.8	r10,r9		19.4
+w-51	main	WGS	5	Ebro Epichloe bromicola; Fpoa Fusarium poae; Gmul Ganoderma multipileum; Pcya Psilocybe cyanescens; Psco Peroneutypa scoparia	43.9	47.5	NA,r9		19.0
+w-52	main	WGS	5	Fmet Fusarium metavorans; Hwer Hortaea werneckii; PeroSp2Styx25C Peroneutypa sp. 2 Styx25C100m-44; Pmal Psilocybe maluti; Srug Stropharia rugosoannulata	46.9	48.8	r10,r9		19.2
+w-53	main	WGS	6	Cfio Colletotrichum fioriniae; Facu Fusarium acuminatum; HyalSpY32026 Hyalorbilia sp. Y3-2026; Mexi Morchella eximia; Mpha Macrophomina phaseolina; Pruw Parahypoxylon ruwenzoriense	46.7	56.1	r10,r9		24.1
+w-54	main	WGS	6	Avic Ascochyta viciae; Fker Fusarium keratoplasticum; HyalSpY42026 Hyalorbilia sp. Y4-2026; MorcSp2016103 Morchella sp. 2016-103; Nhom Niebla homalea; Prav Pulveroboletus ravenelii	49.5	56.1	NA,r10,r9		23.8
+w-55	main	WGS	6	Daus Diaporthe australafricana; Dcor Diplocarpon coronariae; Fsin Fusarium sinense; HyalSpY122026 Hyalorbilia sp. Y12-2026; MorcSp201657 Morchella sp. 2016-57; ParaSpXJ0827 Paramyrothecium sp. XJ0827	46.7	56.1	NA,r10,r9		26.9
+w-56	main	WGS	5	Cele Colletotrichum eleusines; Dcuc Diaporthe cucurbitae; Fpet Fusarium petroliphilum; HyalSpY92026 Hyalorbilia sp. Y9-2026; MorcSp2015shan Morchella sp. 2015-shanyang	46.7	57.0	NA,r10,r9		21.1
+w-57	main	WGS	4	Clin Colletotrichum lini; Fneo Fusarium neocosmosporiellum; HyalSpY12026 Hyalorbilia sp. Y1-2026; MorcSp2018W22B Morchella sp. 2018-W22B	53.9	56.1	r10,r9		19.1
+w-58	main	WGS	3	HyalSpY22026 Hyalorbilia sp. Y2-2026; MorcSp201641 Morchella sp. 2016-41; Shir Stereum hirsutum	55.0	56.1	r10,r9		14.7
+w-59	main	WGS	5	Alat Aspergillus latus; Flic Fusarium lichenicola; HyalSpY142026 Hyalorbilia sp. Y14-2026; MorcSp2015Win8 Morchella sp. 2015-Win8; Mten Marasmius tenuissimus	46.7	65.9	r10,r9		22.9
+w-60	main	WGS	5	Dvac Diaporthe vaccinii; Fwal Fusarium waltergamsii; HyalSpY132026 Hyalorbilia sp. Y13-2026; LabuSpR221 Laburnicola sp. R22_1; MorcSp2018W26 Morchella sp. 2018-W26	46.7	64.0	r10,r9		24.8
+w-61	main	WGS	5	Fsut Fusarium suttonianum; Gjun Gymnopilus junonius; HyalSpY112026 Hyalorbilia sp. Y11-2026; MorcSp201672 Morchella sp. 2016-72; Pcae Psilocybe caeruleorhiza	46.7	59.8	r10,r9		23.4
+w-62	main	WGS	5	Fsol Fusarium solani; HyalSpY102026 Hyalorbilia sp. Y10-2026; MorcSp20149hei Morchella sp. 2014-9hei; Pmah Phomopsis mahothocarpi; Pzap Psilocybe zapotecorum	52.7	59.0	r10,r9		22.6
+w-63	main	WGS	5	Cglo Colletotrichum gloeosporioides; Fnem Fusarium nematophilum; HyalSpY62026 Hyalorbilia sp. Y6-2026; MorcSp2018W45 Morchella sp. 2018-W45; Prhi Pezicula rhizophila	52.8	57.8	r10,r9		25.5
+w-64	main	WGS	3	HyalSpY82026 Hyalorbilia sp. Y8-2026; MorcSp201650 Morchella sp. 2016-50; Pazu Psilocybe azurescens	55.4	78.0	r10,r9		15.6
+w-65	main	WGS	3	HyalSpY72026 Hyalorbilia sp. Y7-2026; MorcSp2018W38C Morchella sp. 2018-W38C; Pall Psilocybe allenii	55.8	75.6	r10,r9		16.3
+w-66	main	WGS	5	CaloSp1342022 Calonectria sp. 134-2022; Cech Colletotrichum echinochloae; HyalSpY52026 Hyalorbilia sp. Y5-2026; MorcSp2018W16 Morchella sp. 2018-W16; RhexSpx Rhexocercosporidium sp.	56.1	62.7	NA,r10,r9		23.5
+big-hwr-01	big	Hi-C+WGS+RNA-seq	1	Ptri Puccinia triticina	122.3	122.3	r9	hic	15.1
+big-hwr-02	big	Hi-C+WGS+RNA-seq	1	Pgra Puccinia graminis	176.2	176.2	r9	hic	24.3
+big-hr-01	big	Hi-C+RNA-seq	1	Rirr Rhizophagus irregularis	146.8	146.8	r9	hic	14.7
+big-h-01	big	Hi-C	1	Phor Puccinia hordei	161.4	161.4	r10	hic	9.3
+big-w-01	big	WGS	2	Aano Anisogramma anomala; Pxan Podosphaera xanthii	157.4	342.4	NA,r9		42.0
+host-wr-01	host	WGS+RNA-seq	1	PneuSpmacacae Pneumocystis sp. 'macacae'	8.3	8.3	r9		1.1
+host-w-01	host	WGS	1	Ecun Encephalitozoon cuniculi	2.5	2.5	NA		0.2
+host-w-02	host	WGS	2	Ehel Encephalitozoon hellem; Vbom Vairimorpha bombi	2.3	5.5	NA,r9		0.7
+host-w-03	host	WGS	3	Bdap Binucleata daphniae; Eint Encephalitozoon intestinalis; Gple Glugea plecoglossi	2.2	16.7	r9		2.7
+host-w-04	host	WGS	1	Mcic Massospora cicadina	1127.7	1127.7	r9		40.3

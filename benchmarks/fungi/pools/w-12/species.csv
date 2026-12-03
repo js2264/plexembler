@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Apin,w-12,ont/Apin.fastq.gz,r10,13.6m,NA,NA,saccharomycetaceae_odb12,1,NA
+Bano,w-12,ont/Bano.fastq.gz,r9,13.5m,NA,NA,pichiaceae_odb12,1,NA
+Drug,w-12,ont/Drug.fastq.gz,r9,13.5m,NA,5,debaryomycetaceae_odb12,12,NA
+Psyl,w-12,ont/Psyl.fastq.gz,r9,13.5m,NA,NA,saccharomycetes_odb12,1,NA
+SaccSpB70791,w-12,ont/SaccSpB70791.fastq.gz,r10,13.3m,NA,NA,saccharomycetes_odb12,1,NA

@@ -1,0 +1,6 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Bari,w-11,ont/Bari.fastq.gz,r9,13.2m,NA,4,saccharomycetes_odb12,1,NA
+Bbru,w-11,ont/Bbru.fastq.gz,r9,13.2m,NA,9,pichiaceae_odb12,1,NA
+Kflu,w-11,ont/Kflu.fastq.gz,r10,12.7m,NA,NA,pichiaceae_odb12,1,NA
+Lthe,w-11,ont/Lthe.fastq.gz,r9,13.0m,NA,NA,debaryomycetaceae_odb12,12,NA
+Wsol,w-11,ont/Wsol.fastq.gz,r10,12.9m,NA,NA,saccharomycetes_odb12,1,NA

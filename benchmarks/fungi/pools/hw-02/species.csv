@@ -1,0 +1,4 @@
+species,pool,ont,chemistry,genome_size,ploidy,n_chromosomes,busco_lineage,genetic_code,telomere_repeat
+Gapp,hw-02,ont/Gapp.fastq.gz,r9,49.0m,NA,NA,polyporaceae_odb12,1,NA
+Mruf,hw-02,ont/Mruf.fastq.gz,r9,57.3m,NA,NA,ascomycota_odb12,1,NA
+Tcor,hw-02,ont/Tcor.fastq.gz,r9,38.6m,NA,7,hypocreaceae_odb12,1,NA
