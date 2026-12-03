@@ -1,0 +1,143 @@
+---
+title: "plexembler's benchmarks"
+format:
+  html:
+    embed-resources: true
+    toc: true
+    page-layout: full
+execute:
+  echo: false
+  warning: false
+jupyter: python3
+---
+
+The benchmark pool (`benchmarks/README.md`): three yeasts, *S. cerevisiae*,
+*S. paradoxus* and *N. glabratus*, their reads simulated from their references
+by `benchmarks/make_benchmark_data.py`, nanopore reads per species and their
+pool's WGS, Hi-C and RNA-seq, in three sets, from the easiest to the hardest.
+The pipeline runs on each set, and `benchmarks/evaluate.py` checks what it made
+against the truth, milestone by milestone (`docs/plan.md`): the easy set gates
+a release; the medium and hard sets say how far it gets. A check marked
+*reported* decides nothing. `benchmarks.yml` renders this page on every
+release, and on demand; `benchmarks/timing.py` reads each run's time from
+Nextflow's trace.
+
+```{python}
+#| tags: [parameters]
+results = "results"
+run = ""
+```
+
+```{python}
+import json
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import pandas as pd
+from IPython.display import Markdown, display
+
+root = Path(results)
+SETS = [name for name in ("easy", "medium", "hard") if (root / name).is_dir()]
+
+
+def checks(name: str) -> pd.DataFrame:
+    rows = []
+    for path in sorted((root / name / "benchmark").glob("m*.json")):
+        milestone = int(path.stem[1:])
+        for check in json.loads(path.read_text()):
+            rows.append({"milestone": milestone, **check})
+    return pd.DataFrame(rows)
+
+
+def verdict(row) -> str:
+    if row["passed"] is None or pd.isna(row["passed"]):
+        return "not judged"
+    passed = "yes" if row["passed"] else "**no**"
+    return f"{passed} (reported)" if row.get("reported") is True else passed
+
+
+found = {name: checks(name) for name in SETS}
+if run:
+    display(Markdown(f"The run: {run}."))
+if not SETS:
+    display(Markdown("No set's results were found: the run did not reach its checks."))
+```
+
+## Each set, milestone by milestone
+
+The checks that gate: those passed, of those judged.
+
+```{python}
+summary = []
+for name, frame in found.items():
+    if frame.empty:
+        continue
+    reported = frame.get("reported", pd.Series(False, index=frame.index))
+    reported = reported.fillna(False).astype(bool)
+    for milestone, group in frame.groupby("milestone"):
+        gated = group[~reported.loc[group.index]]
+        judged = gated[gated["passed"].notna()]
+        passed = int(judged["passed"].astype(bool).sum())
+        summary.append(
+            {"set": name, "milestone": milestone, "passed": f"{passed} of {len(judged)}"}
+        )
+if summary:
+    table = pd.DataFrame(summary).pivot(index="milestone", columns="set", values="passed")
+    display(Markdown(table[[s for s in SETS if s in table.columns]].to_markdown()))
+```
+
+```{python}
+#| output: asis
+for name, frame in found.items():
+    print(f"\n## The {name} set\n")
+    if frame.empty:
+        print("Its checks did not run.\n")
+        continue
+    for milestone, group in frame.groupby("milestone"):
+        print(f"\n### Milestone {milestone}\n")
+        shown = group.assign(passed=group.apply(verdict, axis=1))[["species", "check", "value", "passed"]]
+        print(shown.to_markdown(index=False))
+        print()
+```
+
+## Time and memory
+
+Each run's own time, from its first task to its last, on GitHub's runner (4
+CPUs, 16 GB); its steps that took the longest, their tasks in all; and those
+that used the most memory, at their peak.
+
+```{python}
+timings = {}
+for name in SETS:
+    path = root / name / "timing.tsv"
+    if path.exists():
+        timings[name] = pd.read_csv(path, sep="\t", na_values=["NA"])
+if timings:
+    walls = pd.DataFrame(
+        [{"set": name, "hours": frame.loc[frame["step"] == "run", "hours"].iloc[0]} for name, frame in timings.items()]
+    )
+    display(Markdown(walls.to_markdown(index=False, floatfmt=".2f")))
+    steps = pd.concat(
+        [frame[frame["step"] != "run"].assign(set=name) for name, frame in timings.items()]
+    )
+    top = list(steps.groupby("step")["hours"].sum().nlargest(15).index)
+    longest = (
+        steps[steps["step"].isin(top)]
+        .pivot_table(index="step", columns="set", values="hours", aggfunc="sum")
+        .reindex(index=top[::-1], columns=[s for s in SETS if s in timings])
+    )
+    axes = longest.plot.barh(figsize=(8, 6))
+    axes.set_xlabel("Hours, its tasks in all")
+    axes.set_ylabel("")
+    plt.tight_layout()
+    plt.show()
+    memory = (
+        steps.pivot_table(index="step", columns="set", values="memory_gb", aggfunc="max")
+        .reindex(columns=[s for s in SETS if s in timings])
+    )
+    memory = memory.loc[memory.max(axis=1).nlargest(10).index]
+    display(Markdown("The most memory a step's task used, in GB:"))
+    display(Markdown(memory.to_markdown(floatfmt=".1f")))
+else:
+    display(Markdown("No run's trace was found."))
+```

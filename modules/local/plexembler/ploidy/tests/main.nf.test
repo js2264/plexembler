@@ -1,0 +1,85 @@
+nextflow_process {
+
+    name "Test process PLEXEMBLER_PLOIDY"
+    script "../main.nf"
+    process "PLEXEMBLER_PLOIDY"
+
+    tag "modules"
+    tag "modules_local"
+    tag "plexembler"
+    tag "plexembler/ploidy"
+
+    test("a diploid, its second chromosome in three copies") {
+
+        when {
+            process {
+                """
+                // Two chromosomes and a mitochondrion; the WGS depth in
+                // windows of 10 kb, chr02's at 1.5 times chr01's; heterozygous
+                // sites at half their reads; Smudgeplot's report, a diploid's.
+                def random = new Random(1)
+                def names = file("\${launchDir}/sp1.names.tsv")
+                names.text = 'name\\toriginal_name\\tlength_bp\\trole\\n' +
+                    'sp1_chr01\\tscaffold_1\\t200000\\tchromosome\\n' +
+                    'sp1_chr02\\tscaffold_2\\t100000\\tchromosome\\n' +
+                    'sp1_chrM\\tctg_9\\t50000\\torganelle\\n'
+                def depths = [sp1_chr01: [200000, 40], sp1_chr02: [100000, 60], sp1_chrM: [50000, 2000]]
+                def windows = []
+                depths.each { name, value ->
+                    (0..<(value[0] / 10000)).each { index ->
+                        windows << [name, index * 10000, (index + 1) * 10000, value[1] * (0.9 + 0.2 * random.nextDouble())].join('\\t')
+                    }
+                }
+                def depth = file("\${launchDir}/sp1.wgs.regions.bed")
+                depth.text = windows.join('\\n') + '\\n'
+                def sites = (1..2000).collect { index ->
+                    def reads = 30 + random.nextInt(20)
+                    def second = (0..<reads).count { random.nextBoolean() }
+                    ['sp1_chr01', index * 90, '.', 'A', 'C', '50', 'PASS', '.', 'GT:AD', '0/1:' + (reads - second) + ',' + second].join('\\t')
+                }
+                def calls = file("\${launchDir}/sp1.wgs.vcf")
+                calls.text = '##fileformat=VCFv4.2\\n#CHROM\\tPOS\\tID\\tREF\\tALT\\tQUAL\\tFILTER\\tINFO\\tFORMAT\\tsp1\\n' + sites.join('\\n') + '\\n'
+                def smudge = file("\${launchDir}/sp1.smudge_report.tsv")
+                smudge.text = 'dataset\\ttotal_kmers\\ttotal_error_kmers\\tAB\\tAAB\\nsp1.smu\\t1000\\t0\\t900.0\\t50.0\\n'
+                input[0] = [ [ id: 'sp1', ploidy: 2 ], names, [ depth ], [ calls ], smudge ]
+                """
+            }
+        }
+
+        then {
+            def summary = path(process.out.json[0][1]).json
+            assertAll(
+                { assert process.success },
+                { assert summary.ploidy == 2 },
+                { assert summary.balance.wgs.ploidy == 2 },
+                { assert summary.smudgeplot.smudge == 'AB' },
+                { assert summary.aneuploid.collect { row -> [row.sequence, row.call] } == [['sp1_chr02', 'gain']] },
+                { assert path(process.out.table[0][1]).readLines()[0] == 'sequence\trole\tlength_bp\tdepth_wgs\tcopies_wgs\theterozygous_wgs\tper_kb_wgs\tbalance_wgs\taneuploidy' },
+                { assert path(process.out.log[0][1]).text.contains('sp1_chr02: gain') },
+            )
+        }
+    }
+
+    test("a species, nothing but its names - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                def names = file("\${launchDir}/sp1.names.tsv")
+                names.text = 'name\\toriginal_name\\tlength_bp\\trole\\nsp1_chr01\\tscaffold_1\\t200000\\tchromosome\\n'
+                input[0] = [ [ id: 'sp1', ploidy: null ], names, [], [], [] ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.json.size() == 1 },
+                { assert process.out.multiqc.size() == 1 },
+            )
+        }
+    }
+}

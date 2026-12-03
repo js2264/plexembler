@@ -12,16 +12,24 @@ include { CONTIGS                } from '../subworkflows/local/contigs'
 include { POOL_DECONVOLVE        } from '../subworkflows/local/pool_deconvolve'
 include { POLISH_SR              } from '../subworkflows/local/polish_sr'
 include { SCREEN                 } from '../subworkflows/local/screen'
+include { METACOOLER_REASSIGN    } from '../modules/local/metacooler/reassign/main'
 include { POOL_DECONVOLVE as POOL_DECONVOLVE_SCREENED } from '../subworkflows/local/pool_deconvolve'
+include { POOL_DECONVOLVE as POOL_DECONVOLVE_GENOME   } from '../subworkflows/local/pool_deconvolve'
+include { TELOMERES              } from '../subworkflows/local/telomeres'
 include { SCAFFOLD               } from '../subworkflows/local/scaffold'
+include { PLEXEMBLER_TELOMERES as TELOMERES_GENOME } from '../modules/local/plexembler/telomeres/main'
 include { GENOME_QC as GENOME_QC_FINAL } from '../subworkflows/local/genome_qc'
 include { CLOSEST_GENOME         } from '../subworkflows/local/closest_genome'
 include { MAPS                   } from '../subworkflows/local/maps'
+include { CHROMOSOMIX_MAPREPORT  } from '../modules/local/chromosomix/mapreport/main'
 include { PLEXEMBLER_JUNCTIONS   } from '../modules/local/plexembler/junctions/main'
+include { PLEXEMBLER_CENTROMERES as CENTROMERES_GENOME } from '../modules/local/plexembler/centromeres/main'
 include { RNASEQ                 } from '../subworkflows/local/rnaseq'
 include { ANNOTATION             } from '../subworkflows/local/annotation'
 include { EXPRESSION             } from '../subworkflows/local/expression'
+include { PLOIDY                 } from '../subworkflows/local/ploidy'
 include { PLEXEMBLER_REPORT      } from '../modules/local/plexembler/report/main'
+include { PLEXEMBLER_POOL_REPORT } from '../modules/local/plexembler/pool_report/main'
 include { PLEXEMBLER_BROWSER     } from '../modules/local/plexembler/browser/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
@@ -134,14 +142,23 @@ workflow PLEXEMBLER {
     ch_multiqc_files = ch_multiqc_files.mix(SCREEN.out.multiqc_files)
 
     //
+    // MODULE: the pool's Hi-C map on its contigs, each contig in the species
+    // the screen gave it: a moved contig in its new species, a dropped one in
+    // none (metacooler reassign)
+    //
+    METACOOLER_REASSIGN(
+        POOL_DECONVOLVE.out.pool_map
+            .map { meta, map -> [meta.pool, meta, map] }
+            .join(SCREEN.out.table.map { meta, table -> [meta.id, table] })
+            .map { _pool, meta, map, table -> [meta + [id: "${meta.pool}.screened".toString()], map, table] }
+    )
+
+    //
     // SUBWORKFLOW: the pool split again, on the screened contigs: the pairs
     // each species is polished and scaffolded with, none of them lost to
     // another species' copy of its DNA (the first split's ambiguous pairs).
-    // Its tables, each species' share of each library, are the ones MultiQC
-    // and the species' reports give.
     //
     POOL_DECONVOLVE_SCREENED(SCREEN.out.contigs, ch_libraries, 'screened')
-    ch_multiqc_files = ch_multiqc_files.mix(POOL_DECONVOLVE_SCREENED.out.multiqc_files)
 
     //
     // SUBWORKFLOW: each species polished with its own short reads, when that raises its QV
@@ -156,9 +173,28 @@ workflow PLEXEMBLER {
     }
 
     //
+    // SUBWORKFLOW: each species' telomeric repeat, and its contigs' telomeres,
+    // which tell a join of two chromosome ends (SCAFFOLD)
+    //
+    TELOMERES(ch_polished)
+
+    //
     // SUBWORKFLOW: each species scaffolded with its own Hi-C pairs, and finished
     //
-    SCAFFOLD(ch_polished, POOL_DECONVOLVE_SCREENED.out.reads)
+    SCAFFOLD(ch_polished, POOL_DECONVOLVE_SCREENED.out.reads, TELOMERES.out.table, TELOMERES.out.repeat)
+    ch_multiqc_files = ch_multiqc_files.mix(SCAFFOLD.out.multiqc_files)
+
+    //
+    // MODULE: each species' telomeres on its genome, with the repeat its
+    // contigs' were found with: its T2T chromosomes, and its internal tracts
+    //
+    TELOMERES_GENOME(
+        SCAFFOLD.out.genome
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .join(TELOMERES.out.repeat.map { meta, table -> [meta.id, table] })
+            .map { _id, meta, fasta, table -> [meta, fasta, table] }
+    )
+    ch_multiqc_files = ch_multiqc_files.mix(TELOMERES_GENOME.out.multiqc.map { _meta, table -> table })
 
     //
     // SUBWORKFLOW: the final genome's checks
@@ -192,10 +228,30 @@ workflow PLEXEMBLER {
     }
 
     //
+    // SUBWORKFLOW: the pool split a third time, on the final genomes: each
+    // species' WGS pairs as its alignments on its genome (its depth's track),
+    // Hi-C counted alone. Its tables, each species' share of each library on
+    // its genome, are the ones MultiQC and the species' reports give.
+    //
+    POOL_DECONVOLVE_GENOME(SCAFFOLD.out.genome, ch_libraries, 'genome')
+    ch_multiqc_files = ch_multiqc_files.mix(POOL_DECONVOLVE_GENOME.out.multiqc_files)
+
+    //
     // SUBWORKFLOW: each species' Hi-C map on its genome
     //
     MAPS(SCAFFOLD.out.genome, SCAFFOLD.out.sizes, SCAFFOLD.out.hic, params.map_resolution)
     ch_multiqc_files = ch_multiqc_files.mix(MAPS.out.multiqc_files)
+
+    //
+    // MODULE: each species' map report, by chromosomix's command line: its
+    // P(s), coverage, cis and trans, and the contacts each bin size holds, with
+    // their MultiQC sections. chromosomix runs in its image alone: conda's
+    // profiles leave it out (--skip_map_checks)
+    //
+    if (!params.skip_map_checks) {
+        CHROMOSOMIX_MAPREPORT(MAPS.out.mcool, params.map_resolution)
+        ch_multiqc_files = ch_multiqc_files.mix(CHROMOSOMIX_MAPREPORT.out.multiqc.map { _meta, sections -> sections })
+    }
 
     //
     // MODULE: each join of each species' scaffolds, scored by its Hi-C pairs
@@ -204,9 +260,20 @@ workflow PLEXEMBLER {
         MAPS.out.pairs
             .map { meta, pairs -> [meta.id, meta, pairs] }
             .join(SCAFFOLD.out.agp.map { meta, agp -> [meta.id, agp] })
-            .map { _id, meta, pairs, agp -> [meta, pairs, agp] }
+            .map { _id, meta, pairs, agp -> [meta, pairs, agp, [], []] }
     )
     ch_multiqc_files = ch_multiqc_files.mix(PLEXEMBLER_JUNCTIONS.out.multiqc.map { _meta, table -> table })
+
+    //
+    // MODULE: each species' centromeres, where its chromosomes' contacts
+    // with each other peak together (the Rabl configuration)
+    //
+    CENTROMERES_GENOME(
+        MAPS.out.pairs
+            .map { meta, pairs -> [meta.id, meta, pairs] }
+            .join(SCAFFOLD.out.names.map { meta, names -> [meta.id, names] })
+            .map { _id, meta, pairs, names -> [meta, pairs, [], names] }
+    )
 
     //
     // SUBWORKFLOW: each pooled RNA-seq library split between its species, on
@@ -227,6 +294,13 @@ workflow PLEXEMBLER {
         params.orthodb_proteins ? file(params.orthodb_proteins, checkIfExists: true) : [],
         params.busco_lineage,
         ch_busco_db,
+        SCAFFOLD.out.names,
+        params.codetta_db ? files("${params.codetta_db}*", checkIfExists: true) : [],
+        params.omamer_db ? file(params.omamer_db, checkIfExists: true) : [],
+        params.eggnog_db ? file(params.eggnog_db, checkIfExists: true) : [],
+        params.interproscan_db ? file(params.interproscan_db, checkIfExists: true) : [],
+        params.rfam_cm ? file(params.rfam_cm, checkIfExists: true) : [],
+        params.mito_annotator,
     )
     ch_multiqc_files = ch_multiqc_files.mix(ANNOTATION.out.multiqc_files)
 
@@ -241,9 +315,32 @@ workflow PLEXEMBLER {
             .map { _id, meta, gtf, _genes -> [meta, gtf] },
         SCAFFOLD.out.genome,
         ONT_READS.out.reads,
+        POOL_DECONVOLVE_GENOME.out.bams.filter { meta, _bam, _bai -> meta.type == 'wgs' },
+        RNASEQ.out.reads,
+        RNASEQ.out.genomes,
         params.rnaseq_strandedness,
     )
     ch_multiqc_files = ch_multiqc_files.mix(EXPRESSION.out.multiqc_files)
+
+    //
+    // SUBWORKFLOW: each species' ploidy, heterozygosity and aneuploidy: its
+    // chromosomes' copies from depth, its heterozygous sites' allele balance
+    // (Clair3, bcftools), Smudgeplot on its WGS reads
+    //
+    def ch_ploidy = channel.empty()
+    if (!params.skip_ploidy) {
+        PLOIDY(
+            SCAFFOLD.out.genome.join(SCAFFOLD.out.fai).join(SCAFFOLD.out.gzi),
+            SCAFFOLD.out.names,
+            EXPRESSION.out.ont_bam,
+            POOL_DECONVOLVE_GENOME.out.bams.filter { meta, _bam, _bai -> meta.type == 'wgs' },
+            POOL_DECONVOLVE_SCREENED.out.reads.filter { meta, _reads -> meta.type == 'wgs' },
+            params.clair3_model,
+            100,
+        )
+        ch_ploidy = PLOIDY.out.json.mix(PLOIDY.out.table).mix(PLOIDY.out.balance)
+        ch_multiqc_files = ch_multiqc_files.mix(PLOIDY.out.multiqc_files)
+    }
 
     //
     // MODULE: each species' report, from the files the pipeline wrote for it
@@ -253,14 +350,23 @@ workflow PLEXEMBLER {
     def ch_species_files = CONTIGS.out.selection.map { meta, table -> [meta.id, table] }
         .mix(ch_polish_selection.map { meta, table -> [meta.id, table] })
         .mix(SCAFFOLD.out.names.map { meta, table -> [meta.id, table] })
+        .mix(SCAFFOLD.out.selection.map { meta, table -> [meta.id, table] })
         .mix(GENOME_QC_FINAL.out.busco.map { meta, summary -> [meta.id, summary] })
         .mix(GENOME_QC_FINAL.out.qv.map { meta, qv, _kmers -> [meta.id, qv] })
         .mix(PLEXEMBLER_JUNCTIONS.out.table.map { meta, table -> [meta.id, table] })
+        .mix(TELOMERES_GENOME.out.table.map { meta, table -> [meta.id, table] })
+        .mix(CENTROMERES_GENOME.out.table.map { meta, table -> [meta.id, table] })
         .mix(ANNOTATION.out.genes.map { meta, table -> [meta.id, table] })
         .mix(ANNOTATION.out.proteins_busco.map { meta, summary -> [meta.id, summary] })
+        .mix(ANNOTATION.out.functions.map { meta, table -> [meta.id, table] })
+        .mix(ANNOTATION.out.mito_genes.map { meta, table -> [meta.id, table] })
+        .mix(ANNOTATION.out.rrnas.map { meta, gff -> [meta.id, gff] })
+        .mix(ANNOTATION.out.codes.map { meta, table -> [meta.id, table] })
+        .mix(ANNOTATION.out.omark.map { meta, summary -> [meta.id, summary] })
         .mix(EXPRESSION.out.counts.map { meta, table -> [meta.id, table] })
+        .mix(ch_ploidy.map { meta, summary -> [meta.id, summary] })
         .mix(ch_closest_files.map { meta, file -> [meta.id, file] })
-    def ch_pool_files = POOL_DECONVOLVE_SCREENED.out.table.map { meta, table -> [meta.pool, table] }
+    def ch_pool_files = POOL_DECONVOLVE_GENOME.out.table.map { meta, table -> [meta.pool, table] }
         .mix(RNASEQ.out.table.map { meta, table -> [meta.pool, table] })
         .mix(SCREEN.out.table.map { meta, table -> [meta.pool ?: meta.id, table] })
     def ch_report = ch_species_files
@@ -277,13 +383,39 @@ workflow PLEXEMBLER {
     ch_multiqc_files = ch_multiqc_files.mix(PLEXEMBLER_REPORT.out.multiqc.map { _meta, yaml -> yaml })
 
     //
+    // MODULE: each pool's report: its species, linked to their reports; each
+    // library's split between them; the identity between them; the screen;
+    // its Hi-C map; the RNA-seq reads its species share
+    //
+    def ch_pool_report_files = POOL_DECONVOLVE_GENOME.out.split.map { meta, json -> [meta.pool, json] }
+        .mix(RNASEQ.out.split.map { meta, json -> [meta.pool, json] })
+        .mix(CONTIGS.out.ani.map { meta, table -> [meta.id, table] })
+        .mix(SCREEN.out.table.map { meta, table -> [meta.pool ?: meta.id, table] })
+        .mix(POOL_DECONVOLVE_GENOME.out.pool_checks.map { meta, table -> [meta.pool, table] })
+        .mix(PLEXEMBLER_REPORT.out.txt.map { meta, txt -> [meta.pool, txt] })
+        .mix(EXPRESSION.out.ambiguous.map { meta, table -> [meta.pool, table] })
+        .groupTuple()
+    def ch_library_types = ch_libraries
+        .map { meta, _reads -> [meta.pool, "${meta.id}=${meta.type}".toString()] }
+        .groupTuple()
+    PLEXEMBLER_POOL_REPORT(
+        ch_pool_report_files
+            .join(ch_library_types, remainder: true)
+            .filter { row -> row.size() == 3 && row[1] != null }
+            .map { pool, files, types -> [[id: pool, types: types ?: []], files] }
+    )
+    ch_multiqc_files = ch_multiqc_files.mix(PLEXEMBLER_POOL_REPORT.out.multiqc.map { _meta, yaml -> yaml })
+
+    //
     // MODULE: chromosomix's store of the results: each species' genome, map
     // and tracks, by their paths in the results
     //
     def ch_browser_files = SCAFFOLD.out.genome.map { meta, fasta -> "${meta.id}=species/${meta.id}/genome/${fasta.name}".toString() }
         .mix(MAPS.out.mcool.map { meta, mcool -> "${meta.id}=species/${meta.id}/hic/${mcool.name}".toString() })
         .mix(ANNOTATION.out.gff3.map { meta, gff3 -> "${meta.id}=species/${meta.id}/annotation/${gff3.name}".toString() })
-        .mix(EXPRESSION.out.rnaseq_tracks.mix(EXPRESSION.out.ont_tracks).map { meta, track -> "${meta.id}=species/${meta.id}/tracks/${track.name}".toString() })
+        .mix(EXPRESSION.out.rnaseq_tracks.mix(EXPRESSION.out.ont_tracks).mix(EXPRESSION.out.wgs_tracks).map { meta, track -> "${meta.id}=species/${meta.id}/tracks/${track.name}".toString() })
+        .mix(TELOMERES_GENOME.out.bed.map { meta, bed -> "${meta.id}=species/${meta.id}/genome/qc/telomeres/${bed.name}".toString() })
+        .mix(CENTROMERES_GENOME.out.bed.map { meta, bed -> "${meta.id}=species/${meta.id}/genome/qc/centromeres/${bed.name}".toString() })
         .collect()
     PLEXEMBLER_BROWSER(
         SCAFFOLD.out.genome.map { meta, _fasta -> "${meta.id}=${meta.pool}".toString() }.collect(),

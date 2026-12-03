@@ -16,8 +16,10 @@ extra_javascript = ["javascripts/chromokit.js"]
 # In this order (CONVENTIONS.md § 8): Home; Getting started; Guides, one per
 # task; Reference; the project. The pipeline's pages are nf-core's: usage.md (its
 # inputs), parameters.md (written from nextflow_schema.json by `nf-core pipelines
-# schema docs`) and output.md; the implementation plan and the runs on real data
-# go with the project.
+# schema docs`) and output.md; the implementation plan, the benchmarks and the
+# runs on real data go with the project. The benchmarks page is not one of
+# docs/'s: benchmarks.yml renders it on each release, and docs.yml puts it at
+# /benchmarks/ (CONVENTIONS.md § 20).
 nav = [
   { "Home" = "index.md" },
   { "Getting started" = [
@@ -39,6 +41,7 @@ nav = [
   ]},
   { "The project" = [
     { "Implementation plan" = "plan.md" },
+    { "Benchmarks" = "https://js2264.github.io/plexembler/benchmarks/" },
     { "Runs on real data" = "real-runs.md" },
     { "Contributing" = "contributing.md" },
     { "Citing plexembler" = "citation.md" },
@@ -90,7 +93,7 @@ toggle.name = "Switch to light mode"
 [project.extra]
 # Beside the name in the header and in every page's footer: bump-my-version
 # keeps it in step with the package (pyproject.toml, [tool.bumpversion]).
-release = "0.5.0rc1"
+release = "0.5.0"
 # The small word after the name ("" for none).
 kicker = "docs"
 

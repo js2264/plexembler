@@ -1,0 +1,96 @@
+nextflow_process {
+
+    name "Test process CHROMOSOMIX_MAPREPORT"
+    script "../main.nf"
+    process "CHROMOSOMIX_MAPREPORT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "chromosomix"
+    tag "chromosomix/mapreport"
+
+    test("a species' map") {
+
+        // The map, as MAPS bins it: pairs on two chromosomes, binned at 1 kb
+        // and zoomed out, balanced (conf/modules.config).
+        setup {
+            run("COOLER_CLOAD") {
+                script "../../../../nf-core/cooler/cload/main.nf"
+                process {
+                    """
+                    def sizes = file("\${launchDir}/sp1.chrom.sizes")
+                    sizes.text = 'sp1_chr01\\t24000\\nsp1_chr02\\t16000\\n'
+                    def pairs = file("\${launchDir}/sp1.pairs")
+                    def lines = ['## pairs format v1.0']
+                    (0..<4000).each { i ->
+                        def chrom = i % 3 == 0 ? 'sp1_chr02' : 'sp1_chr01'
+                        def length = chrom == 'sp1_chr01' ? 24000 : 16000
+                        def start = (i * 7919) % (length - 1) + 1
+                        def end = Math.min(start + 40 * ((i * 31) % 97 + 1), length)
+                        def other = i % 11 == 0 ? (chrom == 'sp1_chr01' ? 'sp1_chr02' : 'sp1_chr01') : chrom
+                        lines << ["r\${i}", chrom, start, other, other == chrom ? end : (i * 13) % 15000 + 1, '+', '-', 'UU'].join('\\t')
+                    }
+                    pairs.text = lines.join('\\n') + '\\n'
+                    input[0] = [ [ id: 'sp1' ], pairs, [] ]
+                    input[1] = [ [ id: 'sp1' ], sizes ]
+                    input[2] = 'pairs'
+                    input[3] = 1000
+                    """
+                }
+            }
+            run("COOLER_ZOOMIFY") {
+                script "../../../../nf-core/cooler/zoomify/main.nf"
+                process {
+                    """
+                    input[0] = COOLER_CLOAD.out.cool
+                    """
+                }
+            }
+        }
+
+        when {
+            process {
+                """
+                input[0] = COOLER_ZOOMIFY.out.mcool
+                input[1] = 1000
+                """
+            }
+        }
+
+        then {
+            def summary = path(process.out.multiqc[0][1].find { file -> file.toString().endsWith('.summary_mqc.tsv') })
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.html[0][1]).getFileName().toString() == 'sp1_1000.mapreport.report.html' },
+                { assert process.out.multiqc[0][1].size() == 4 },
+                { assert summary.readLines()[0] == "# id: 'chromosomix_mapreport_summary'" },
+                { assert summary.readLines().find { line -> line.startsWith('sp1_1000\t') } },
+                { assert process.out.versions_chromosomix[0][2] == '0.21.0' },
+            )
+        }
+    }
+
+    test("a species' map - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                def mcool = file("\${launchDir}/sp1.mcool")
+                mcool.text = 'a map, for the stub'
+                input[0] = [ [ id: 'sp1' ], mcool ]
+                input[1] = 1000
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.html[0][1]).getFileName().toString() == 'sp1_1000.mapreport.report.html' },
+                { assert process.out.multiqc[0][1].size() == 2 },
+            )
+        }
+    }
+}

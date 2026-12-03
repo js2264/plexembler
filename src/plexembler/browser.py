@@ -3,14 +3,14 @@
 ``plexembler browser`` writes ``chromosomix.store.json`` at the top of the
 results (docs/plan.md, M6): chromosomix's store (its Contract 1, version 1),
 a row per species' genome and Hi-C map, each with its tracks (genes, RNA-seq
-coverage, nanopore depth) placed, every file named by its path in the results.
+coverage, nanopore depth, telomeres) placed, every file named by its path in the results.
 Laid out as cards, one per species, it opens as it is in chromosomix: its app
 with the results folder connected, or chromosomix.app with ``?store=<url>``
 once the results are on a bucket (``--base``).
 
 Each file is given as ``SPECIES=PATH``, its path relative to the results, and
 known by its name: a ``.mcool`` is the species' map, a FASTA its genome, a
-GFF3, GTF or bigWig one of its tracks.
+GFF3, GTF, BED or bigWig one of its tracks.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ STORE_VERSION = 1
 STORE_NAME = "chromosomix.store.json"
 
 _GENOME = re.compile(r"\.(fa|fasta|fna)(\.gz)?$")
-_TRACK = re.compile(r"\.(gff3|gff|gtf)(\.gz)?$|\.(bigwig|bw)$", re.IGNORECASE)
+_TRACK = re.compile(r"\.(gff3|gff|gtf|bed)(\.gz)?$|\.(bigwig|bw)$", re.IGNORECASE)
 
 
 @dataclass
@@ -48,7 +48,7 @@ def track_label(path: str, species: str) -> str:
     name = path.rsplit("/", 1)[-1]
     if _GENOME.search(name) is None and re.search(r"\.(gff3|gff|gtf)(\.gz)?$", name):
         return "genes"
-    stem = re.sub(r"\.(bigwig|bw)$", "", name, flags=re.IGNORECASE)
+    stem = re.sub(r"\.(bigwig|bw|bed(\.gz)?)$", "", name, flags=re.IGNORECASE)
     if stem.startswith(f"{species}."):
         stem = stem[len(species) + 1 :]
     return stem.replace(".", " ")

@@ -11,6 +11,12 @@ components:
   - bwamem2/index
   - bwamem2/mem
   - plexembler/split
+  - samtools/faidx
+  - pairtools/parse
+  - pairtools/sort
+  - pairtools/dedup
+  - metacooler/create
+  - metacooler/report
 input:
   - ch_contigs:
       type: file
@@ -29,6 +35,10 @@ output:
       type: file
       description: |
         Each species' pairs of each library, and those held out (meta.holdout). Structure: [ val(meta), [ path(R1), path(R2) ] ]
+  - bams:
+      type: file
+      description: |
+        Each species' alignments of each library, when written as alignments (its WGS pairs on the final genomes). Structure: [ val(meta), path(bam), path(bai) ]
   - split:
       type: file
       description: |
@@ -45,6 +55,14 @@ output:
       type: file
       description: |
         Each Hi-C library's contacts between contigs. Structure: [ val(meta), path(tsv) ]
+  - pool_map:
+      type: file
+      description: |
+        Each pool's Hi-C map, its genomes its species (metacooler), on the contigs and on the final genomes. Structure: [ val(meta), path(metacool) ]
+  - pool_checks:
+      type: file
+      description: |
+        Each pool's Hi-C map's checks by species and its contacts between species (metacooler qc and network). Structure: [ val(meta), path(tsv) ]
   - multiqc_files:
       type: file
       description: |

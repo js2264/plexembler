@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "plexembler_mito"
+description: Writes the mitochondrial genes MFannot found as GFF3 and a table
+keywords:
+  - mitochondrion
+  - annotation
+  - gff3
+tools:
+  - "plexembler":
+      description: "The companion package of js2264/plexembler"
+      homepage: "https://js2264.github.io/plexembler/"
+      documentation: "https://js2264.github.io/plexembler/cli/#mito"
+      tool_dev_url: "https://github.com/js2264/plexembler"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The species' meta map
+    - masterfile:
+        type: file
+        description: MFannot's masterfile of the species' mitochondrion
+        pattern: "*.new"
+output:
+  gff3:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.mito.gff3:
+          type: file
+          description: Each gene and its exons
+          pattern: "*.mito.gff3"
+  table:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.mito.tsv:
+          type: file
+          description: "A row per gene: its name, kind, place, strand and exons"
+          pattern: "*.mito.tsv"
+  log:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - "*.log":
+          type: file
+          description: The command's log
+          pattern: "*.log"
+  versions_plexembler:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: The tool's version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: The tool's version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

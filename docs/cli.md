@@ -54,7 +54,7 @@ plexembler run -profile docker \
 
 ```console
 $ plexembler run --dry-run -profile docker --input species.csv --outdir results
-/usr/local/bin/nextflow run js2264/plexembler -r v0.1.0 -profile docker --input species.csv --outdir results
+/usr/local/bin/nextflow run js2264/plexembler -r v0.5.0 -profile docker --input species.csv --outdir results
 ```
 
 | Option | Default | Description |
@@ -132,16 +132,41 @@ that a k-mer the held-out reads miss by chance, where no polishing touched the
 draft, cannot decide. Without `kmers` for every polishing, one is kept when its
 QV beats the draft's by more than `--qv-tolerance`.
 
+The scaffolding step's candidates are genomes, each as [`finalize`](#finalize)
+wrote it: YaHS's scaffolds, once the joins their pairs do not support are cut,
+and the contigs as they are, which a species whose contigs already are its
+chromosomes keeps. Its rules, in order:
+
+1. no unsupported join left in it (the AGP's joins, scored by
+   [`junctions`](#junctions)), unless every candidate has some;
+2. the most chromosomes telomere to telomere ([`telomeres`](#telomeres)), each
+   of whose joins is supported. A join too thin to judge cannot vouch for a
+   chromosome, and two chromosomes that each kept one telomere, joined end to
+   end, would count as one: on a real *S. pombe* assembly, chrI kept its left
+   telomere alone and chrII its right, and YaHS's chrII+chrI would have won;
+3. the number of its scaffolds of `--min-chromosome` bases or more nearest
+   `--n-chromosomes`, the samplesheet's `n_chromosomes` (a rule left out
+   without it);
+4. the longest scaffold N50, the organelles left out.
+
+A tie on every rule keeps the first candidate. Its sequence is not copied: the
+pipeline finishes the kept candidate again as the species' genome. The log
+warns when the kept genome's scaffolds of `--min-chromosome` bases or more are
+not `--n-chromosomes`.
+
 ```bash
 plexembler select candidates.tsv -p Scer -o Scer/
+plexembler select scaffolds.tsv -s scaffold --n-chromosomes 16 -p Scer -o Scer/
 ```
 
 `candidates.tsv` has a row per candidate: its name (`candidate`), its sequence
 (`fasta`), and its BUSCO summary (`busco`: BUSCO's short summary, `.txt` or
 `.json`, or compleasm's `summary.txt`), its Merqury QV (`qv`) and its gfastats
 summary (`stats`), and, for a polishing, the k-mers it changed (`kmers`); a
-check may be empty or `NA`, and a relative path is read from the table's folder
-([format](formats.md#candidates-table)).
+scaffolding candidate, its genome's table of names (`names`), AGP (`agp`),
+telomeres (`telomeres`) and the scaffolder's joins scored (`joins`), its
+sequence left out. A check may be empty or `NA`, and a relative path is read
+from the table's folder ([format](formats.md#candidates-table)).
 
 It writes the kept sequence (`Scer.assembly.fa.gz`), the table of candidates
 (`Scer.assembly.selection.tsv`: [format](formats.md#selection-table)), its
@@ -156,6 +181,8 @@ MultiQC table (`Scer.assembly_selection_mqc.tsv`) and its log.
 | `-k, --keep` | | A candidate to keep whatever its numbers: the samplesheet's choice. |
 | `--busco-tolerance` | `0.5` | Single-copy BUSCOs within this many points of the best are a tie. |
 | `--qv-tolerance` | `1.0` | QVs within this many units of the best are a tie; a polishing without k-mer counts must beat the draft's QV by more. |
+| `--n-chromosomes` | | The scaffolding step: the species' chromosomes, as the samplesheet gives them; without it, the rule they set is left out. |
+| `--min-chromosome` | `100000` | The scaffolding step: the shortest scaffold that counts as a chromosome's length, in bases. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
@@ -232,6 +259,12 @@ ambiguous. RNA-seq keeps its duplicates and holds no pair out.
 samtools view -h poolA.rna-ypd-1.bam | plexembler split - -p poolA -o split/ -l rna-ypd-1 -t rnaseq
 ```
 
+`--write` says what is written of each species' pairs: `reads`, its FASTQ
+files (WGS and Hi-C's default); `alignments`, its SAM, as for RNA-seq; or
+`none`, the tables alone. On the pool's final genomes, the pipeline writes
+each species' WGS alignments, its depth's track with no second alignment,
+and Hi-C's tables alone. Only `reads` holds pairs out.
+
 | Option | Default | Description |
 |---|---|---|
 | `SAM` | (required) | The alignments, SAM, gzipped or not; `-` for stdin. |
@@ -244,6 +277,7 @@ samtools view -h poolA.rna-ypd-1.bam | plexembler split - -p poolA -o split/ -l 
 | `--holdout` | `0.1` | The share of the library's pairs kept apart, for the QV guard. |
 | `--dedup/--no-dedup` | on | Drop a Hi-C library's duplicate pairs. |
 | `--compress-level` | `1` | The gzip level of the FASTQ files. |
+| `--write` | `alignments` for rnaseq, `reads` otherwise | What is written of each species' pairs: reads (FASTQ, holding pairs out), alignments (SAM of its own sequences) or none (the tables alone). |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
@@ -390,6 +424,43 @@ plexembler finalize yahs_scaffolds_final.fa -a yahs_scaffolds_final.agp --cut Sc
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
 
+### `agp` { #agp }
+
+Writes a scaffolder's layout of a species' contigs as an AGP, and its
+scaffolds, checked against the contigs. The layout is instaGRAAL's
+`info_frags.txt` (its `final_info_frags.txt`), until instaGRAAL writes an AGP
+of its own: a `>` line per new scaffold, then a row per restriction fragment
+(its contig, its ID, its orientation, 1 or -1, and its start and end in the
+contig, 0-based, the end excluded, as instaGRAAL takes them). The fragments of
+one contig that follow each other along it, the same way round, are one
+component of the AGP, and `--gap` bases of `N` join two components. Or the
+layout is an AGP already: YaHS's, or one curated in PretextView or Juicebox.
+
+The layout is checked against the contigs: each component's contig among
+them, its part within the contig, no part of a contig in two components, and
+each scaffold's lines one after the other, a component as long as its part. A
+part of a contig the layout leaves out (instaGRAAL drops the fragments it
+cannot place) is a sequence of its own at the end, `unplaced_<n>`, which the
+log counts: no base of the contigs is lost.
+
+```bash
+plexembler agp final_info_frags.txt -c Scer.contigs.fa.gz -p Scer -o Scer/instagraal/
+```
+
+It writes `Scer.agp`, and `Scer.fa.gz`, the scaffolds it lays out, which
+[`finalize`](#finalize) takes as they are, with that AGP; and its log.
+
+| Option | Default | Description |
+|---|---|---|
+| `LAYOUT` | (required) | instaGRAAL's info_frags.txt, or an AGP. |
+| `-c, --contigs` | (required) | The contigs the layout lays out, plain or gzipped FASTA. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the AGP, the scaffolds and the log. |
+| `--gap` | `100` | instaGRAAL's layout: the gap between two components, in bases. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
 ### `junctions` { #junctions }
 
 Scores each join of a genome's scaffolds by its Hi-C pairs: the species'
@@ -407,7 +478,7 @@ copies all assembled, no mate maps there uniquely, and a true join would look
 unsupported; where the assembly collapsed them, or misses a copy, another
 copy's reads map there, and their contacts can make a misjoin look supported,
 which is how a scaffolder makes one. A join with no such bin on a side is
-`thin`.
+`thin`, unless another orientation of its contigs judges it (below).
 
 Each of the join's two contigs at least two windows long is also tried the
 other way round: its far end's window, counted as though it lay at the join.
@@ -419,6 +490,44 @@ repeats at its ends leave only the window's far bins to count, those pairs
 can reach a fifth of the pairs expected and pass `--min-ratio`; reversed, the
 contig fits its pairs as a true join does. A contig shorter than two windows
 is not tried reversed.
+
+A join too thin to judge as laid, its window at the join all repeat, is
+`unsupported` all the same when another orientation was judged, each contig
+it reverses five windows long or more, and fits its pairs at twice
+`--min-ratio` or more: a contig that long, laid rightly, keeps its far end's
+pairs to those of its place (at five windows, a fit of 0.16 in a decay as slow
+as 1/s), and laid the wrong way round brings them to the join (a fit above 1).
+A shorter contig's far end lies too near the join to tell, and its join stays
+`thin`.
+
+With `--telomeres`, the contigs' telomeres ([`telomeres`](#telomeres)'
+table), a join between two contig ends that each hold a telomere is
+`unsupported` whatever its pairs: it joins two chromosome ends. Near a
+chromosome's end, its subtelomere shared with other chromosomes, the coverage
+rule trusts few bins, and a join of two whole chromosomes end to end expects
+next to no pairs: it is `thin`. On a real pool, YaHS joined *S. pombe*'s chrI
+to its chrII so, and *S. cerevisiae*'s chrIX to its chrI, drawn by the
+contacts the Rabl configuration makes between telomeres, and the genomes kept
+both ([runs on real data](real-runs.md)). A telomere counts at a contig's end
+the join meets: its start when it is laid reversed, and none when the AGP
+takes a part of the contig that stops short of that end. A telomere on one
+side alone does not decide: a contig can end at a telomeric tract inside a
+chromosome, as between subtelomeric Y′ elements.
+
+With `--centromeres`, the scaffolds' centromeres ([`centromeres`](#centromeres)'
+table, on the same pairs and AGP), a scaffold that holds two centromeres is
+two chromosomes joined, and the join between its two likeliest their fusion
+is `unsupported`, unless one there already is. A join with a telomere on
+either side, two chromosome ends joined, comes first; then the odds of its
+pairs across, Poisson, for a fusion (a fifth of the pairs expected) against
+within a chromosome (all of them): a judged join far short of its pairs first,
+one that holds them last, and a thin join, whose few pairs tell little either
+way, between them. On the real pool, YaHS's two fusions were thin, at
+chromosome ends where the coverage rule trusts next to no bin; the joins
+inside a chromosome arm see about as many pairs as expected. It needs no
+telomere: a fusion whose ends were not assembled to their telomeres is cut
+too. A join between the two already unsupported is cut whichever it is: the
+centromeres then end up apart, though a fusion beside it would stay.
 
 ```bash
 plexembler junctions Scer.pairs.gz -a Scer.agp -p Scer -o Scer/
@@ -437,8 +546,11 @@ contig, `left_contig`, `right_contig`, `observed`, `expected`, `ratio`,
 `verdict`, `left_seen` and `right_seen`, the share of each side's window
 whose pairs count, and `flip` and `flip_ratio`, the other orientation that
 fits the pairs best, `left`, `right` or `both` for the contig reversed, and
-its ratio, `NA` when neither contig is two windows long), its MultiQC table
-and its log.
+its ratio, `NA` when neither contig is two windows long, `left_telomere`
+and `right_telomere`, the telomere at the join on each side, in bases, 0 for
+none, `NA` without `--telomeres`, and `centromeres`, `between` for a join
+between a scaffold's two centromeres, `cut` for the one judged by them, `no`
+otherwise, `NA` without `--centromeres`), its MultiQC table and its log.
 
 | Option | Default | Description |
 |---|---|---|
@@ -450,6 +562,243 @@ and its log.
 | `--min-ratio` | `0.2` | The pairs across a join over those expected, below which it is unsupported. |
 | `--min-expected` | `10.0` | The pairs a join is expected to have, below which it is too thin to judge. |
 | `--contigs` | off | The pairs are on the AGP's contigs: each mate is placed on its scaffold through the AGP (a scaffolder's joins, before the genome is written). |
+| `-t, --telomeres` | | The AGP's contigs' telomeres (plexembler telomeres' table): a join between two contig ends that each hold a telomere joins two chromosome ends, and is unsupported whatever its pairs. |
+| `-c, --centromeres` | | The scaffolds' centromeres (plexembler centromeres' table, on the same pairs and AGP): a scaffold holding two is two chromosomes joined, and the join between them likeliest their fusion is unsupported. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `telomeres` { #telomeres }
+
+Finds a species' telomeric repeat in a FASTA, its contigs or its genome, and
+its tracts: at each sequence's ends, and inside it.
+
+- **The repeat** is given (`--repeat`, the samplesheet's `telomere_repeat`),
+  or chosen among `tidk explore`'s candidates (`--explore`, its first 50) and
+  a few known ones, TTAGGG, TTTAGGG, TTAGG, budding yeast's TGTGGG and
+  fission yeast's GGTTACA: the one whose tracts sit at the most sequence
+  ends, pointing outwards (below), at least 2 and three times as many as
+  point inwards. A repeat of the sequences' ends that is no telomere, a
+  satellite or a subtelomeric array, points both ways, and tidk often ranks
+  one first: on the benchmark's references, `AATAGAT` for *S. paradoxus*, its
+  telomere's `ACACCCACACCC` second; on the medium set's *S. cerevisiae*
+  contigs, `AAATAAT`, then `ACACCACACCC`. And tidk counts exact runs of a
+  unit, which an irregular telomere has few of: on nanopore reads' ends of
+  *S. pombe*, its units ranked 180th and lower. Without `--repeat` or
+  `--explore`, the known repeats alone are tried; with a
+  `telomere_repeat.tsv` that chose none, none is looked for. When no
+  candidate fits, the sequences have no telomeres, and the log warns.
+- **A tract** is scored on the repeat's 3-mers, those of every rotation of its
+  unit: each position whose 3-mer is one of them adds 1, any other takes 1.5
+  away, and a tract is a stretch of the best score that holds 60 % of the
+  repeat's 3-mers or more (a run of G alone is no telomere). An irregular
+  repeat keeps its tracts whole: budding yeast's TG1-3, fission yeast's
+  GGTTACA(C)G1-8. A count of one exact unit, as `tidk search` makes, finds a
+  few units in a 300-bp telomere of *S. cerevisiae*, and as many in the tracts
+  between its subtelomeric Y′ elements.
+- **Its orientation.** A telomere's G-rich strand runs 5′ to 3′ to its
+  chromosome's end, so that a sequence starts with the repeat's C-rich strand
+  and ends with its G-rich one, whichever strand it was assembled on. A tract
+  at an end the other way round is no telomere: on nanopore reads of
+  *S. cerevisiae* and *S. pombe*, 447 and 156 read ends carry a tract that
+  points outwards, 4 and 0 one that points inwards.
+- **At each end**, the best tract that starts within `--cap` bases of it (an
+  assembly's ragged end) and is `--min-length` long or more. A sequence with
+  one at both ends is telomere to telomere.
+- **Inside**, every other tract `--min-length` long or more: the interstitial
+  telomeric sequences yeasts hold between their subtelomeric repeats, as long
+  as a telomere (up to 323 bases in *S. paradoxus*' reference), which is why a
+  tract counts as a telomere only at an end. A G-rich tract followed within
+  1 kb by a C-rich one is two chromosome ends joined, which the log warns of.
+
+```bash
+tidk explore --minimum 5 --maximum 12 --threshold 5 Scer.fa.gz > Scer.tidk.explore.tsv
+plexembler telomeres Scer.fa.gz -e Scer.tidk.explore.tsv -p Scer -o Scer/
+plexembler telomeres Scer.genome.fa.gz -e Scer/Scer.telomere_repeat.tsv -p Scer -o Scer/genome/
+```
+
+It writes `Scer.telomeres.tsv`, a row per sequence (`sequence`, `length_bp`,
+`left_bp` and `right_bp`, its telomeres' lengths at its start and at its end,
+0 for none, `telomeres`, `both`, `left`, `right` or `none`, `internal`, its
+internal tracts, and `fusions`, its pairs of ends joined), which
+[`junctions --telomeres`](#junctions) reads; `Scer.telomeres.bed`, every
+tract (`telomere_start`, `telomere_end`, `telomere_internal`,
+`telomere_fusion`; its strand `+` where it reads as the repeat's G-rich
+strand); `Scer.telomere_repeat.tsv`, the candidates, the ends where each
+points outwards and inwards and the one chosen, which `--explore` reads again
+to take that repeat; its MultiQC table and its log.
+
+| Option | Default | Description |
+|---|---|---|
+| `FASTA` | (required) | The sequences, plain or gzipped. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the tables, the tracts' BED and the log. |
+| `-r, --repeat` | | The species' telomeric repeat, its unit (TTAGGG): the samplesheet's telomere_repeat. |
+| `-e, --explore` | | tidk explore's table: its candidate repeats, tried with a few known ones, the one whose tracts point outwards at the most sequence ends chosen. Or a telomere_repeat.tsv of plexembler telomeres, whose chosen repeat is taken. |
+| `--min-length` | `50` | The shortest tract of the repeat, in bases. |
+| `--cap` | `100` | How far from a sequence's end its telomere may start, in bases (a ragged end). |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `centromeres` { #centromeres }
+
+Finds each chromosome's centromere from its Hi-C contacts with the other
+chromosomes. In a yeast's nucleus the centromeres cluster at the spindle pole
+body, the chromosome arms trailing away from it (the Rabl configuration): a
+chromosome's centromere contacts the others' centromeres more than any other
+part of it does, and the contacts between two chromosomes peak where their
+centromeres lie (Duan et al. 2010; Marie-Nelly et al. 2014; centurion,
+Varoquaux et al. 2015).
+
+- **The contacts between chromosomes**, in bins of `--resolution` (coarser
+  when the genome would need more than 1,500), each over the count the two
+  bins' coverage expects (their mates, within and between chromosomes, which
+  their biases set), smoothed over the 3 × 3 bins around it. A bin with fewer
+  pairs than a fifth of the median bin's is left out: a repeat, a gap.
+- **The search**: each chromosome's centromere first where its contacts with
+  the other chromosomes peak highest, then, until none moves, where its
+  contacts with the bins around the others' centromeres are the highest. The
+  bins within 30 kb, or a twentieth of the chromosome, of an end are not
+  searched: the telomeres cluster too, and draw the search to them (on a map
+  of *S. pombe*, chrI's and chrII's ends).
+- **Each centromere's support**: `agree`, the share of the other chromosomes
+  whose own contacts with it peak within two bins of their centromere;
+  `enrichment`, the geometric mean, over the other centromeres, of its
+  contacts with each over their median along its chromosome; its interval,
+  the bins around its peak at half the peak's height above the median or
+  more, across 100 kb at most of bins left out, and with those left out next
+  to it. A regional centromere's repeats are a hole in the map, its contacts
+  on either side of it: on *S. pombe*'s map, each interval holds the hole.
+- **Against the map shuffled**: the search finds a cross of peaks in noise
+  too, and agrees with itself there, the more readily the fewer the
+  chromosomes. So it also runs on 39 copies of the map, the rows and the
+  columns of each block between two chromosomes in a random order of their
+  own, which keeps each block's contacts and scatters their peaks; the
+  centromeres' mean enrichment must beat every copy's by 10 %. On simulated
+  maps of two to four chromosomes without a Rabl configuration, none of 60
+  was found any centromere; with a weak one (2 % of the pairs between
+  chromosomes near both centromeres), 53 of 60 were, each within 15 kb.
+- **The resolution**: the finest of `--resolution`, twice and five times it
+  at which the mean `agree` reaches 0.5 and the enrichment beats the
+  shuffles'. When none does, no centromere is found and the log says why: too
+  few pairs, or cells out of the Rabl configuration. A centromere that half
+  of the others do not agree with is `uncertain`.
+- **A second centromere**: the highest peak 100 kb or more beyond the first's
+  interval, above the median, over the first's height above it
+  (`second_peak`). On a map of *S. cerevisiae*'s asynchronous cells
+  (Lazar-Stefanita et al. 2017), 200,000 of its pairs, each normal
+  chromosome's second peak reached 0.18 of its first at most (*S. pombe*'s,
+  0.42 with 300,000 pairs), and each of 12 fusions of two of its chromosomes
+  end to end, 0.79 or more: a chromosome whose second peak reaches 0.6 holds
+  two centromeres, two chromosomes joined (`dicentric`), which the log warns
+  of, and [`junctions --centromeres`](#junctions) cuts the join between
+  them likeliest their fusion.
+
+On those maps, at 10 kb, it found all 16 of *S. cerevisiae*'s centromeres,
+each within 9 kb of its reference position and inside its interval, with 2
+million pairs or 200,000, in growing and in quiescent cells; and *S. pombe*'s
+three, each interval holding its centromere, with 2 million or 300,000.
+
+```bash
+plexembler centromeres Scer.pairs.gz -n Scer.names.tsv -p Scer -o Scer/
+plexembler centromeres Scer.contigs.pairs.gz -a Scer.yahs.agp -p Scer -o Scer/yahs/
+```
+
+The pairs are the species' deduplicated pairs on its genome (4DN pairs,
+pairtools'), the chromosomes those of its table of names (`--names`,
+[`finalize`](#finalize)'s), else each sequence of `--min-length` bases or
+more. Or, with `--agp`, its pairs on the contigs a scaffolder laid out, each
+mate placed on its scaffold through the AGP, as [`junctions
+--contigs`](#junctions) places them, and the scaffolds searched. It writes
+`Scer.centromeres.tsv`, a row per chromosome searched (`sequence`,
+`length_bp`, `start` and `end`, its centromere's interval, 0-based and
+half-open, `position`, its peak, `resolution_bp`, `agree`, `enrichment`,
+`second_peak` and `second_position`, `verdict`: `centromere`, `dicentric` or
+`uncertain`; or, when none was found, `none`, its other columns `NA`), which
+[`junctions --centromeres`](#junctions) reads;
+`Scer.centromeres.bed`, each centromere but the uncertain ones (and a
+dicentric chromosome's second, `centromere_second`), a track of the
+browser's; and its log.
+
+| Option | Default | Description |
+|---|---|---|
+| `PAIRS` | (required) | The species' pairs, 4DN pairs, gzipped or not: on its genome, or with --agp on the AGP's contigs. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the table of centromeres, its BED and the log. |
+| `-a, --agp` | | The pairs are on this AGP's contigs: each mate is placed on its scaffold through it, and the scaffolds are searched (a scaffolder's, before the genome is written). |
+| `-n, --names` | | The genome's table of names (plexembler finalize's): its chromosomes are searched. |
+| `--min-length` | `100000` | Without --names, the shortest sequence searched, in bases. |
+| `-r, --resolution` | `10000` | The finest bins, in bases: coarser ones (2 and 5 times) are tried when its centromeres do not agree, and a large genome is binned coarser. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `ploidy` { #ploidy }
+
+Weighs a species' ploidy, heterozygosity and aneuploidy, from its reads on its
+genome, three ways:
+
+- **Copies, from depth** (`--depth SOURCE=FILE`, a library's each): mosdepth's
+  mean depth in windows of the genome (`mosdepth --by`, its
+  `regions.bed.gz`). A sequence's depth is the median of its windows'; its
+  copies, the species' ploidy times its depth over the median of every
+  chromosome's windows. A chromosome of 5 windows or more whose copies round to
+  another number than the ploidy is `gain` or `loss` when every library says
+  so, `uncertain` when they disagree, `none` otherwise; a mitochondrion's copies
+  are per cell, as a chromosome's.
+- **The allele balance** (`--calls SOURCE=VCF`, a caller's each): each
+  heterozygous site's second allele's share of its reads, from its `AD`
+  (summed over the VCF's samples), on the chromosomes. A single-base site that
+  passed its filters is heterozygous with 10 reads or more on its two main
+  alleles, 3 or more and a tenth on its second; a site deeper than 2.5 times
+  the median one's, a collapsed repeat, is left out. As nQuire weighs it (Weiß
+  et al. 2018), the balance tells the ploidy: around 1/2 for a diploid, 1/3
+  for a triploid, 1/4 and 1/2 for a tetraploid. The sites' reads are fitted,
+  for each ploidy, 2, 3 and 4, by a mixture of binomials at its fractions,
+  folded at a half, and a uniform share of noise, by EM; the ploidy of the
+  smallest BIC wins. On simulated sites of 15 to 40 reads, it told each of the
+  three apart; a tetraploid whose sites all sit at a half (AABB) looks
+  diploid. Fewer than 50 heterozygous sites, or fewer than 0.1 per kb of the
+  chromosomes, says `1`: haploid, or homozygous, which the balance cannot tell
+  apart.
+- **Smudgeplot** (`--smudgeplot`): its report's smudge holding the most pairs
+  of k-mers one base apart, from the WGS reads: `AB` a diploid's, `AAB` a
+  triploid's, `AAAB` or `AABB` a tetraploid's.
+
+The copies are counted with `--ploidy`, the samplesheet's, or else with the
+callers' most frequent ploidy, or else 1; the log warns of an estimate other
+than `--ploidy`, and of each chromosome gained or lost (a homozygous species of
+a ploidy of 2 or more is said, not warned of).
+
+```bash
+plexembler ploidy Scer.names.tsv -p Scer -o Scer/ \
+    -d ont=Scer.ont.regions.bed.gz -d wgs=Scer.wgs.regions.bed.gz \
+    -c ont=Scer.ont.vcf.gz -c wgs=Scer.wgs.vcf.gz \
+    -s Scer.smudge_report.tsv --ploidy 2
+```
+
+The names are [`finalize`](#finalize)'s table: its chromosomes and organelles.
+It writes `Scer.ploidy.tsv`, a row per chromosome and organelle (`sequence`,
+`role`, `length_bp`; by library `depth_<source>` and `copies_<source>`; by
+caller `heterozygous_<source>`, `per_kb_<source>` and `balance_<source>`, the
+median balance of its heterozygous sites; `aneuploidy`);
+`Scer.allele_balance.tsv`, the heterozygous sites by caller in bins of 0.02 of
+their balance, from 0 to 0.5; `Scer.ploidy.json`, each verdict and its
+evidence (each caller's sites, per kb, ploidy and each fit's log-likelihood,
+BIC and noise; Smudgeplot's smudge and its share; the chromosomes gained or
+lost; the organelles' copies), which [`report`](#report) reads;
+`Scer.ploidy_mqc.tsv`, its row of MultiQC's table; and its log.
+
+| Option | Default | Description |
+|---|---|---|
+| `NAMES` | (required) | The genome's table of names (plexembler finalize's): its chromosomes and organelles. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the tables, the verdicts' JSON and the log. |
+| `-d, --depth` | | A library's depth in windows of the genome, SOURCE=FILE (mosdepth --by's regions.bed.gz): each sequence's copies. |
+| `-c, --calls` | | A caller's variants on the genome, SOURCE=VCF, each sample's AD in it (Clair3's, bcftools'): the heterozygous sites' allele balance. |
+| `-s, --smudgeplot` | | Smudgeplot's report (smudge_report.tsv): the smudge holding the most k-mer pairs. |
+| `--ploidy` | | The species' ploidy, the samplesheet's: the copies are counted with it, and each estimate is checked against it. Without it, the allele balance's. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
@@ -487,6 +836,82 @@ the genetic code may be wrong.
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
 
+### `code` { #code }
+
+Names NCBI's translation table that a species' genetic code fits, as Codetta
+(Shulgina and Eddy 2021) inferred it from its genome: for each table, the
+codons Codetta gave an amino acid that the table translates otherwise (a stop
+included); the table with the fewest, on a tie the one given if it is among
+them, else the lowest number (1 before 11, whose amino acids are the same).
+The pipeline runs Codetta with `--codetta_db` and translates a species' genes
+with the table it names when the samplesheet's `genetic_code` is `NA`.
+
+```bash
+plexembler code Scer.codetta.genetic_code.out -p Scer -o Scer/ -g 1
+```
+
+It writes `Scer.genetic_code.tsv` ([format](formats.md#genetic-code)): the
+inference, the table, its disagreements, the code given and the verdict:
+`inferred` (none given), `agrees` or `differs`. When they differ, the log
+warns, and the code given is kept.
+
+| Option | Default | Description |
+|---|---|---|
+| `CODETTA` | (required) | Codetta's output (`--inference_output`), whose last lines are its inference. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the table and the log. |
+| `-g, --genetic-code` | | The genetic code the samplesheet gives, checked against the inference. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `functions` { #functions }
+
+Gathers each gene's functions from eggNOG-mapper's annotations (names, COG
+categories, GO terms, EC numbers, KEGG orthologues, Pfam domains) and
+InterProScan's matches (InterPro's entries, their GO terms, Pfam's
+accessions), either or both, a row per gene: its proteins' findings together.
+
+```bash
+plexembler functions -e Scer.emapper.annotations -i Scer.tsv -p Scer -o Scer/
+```
+
+It writes `Scer.functions.tsv` ([format](formats.md#functions-table)) and its
+log.
+
+| Option | Default | Description |
+|---|---|---|
+| `-e, --eggnog` | | eggNOG-mapper's annotations (`.emapper.annotations`). |
+| `-i, --interproscan` | | InterProScan's table (TSV). |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs. |
+| `-o, --outdir` | (required) | The folder of the table of functions and the log. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `mito` { #mito }
+
+Writes the genes MFannot found on a species' mitochondrion, with the yeast
+mitochondrial code (table 3), from its masterfile: each gene with its exons,
+named after MFannot's (`cox1`, `rns`, `trnA(ugc)`) and prefixed with the
+species, `Scer_mt_cox1`.
+
+```bash
+plexembler mito Scer.mfannot.new -p Scer -o Scer/
+```
+
+It writes `Scer.mito.gff3` and `Scer.mito.tsv`
+([format](formats.md#mito-table)) and its log.
+
+| Option | Default | Description |
+|---|---|---|
+| `MASTERFILE` | (required) | MFannot's masterfile (`-o`): the sequence, its features' ends as comments. |
+| `-p, --prefix` | (required) | The species' ID, which names the outputs and starts every gene's name. |
+| `-o, --outdir` | (required) | The folder of the GFF3, the table of genes and the log. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
 ### `expression` { #expression }
 
 Writes a species' expression tables from featureCounts' table of its read
@@ -496,13 +921,31 @@ its own pairs alone): the counts, genes × libraries, after each gene's length
 within the species: each gene's pairs over its length, as a share of the
 library's sum, times a million.
 
+With `--salmon`, each library's Salmon folder, its TPM is Salmon's instead.
+Salmon quantifies the pooled library against its pool's transcripts, every
+species' genome as decoy (the pipeline's `SALMON_QUANT`), and shares by its
+EM a read that two species' genes could both explain, where the split leaves
+that read out. Each gene's TPM is its gene-level TPM (`quant.genes.sf`), as a
+share of its species' genes', times a million. And each gene's share of the
+reads it could explain that another species' transcripts could explain too is
+written, from Salmon's equivalence classes (`aux_info/eq_classes.txt`, gzipped
+or not, from `--dumpEq`): a gene of the pair of a genus, its ortholog's reads
+mixed with its own, shares more of them. A transcript's species is its name's
+first word (`<species>_<gene>-T<n>`, as [`genes`](#genes) names them), and its
+gene, its name before `-T<n>`. A library without a folder keeps the counts' TPM;
+a folder of a library none of the species' pairs are in (no column of the
+counts) is left out, with a warning.
+
 ```bash
 plexembler expression Scer.featureCounts.tsv -p Scer -o Scer/ -l rna-ypd-1=YPD_1 -l rna-gal-1=GAL_1
+plexembler expression Scer.featureCounts.tsv -p Scer -o Scer/ -l rna-ypd-1=YPD_1 -s rna-ypd-1=salmon/rna-ypd-1
 ```
 
 It writes `Scer.counts.tsv` (`gene`, `length_bp`, a column per library) and
 `Scer.tpm.tsv` (`gene`, a column per library), each library's column named by
-`--label`, `<condition>_<replicate>` in the pipeline; its MultiQC table (each
+`--label`, `<condition>_<replicate>` in the pipeline; with `--salmon`,
+`Scer.ambiguous.tsv` (`gene`, a column per library, `NA` for a gene no read
+was compatible with, or a library without a folder); its MultiQC table (each
 library's pairs on genes and genes detected) and its log.
 
 | Option | Default | Description |
@@ -512,6 +955,7 @@ library's pairs on genes and genes detected) and its log.
 | `-o, --outdir` | (required) | The folder of the tables and the log. |
 | `-l, --label` | | A library's column name, LIBRARY=LABEL (rna-ypd-1=YPD_1); the library's ID otherwise. |
 | `--min-count` | `10` | The fewest pairs that make a gene detected, in MultiQC's table. |
+| `-s, --salmon` | | A library's Salmon folder, LIBRARY=FOLDER (quant.genes.sf, aux_info/eq_classes.txt): its TPM, Salmon's, and each gene's reads shared with another species. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
@@ -608,8 +1052,21 @@ genes (`<species>.genes.tsv`), BUSCO on its proteins
 (`short_summary.*.<species>.proteins.faa.txt`), its pairs on genes
 (`<species>.counts.tsv`), its closest known genome (`<species>.closest.tsv`)
 and how it aligns to it (`<species>.dotplot.tsv`, and the dotplot,
-`<species>.dotplot.json`, which the page draws). A file it is not given leaves
-its numbers `NA`.
+`<species>.dotplot.json`, which the page draws), its telomeres and
+centromeres (`<species>.telomeres.tsv`, `<species>.centromeres.tsv`), its
+ploidy (`<species>.ploidy.json`, `.ploidy.tsv` and `.allele_balance.tsv`) and
+barrnap's rRNA genes (`<species>_euk.gff`), its rDNA loci: 18S, 5.8S and 28S
+genes within 20 kb of each other, the 5S genes, dispersed in some yeasts,
+left out. A file it is not given leaves its numbers `NA`.
+
+Its page is plexembler's own template on chromokit's report kit: the species'
+contigs, its share of each library, its chromosomes, their scaffolding, its
+genome's quality, its genes, their expression, its ploidy and its closest
+known genome, each a section, and its plots, drawn by plotly.js: its
+karyotype (each chromosome and organelle to scale, its telomeres, its
+centromere, two on a dicentric chromosome, and its rDNA loci), its share of
+each library, its chromosomes' copies and its heterozygous sites' allele
+balance, and the dotplot.
 
 ```bash
 plexembler report Scer.* poolA.* short_summary.* -p Scer --pool poolA -o Scer/
@@ -627,6 +1084,45 @@ its log.
 | `-p, --prefix` | (required) | The species' ID, which its files' names start with and which names the report. |
 | `--pool` | | The species' pool, which starts its pool's files' names. |
 | `-o, --outdir` | (required) | The folder of the report and the log. |
+| `--force` | off | Overwrite outputs that exist already. |
+| `-v, --verbose` | off | Debug messages, in the log and on stderr. |
+| `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |
+
+### `pool-report` { #pool-report }
+
+Writes a pool's report from the files the pipeline wrote for it and for its
+species, each known by its name: each library's split on the final genomes,
+and each RNA-seq library's (`<pool>.<library>.split.json`); the ANI of each two
+of its species (`<pool>.ani_pairs.tsv`); the screen's verdicts
+(`<pool>.screen.tsv`); its Hi-C map's checks by species and its contacts
+between species (metacooler's `<pool>.genome.qc.species.tsv` and
+`<pool>.genome.network.tsv`); each species' report (`<species>.report.txt`);
+and each species' genes' reads shared with another species
+(`<species>.ambiguous.tsv`, Salmon's).
+
+```bash
+plexembler pool-report poolA.* Scer.report.txt Spar.report.txt Scer.ambiguous.tsv -p poolA -o pools/poolA/ -t poolA-wgs=wgs -t poolA-hic=hic
+```
+
+It writes chromokit's three files ([format](formats.md#the-report-of-a-pool)):
+`poolA.report.txt`; `poolA.report_mqc.yaml`, the pool's row of MultiQC's
+General Statistics table (its species and libraries, the ANI of its two
+closest species, its Hi-C contacts between species); and `poolA.report.html`,
+its page: each species with its genome and quality, its name a link to its
+own page (`<species-root>/<species>/<species>.report.html`, as the pipeline's
+results lay them out); each library's pairs, a share by species and those no
+species could take (ambiguous, between species, divergent, unmapped), a
+stacked bar each; the ANI between the species and their Hi-C contacts with
+each other, as heatmaps; the screen's verdicts by species; and the genes whose
+reads another species' transcripts explain too, a quarter of them or more.
+
+| Option | Default | Description |
+|---|---|---|
+| `FILES` | (required) | The pool's files, and its species'. |
+| `-p, --prefix` | (required) | The pool's ID, which its files' names start with and which names the report. |
+| `-o, --outdir` | (required) | The folder of the report and the log. |
+| `-t, --type` | | A library's type, LIBRARY=TYPE (wgs, hic or rnaseq, as the libraries' samplesheet gives it), for its table of libraries. |
+| `--species-root` | `../../species` | The species' folders, from the report's: each species' page is <root>/<species>/<species>.report.html, which its name links to. |
 | `--force` | off | Overwrite outputs that exist already. |
 | `-v, --verbose` | off | Debug messages, in the log and on stderr. |
 | `-q, --quiet` | off | Only warnings and errors on stderr; the log keeps everything. |

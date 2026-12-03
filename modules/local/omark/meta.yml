@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "omark"
+description: Checks a proteome's completeness and consistency with OMAmer and OMArk
+keywords:
+  - proteome
+  - quality
+  - annotation
+tools:
+  - "omark":
+      description: "Proteome quality assessment"
+      homepage: "https://github.com/DessimozLab/OMArk"
+      documentation: "https://github.com/DessimozLab/OMArk"
+      tool_dev_url: "https://github.com/DessimozLab/OMArk"
+      doi: "10.1038/s41587-024-02147-w"
+      licence: ["LGPL-3.0-or-later"]
+      identifier: ""
+  - "omamer":
+      description: "Fast mapping of proteins to hierarchical orthologous groups"
+      homepage: "https://github.com/DessimozLab/omamer"
+      documentation: "https://github.com/DessimozLab/omamer"
+      tool_dev_url: "https://github.com/DessimozLab/omamer"
+      doi: "10.1093/bioinformatics/btab219"
+      licence: ["LGPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The species' meta map
+    - proteins:
+        type: file
+        description: The species' proteins
+        pattern: "*.{faa,fa,fasta}{,.gz}"
+  - database:
+      type: file
+      description: OMAmer's database
+      pattern: "*.h5"
+output:
+  omamer:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.omamer:
+          type: file
+          description: OMAmer's placements of the proteins
+          pattern: "*.omamer"
+  summary:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.omark.sum:
+          type: file
+          description: "OMArk's summary: completeness and consistency"
+          pattern: "*.omark.sum"
+  results:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}_omark:
+          type: directory
+          description: OMArk's results
+  versions_omark:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - omark:
+          type: string
+          description: The tool
+      - "python -c 'from importlib.metadata import version; print(version(\"omark\"))'":
+          type: eval
+          description: The tool's version
+  versions_omamer:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - omamer:
+          type: string
+          description: The tool
+      - "python -c 'from importlib.metadata import version; print(version(\"omamer\"))'":
+          type: eval
+          description: The tool's version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - omark:
+          type: string
+          description: The tool
+      - "python -c 'from importlib.metadata import version; print(version(\"omark\"))'":
+          type: eval
+          description: The tool's version
+    - - ${task.process}:
+          type: string
+          description: The process
+      - omamer:
+          type: string
+          description: The tool
+      - "python -c 'from importlib.metadata import version; print(version(\"omamer\"))'":
+          type: eval
+          description: The tool's version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

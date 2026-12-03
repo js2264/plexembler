@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
 name: "plexembler_expression"
-description: Writes a species' counts and TPM, genes by libraries, from featureCounts' table
+description: Writes a species' counts and TPM, genes by libraries, from featureCounts' table, and Salmon's TPM and shared reads when given its pool's libraries' folders
 keywords:
   - rna-seq
   - expression
@@ -21,6 +21,9 @@ input:
         type: file
         description: featureCounts' table, a column per library's BAM
         pattern: "*.featureCounts.tsv"
+    - salmon:
+        type: directory
+        description: Salmon's folder of each of its pool's libraries, named after the library (quant.genes.sf, aux_info/eq_classes.txt); optional
 output:
   counts:
     - - meta:
@@ -36,8 +39,16 @@ output:
           description: The species' meta map
       - ${meta.id}.tpm.tsv:
           type: file
-          description: The TPM, genes by libraries
+          description: The TPM, genes by libraries; Salmon's, within the species, for a library with its folder
           pattern: "*.tpm.tsv"
+  ambiguous:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.ambiguous.tsv:
+          type: file
+          description: Each gene's share of its reads another species' transcripts could explain too, by library (Salmon's equivalence classes); with Salmon's folders only
+          pattern: "*.ambiguous.tsv"
   multiqc:
     - - meta:
           type: map

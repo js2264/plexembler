@@ -8,6 +8,219 @@ follow [semantic versioning](https://semver.org).
 
 ### Added
 
+- **One scaffolding kept, of two candidates** (milestone 3): YaHS's
+  scaffolds, their unsupported joins cut, and the contigs as they are, each
+  finished as a genome (`species/<species>/candidates/scaffold/yahs/` and
+  `contigs/`) and its telomeres found; `plexembler select --step scaffold`
+  keeps the one with no unsupported join, then the most chromosomes telomere
+  to telomere, each join in them supported, then the number of its scaffolds
+  of `--min_chromosome` bases or more nearest `n_chromosomes`, then the
+  longest N50, and the pipeline finishes it again as the species' genome. A
+  species whose contigs already are its chromosomes now stays unscaffolded: on
+  a real pool, YaHS joined *S. pombe*'s chrI and chrII end to end, by a join
+  too thin to judge, where its contigs were its three chromosomes. A new
+  samplesheet column, `scaffolder`, names the one to keep (`yahs`, which needs
+  the pool's Hi-C, or `contigs`). The table of candidates is
+  `species/<species>/genome/<species>.scaffold.selection.tsv`; the report
+  gives the candidates, the one kept and why, and its karyotype against
+  `n_chromosomes`, and the log warns when they differ.
+- **Each species' telomeres** (milestone 3): its telomeric repeat, the
+  samplesheet's `telomere_repeat`, or, where it is NA, chosen among the
+  candidates [tidk](https://github.com/tolkit/telomeric-identifier) `explore`
+  finds at its contigs' ends (nf-core's module); then each sequence's
+  telomeres, at its ends and inside it, on its contigs and on its genome, by
+  `plexembler telomeres`, a new command:
+  `species/<species>/genome/qc/telomeres/`. Its chromosomes telomere to
+  telomere are in its report (`t2t`, and a column of MultiQC's General
+  Statistics), each chromosome's telomeres in the report's table of
+  chromosomes, and every tract a track of the browser's
+  (`<species>.telomeres.bed`). The repeat is the one, of tidk's candidates
+  and a few known repeats (TTAGGG, TTTAGGG, TTAGG, budding and fission
+  yeasts'), whose tracts sit at the most sequence ends, pointing outwards:
+  tidk's first candidate is often a subtelomeric repeat, which points both
+  ways (`AAATAAT` on the benchmark's *S. cerevisiae* contigs). A tract is scored on the repeat's 3-mers, so that
+  irregular repeats, budding yeast's TG1-3 or fission yeast's
+  GGTTACA(C)G1-8, are found whole, where a count of one exact unit (tidk
+  search) finds a few units in a telomere and as many between subtelomeric
+  Y′ elements.
+- **Each species' map report, by chromosomix**: `chromosomix mapreport` on
+  each species' `.mcool`, read at `--map_resolution`, in chromosomix's image
+  (`ghcr.io/js2264/chromosomix:0.21.0`): its P(s), coverage, cis and trans
+  contacts and the contacts each bin size holds, as one page and its tables
+  in `species/<species>/hic/qc/`, and as sections of MultiQC's report.
+  `--skip_map_checks` leaves it out. chromosomix has no conda package: conda's
+  profiles leave it out, and refuse `--skip_map_checks false` at the start.
+- **The annotation, completed** (milestone 4). Each species' genetic code is
+  inferred from its genome by [Codetta](https://github.com/kshulgina/codetta)
+  with `--codetta_db` (Codetta's Pfam, `Pfam-A_enone.hmm`): `plexembler
+  code`, a new command, names NCBI's table it fits, the code a species is
+  translated with when its samplesheet's `genetic_code` is NA, and a warning
+  when the samplesheet gives another (`annotation/genetic_code/`). Codetta is
+  in plexembler's image, with HMMER. Its genes' functions, with
+  `--eggnog_db` (eggNOG-mapper) or `--interproscan_db` (InterProScan), or
+  both, gathered by `plexembler functions`, a new command, in
+  `<species>.functions.tsv`: names, GO terms, KEGG orthologues, EC numbers,
+  Pfam and InterPro. Its non-coding RNAs, Rfam's families too, with
+  `--rfam_cm` (Infernal's `cmscan`). Its mitochondrion's genes, with the
+  yeast mitochondrial code, by MFannot (`--mito_annotator mfannot`, the
+  default; `none` to leave it out), written as GFF3 and a table by `plexembler
+  mito`, a new command (`annotation/mitochondrion/`): on C. glabrata's, its 8
+  proteins, the 3 ORFs of cox1's introns, both rRNAs, RNase P's RNA and 23
+  tRNAs. And the annotation's checks: AGAT's statistics of the genes, and
+  OMArk with `--omamer_db` (OMAmer's `LUCA.h5`). The species' report gives the
+  code, OMArk's completeness and consistency, the genes with a function, and
+  the mitochondrion's genes. Codetta and MFannot have no conda package: conda's
+  profiles refuse `--codetta_db` and `--mito_annotator mfannot`, and leave
+  MFannot out.
+- **Each species' WGS depth, as a track** (milestones 3 and 5): the pool is
+  split a third time, on the final genomes (`pools/<pool>/deconvolution/genome/`):
+  each species' WGS pairs kept as its alignments on its genome, with no second
+  alignment, and each library's depth written as `<species>.<library>.bigWig`
+  in `species/<species>/tracks/`, and in the browser's store; Hi-C's pairs
+  counted alone. Each species' share of each library, in its report and in
+  MultiQC, is now that third split's, on its genome, where it was the screened
+  contigs'. `plexembler split --write` (`reads`, `alignments` or `none`) says
+  what is written of each species' pairs.
+- **Each genome's scaffolding, in the real pool's summary**: `real-pool.yml`
+  writes each species' scaffolding candidates and the one kept, YaHS's joins
+  with their verdicts and the cuts made, and the genome's chromosomes with
+  their telomeres (`benchmarks/real_pool/scaffolding.py`) into its log and its
+  summary whatever the pipeline's outcome, and keeps those tables in its
+  artifact: on GitHub's runner, the pipeline stops at its time limit in the
+  annotation, after its genomes.
+- **Each species' centromeres** (milestone 6): `plexembler centromeres`, a
+  new command, finds each chromosome's centromere where its Hi-C contacts with
+  the other chromosomes' centromeres peak together, as a yeast's nucleus
+  clusters them (the Rabl configuration): `species/<species>/genome/qc/centromeres/`,
+  a table and a BED, a track of the browser's; each chromosome's centromere in
+  the report's table of chromosomes (`centromere_bp`), and a `centromeres`
+  section. Its centromeres are kept only when their contacts beat those of 39
+  shuffles of the map, so that noise, or cells out of the Rabl configuration,
+  give none. On real maps, it found all 16 of *S. cerevisiae*'s centromeres
+  within 9 kb, and *S. pombe*'s three, each in its interval.
+- **A scaffold holding two centromeres is cut** (milestone 3): YaHS's scaffolds'
+  centromeres are found from the pairs on the contigs
+  (`species/<species>/candidates/scaffold/centromeres/`), and the join
+  between a scaffold's two likeliest their fusion (a telomere at it, else the
+  fewest pairs across for those expected, a thin join's few pairs telling
+  little) is unsupported, and cut (`plexembler junctions --centromeres`, a new
+  option). On a real map of *S. cerevisiae*, each of 12
+  fusions of two chromosomes end to end held a second centromere, no normal
+  chromosome one. The table of joins has a new column, `centromeres`.
+- **The benchmark's data, version 5**: its Hi-C clusters each species'
+  centromeres, 15 % of its pairs between chromosomes near both, as on real
+  maps, and their true places are in `truth/<species>.centromeres.tsv`.
+  Milestone 6's checks, reported: each centromere found within 20 kb, and two
+  chromosomes joined end to end found holding two, their join cut.
+- **Layouts as AGP** (milestone 3): `plexembler agp`, a new command, writes
+  instaGRAAL's layout (`info_frags.txt`) as an AGP, or takes an AGP, checks it
+  against the contigs (each part within its contig, none used twice), keeps
+  each part the layout leaves out as an unplaced sequence, and writes the
+  scaffolds it lays out.
+- **Salmon's TPM** (milestone 5): each pooled RNA-seq library is quantified
+  by Salmon against its pool's transcripts (each species' spliced by gffread,
+  `species/<species>/annotation/<species>.transcripts.fasta`), every species'
+  genome as decoy, so that a read two species' genes could both explain is
+  shared by its EM rather than left out by the split
+  (`pools/<pool>/expression/salmon/`). Each species' `<species>.tpm.tsv` is now
+  Salmon's, within the species; the counts stay featureCounts', on the split's
+  pairs. A new table, `<species>.ambiguous.tsv`, gives each gene's share of
+  its reads another species' transcripts could explain too.
+  `plexembler expression --salmon` (a new option) reads Salmon's folders.
+- **The pool's Hi-C map** (milestone 2): every Hi-C pair of a pool, those
+  between species included, on every species' contigs and on their final
+  genomes, deduplicated as each species' map's are, as a `.metacool` whose
+  genomes are the species (metacooler, in Seqera Containers' image of its
+  PyPI release): `pools/<pool>/hic/`, with its checks in `qc/` (its quality
+  species by species, each species' P(s), the contacts between species) and
+  its report, the final genomes' a row of MultiQC's. The contigs' map is
+  written again as the screen assigned them, `<pool>.screened.metacool`: a
+  moved contig in its new species, a dropped one in none (metacooler
+  `reassign`).
+- **Each species' ploidy, heterozygosity and aneuploidy** (milestone 6):
+  `plexembler ploidy`, a new command, weighs three kinds of evidence on the
+  final genome: each chromosome's copies, from the depth of the nanopore reads
+  and of each WGS library in windows of 10 kb (mosdepth); the heterozygous
+  sites' allele balance, Clair3's on the nanopore reads and bcftools' on each
+  WGS library, fitted as nQuire does by a mixture of binomials for a ploidy of
+  2, 3 or 4; and Smudgeplot on the WGS reads' k-mers (FastK), whose failure
+  to find a smudge, as on a haploid's noisy reads, the run goes on without.
+  `species/<species>/genome/qc/ploidy/`: a table of chromosomes and organelles
+  (their copies, heterozygous sites and balance, and each chromosome gained or
+  lost), the variants, Smudgeplot's plots, and the verdicts, which the report
+  gives (a `ploidy` section) and MultiQC's table too. The samplesheet's
+  `ploidy` is checked against each estimate, and the log warns when they
+  differ, and of each chromosome gained or lost. On by default;
+  `--skip_ploidy` leaves it out, and `--clair3_model` names Clair3's model
+  (by default, by chemistry).
+- **The reports, their own pages** (milestone 6): each species' page is now
+  plexembler's own template on chromokit's report kit, a section per step,
+  its values labelled, and plots: its karyotype (each chromosome and organelle
+  to scale, with its telomeres, centromere and rDNA loci, from barrnap's rRNA
+  genes), its share of each library, its chromosomes' copies and its allele
+  balance. Its report gains a key, `rdna_loci`, and its table of chromosomes
+  a column, `rdna_bp`. And each pool has its report,
+  `pools/<pool>/<pool>.report.html` (`plexembler pool-report`, a new
+  command): its species, each linked to its own page, each library's pairs by
+  what became of them, the ANI and the Hi-C contacts between its species, the
+  screen, and the genes whose reads another species explains too; with its
+  `.report.txt` and its row of MultiQC's.
+- **`-profile test_full`**: the benchmark pool's easy set, three yeasts and
+  their pool, simulated, read from its data release on GitHub
+  (`benchmark-data-v<N>`), whose files the benchmark's workflow now publishes
+  one by one with samplesheets naming them so (`benchmarks/flatten.py`): the
+  whole pipeline on a pool whose truth is known.
+- **The benchmarks page**, at
+  [/benchmarks/](https://js2264.github.io/plexembler/benchmarks/) on the
+  documentation's site: each set's checks, milestone by milestone, and each
+  run's time and memory, step by step (`benchmarks/benchmarks.qmd`,
+  `benchmarks/timing.py`), rendered by every release's benchmark run and
+  attached to its release.
+- **Fungal pools to run** (`benchmarks/fungi/`): 447 fungal species of ENA in
+  99 pools of species of different genera and similar genome sizes, each with
+  nanopore reads and Hi-C and/or WGS pairs of one BioSample, or with no genome
+  in NCBI at all: each species' runs, chemistry, Hi-C enzymes, genome to
+  compare with and the papers behind its data (`CATALOG.md`), each pool's
+  samplesheets and settings, and the scripts that download, prepare and run a
+  pool, on one machine or on a SLURM cluster with Apptainer.
+  `benchmarks/README.md` keeps these runs apart from the benchmarks.
+
+### Fixed
+
+- **A task whose image download is cut off is retried**: Docker and Podman
+  stop a task with exit status 125 when they cannot start it, as when the
+  download of its image is cut off; such a task is now retried once, as one
+  killed for its memory or its time is. On the benchmark, two runs of the same
+  set stopped so, at NanoPlot's image (Seqera's registry) and then at
+  Merqury's (quay.io).
+- **Medaka on R9.4.1 reads, under Docker and Podman**: Medaka downloads R9's
+  model (`r941_min_sup_g507`), which its image lacks, and keeps it in
+  `$HOME/.medaka`; the step's user has no home in the image (`HOME=/`), so it
+  could keep it nowhere, and stopped with `sequence item 0: expected str
+  instance, PosixPath found`, its own error message failing. Its `HOME` is now
+  `/tmp` there. Found on the real pool's *S. pombe*, on GitHub's runner.
+- **Whole chromosomes joined end to end**: on a real pool, YaHS joined
+  *S. pombe*'s chrI to its chrII, and *S. cerevisiae*'s chrIX to its chrI,
+  drawn by the contacts between telomeres; `plexembler junctions` called each
+  join `thin`, next to no pair expected where subtelomeres leave few bins to
+  count, and the genomes kept them. A join between two contig ends that each
+  hold a telomere is now `unsupported`, whatever its pairs (`plexembler
+  junctions --telomeres`, from the contigs' telomeres), and is cut. The table
+  of joins has two more columns, `left_telomere` and `right_telomere`, the
+  telomere at the join on each side.
+- **The same reads, the same contigs, run after run**: chopper, which filters
+  each species' nanopore reads, runs on one CPU. On several, it wrote each
+  run's reads in another order, which Filtlong keeps, and Flye, given the same
+  reads in another order, assembled them otherwise: on the benchmark's easy
+  set, *S. paradoxus*' chrIII ended 7 kb short of its right end in one run of
+  four, which failed the benchmark's gate, and the species' errors before
+  polishing went from 1.94 to 4.17 per 100 kb between two runs of the same
+  reads. One thread filters 56 Mb of reads in a second.
+
+## [0.5.0] - 2026-12-01
+
+### Added
+
 - **The repository**: the pipeline on nf-core's template (nf-core/tools 4.2.2)
   and the Python package on chromokit's (CONVENTIONS.md), with their docs, CI
   and tests.
@@ -328,17 +541,21 @@ follow [semantic versioning](https://semver.org).
   its downloads with it. A cluster whose nodes have no network runs the
   download on its login node (the usage page's *The network*).
   ([#18](https://github.com/js2264/plexembler/pull/18))
-- **Fungal pools to run** (`benchmarks/fungi/`): 447 fungal species of ENA in
-  99 pools of species of different genera and similar genome sizes, each with
-  nanopore reads and Hi-C and/or WGS pairs of one BioSample, or with no genome
-  in NCBI at all: each species' runs, chemistry, Hi-C enzymes, genome to
-  compare with and the papers behind its data (`CATALOG.md`), each pool's
-  samplesheets and settings, and the scripts that download, prepare and run a
-  pool, on one machine or on a SLURM cluster with Apptainer.
-  `benchmarks/README.md` keeps these runs apart from the benchmarks.
 
 ### Fixed
 
+- **A contig laid the wrong way round, its end at the join a repeat**:
+  `plexembler junctions` called its join `thin` when the repeat left none of
+  its window at the join to count, though its other orientation fitted the
+  pairs as a neighbour's would; the scaffolds kept such a join. Now it is
+  `unsupported` when that orientation was judged, fits at twice
+  `--min-ratio` or more, and each contig it reverses is five windows long or
+  more (100 kb by default), far enough that a true join's far end fits far
+  worse (0.16 at five windows in a decay as slow as 1/s); a shorter one's
+  join stays `thin`. On 0.5.0rc1's benchmark, the easy set's planted
+  inversion of *S. paradoxus*'s chrIII, its side at the join chrIII's end, a
+  repeat chrVI's end shares, went unflagged so (its reversed fit 0.90).
+  ([#21](https://github.com/js2264/plexembler/pull/21))
 - **pypolca with conda**: under `-profile conda`, `mamba` or `micromamba`,
   pypolca 0.4.0 (nf-core's module) took conda's newest samtools, 1.24, which
   refuses its `samtools index -@ <file>` ("invalid thread count"): every

@@ -26,12 +26,27 @@ pairs miss by chance, in a part of the genome no polishing touched, is the
 same in every candidate, and leaves the choice alone, however thin the pairs.
 Without those numbers, a polishing is kept only if its QV beats the draft's
 by more than the tolerance.
+
+The rules of the scaffolding step (docs/plan.md, M3), each candidate a genome
+as ``plexembler finalize`` wrote it (its table of names, its AGP, its
+telomeres) with the scaffolder's joins scored (``plexembler junctions``):
+
+1. no unsupported join left in it, unless every candidate has some;
+2. the most chromosomes telomere to telomere, each of whose joins is
+   supported: a join too thin to judge cannot vouch for a chromosome, and two
+   chromosomes that each kept one telomere, joined end to end, would count as
+   one (on a real *S. pombe* assembly, chrI kept its left telomere alone and
+   chrII its right);
+3. the number of its scaffolds of ``--min-chromosome`` bases or more nearest
+   the species' ``n_chromosomes``, a rule left out when it is unknown;
+4. the longest scaffold N50, the organelles left out.
 """
 
 from __future__ import annotations
 
 import csv
 import gzip
+import itertools
 import logging
 import math
 import re
@@ -39,11 +54,12 @@ import shutil
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import cast
 
 logger = logging.getLogger(__name__)
 
 #: The steps that have rules.
-STEPS = ("assembly", "polish")
+STEPS = ("assembly", "polish", "scaffold")
 
 #: BUSCO's one-line summary: C:98.5%[S:97.9%,D:0.6%],F:0.3%,M:1.2%,n:2137
 _BUSCO_LINE = re.compile(
@@ -86,11 +102,12 @@ class Candidate:
     """A candidate of a step: its name, its sequence, and its numbers."""
 
     name: str
-    fasta: Path
+    fasta: Path | None
     busco: Busco | None = None
     qv: float | None = None
     stats: dict[str, float] = field(default_factory=dict)
     kmers: KmerChange | None = None
+    layout: Layout | None = None
 
     @property
     def contigs(self) -> float | None:
@@ -216,6 +233,93 @@ def read_gfastats(path: Path) -> dict[str, float]:
     return stats
 
 
+@dataclass
+class Layout:
+    """A scaffolding candidate's genome, as ``plexembler finalize`` wrote it:
+    its nuclear sequences' lengths, its chromosomes, the verdict on each join
+    inside each sequence, and its telomeres (``both``, ``left``, ``right`` or
+    ``none``)."""
+
+    lengths: dict[str, int] = field(default_factory=dict)
+    chromosomes: list[str] = field(default_factory=list)
+    joins: dict[str, list[str]] = field(default_factory=dict)
+    telomeres: dict[str, str] = field(default_factory=dict)
+
+    def verdicts(self) -> list[str]:
+        return [verdict for joins in self.joins.values() for verdict in joins]
+
+    @property
+    def unsupported(self) -> int:
+        return self.verdicts().count("unsupported")
+
+    @property
+    def t2t(self) -> int:
+        """Its chromosomes with a telomere at each end, each join in them supported."""
+        return sum(
+            self.telomeres.get(name) == "both"
+            and all(v == "supported" for v in self.joins.get(name, []))
+            for name in self.chromosomes
+        )
+
+    def long(self, min_chromosome: int) -> int:
+        return sum(length >= min_chromosome for length in self.lengths.values())
+
+    @property
+    def n50(self) -> int:
+        lengths = sorted(self.lengths.values(), reverse=True)
+        half, total = sum(lengths) / 2, 0
+        for length in lengths:
+            total += length
+            if total >= half:
+                return length
+        return 0
+
+
+def _rows(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle, delimiter="\t"))
+
+
+def read_layout(
+    names: Path, agp: Path | None, telomeres: Path | None, joins: Path | None
+) -> Layout:
+    """A candidate's genome: its table of names, and its AGP (in the new
+    names), telomeres and the scaffolder's joins scored, each optional.
+
+    A join of the AGP is two consecutive pieces of one sequence; its verdict is
+    the joins table's for those two contigs (``NA`` when it has none).
+    """
+    layout = Layout()
+    for row in _rows(names):
+        if row["role"] == "organelle":
+            continue
+        layout.lengths[row["name"]] = int(row["length_bp"])
+        if row["role"] == "chromosome":
+            layout.chromosomes.append(row["name"])
+    verdicts: dict[tuple[str, str], str] = {}
+    if joins is not None:
+        for row in _rows(joins):
+            pair = (row["left_contig"], row["right_contig"])
+            verdicts[pair] = verdicts[pair[::-1]] = row["verdict"]
+    if agp is not None:
+        pieces: dict[str, list[str]] = {}
+        with agp.open(encoding="utf-8") as handle:
+            for line in handle:
+                fields = line.rstrip("\n").split("\t")
+                if line.startswith("#") or len(fields) < 9 or fields[4] in ("N", "U"):
+                    continue
+                pieces.setdefault(fields[0], []).append(fields[5])
+        for name, contigs in pieces.items():
+            layout.joins[name] = [
+                verdicts.get((left, right), "NA")
+                for left, right in itertools.pairwise(contigs)
+            ]
+    if telomeres is not None:
+        for row in _rows(telomeres):
+            layout.telomeres[row["sequence"]] = row["telomeres"]
+    return layout
+
+
 def _cell_path(cell: str, folder: Path) -> Path | None:
     cell = cell.strip()
     if cell in _EMPTY:
@@ -229,8 +333,9 @@ def read_candidates(table: Path) -> list[Candidate]:
 
     The columns ``busco``, ``qv``, ``stats`` and ``kmers`` name a candidate's
     BUSCO summary, Merqury QV, gfastats summary and the k-mers it changed
-    (polishing), and may be empty, ``NA`` or missing. A relative path is read
-    from the table's folder.
+    (polishing), and ``names``, ``agp``, ``telomeres`` and ``joins`` a
+    scaffolding candidate's genome (``read_layout``); each may be empty, ``NA``
+    or missing. A relative path is read from the table's folder.
 
     Raises
     ------
@@ -242,15 +347,18 @@ def read_candidates(table: Path) -> list[Candidate]:
     candidates: list[Candidate] = []
     with table.open(encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
-        missing = {"candidate", "fasta"} - set(reader.fieldnames or [])
+        fields = set(reader.fieldnames or [])
+        missing = {"candidate"} - fields or (
+            {"fasta"} - fields if "names" not in fields else set()
+        )
         if missing:
             raise ValueError(f"{table}: no column {', '.join(sorted(missing))}")
         for row in reader:
             name = row["candidate"].strip()
             if any(c.name == name for c in candidates):
                 raise ValueError(f"{table}: the candidate {name!r} is there twice")
-            fasta = _cell_path(row["fasta"], folder)
-            if fasta is None:
+            fasta = _cell_path(row.get("fasta") or "", folder)
+            if fasta is None and _cell_path(row.get("names") or "", folder) is None:
                 raise ValueError(f"{table}: the candidate {name!r} has no sequence")
             candidate = Candidate(name, fasta)
             if busco := _cell_path(row.get("busco") or "", folder):
@@ -261,6 +369,13 @@ def read_candidates(table: Path) -> list[Candidate]:
                 candidate.stats = read_gfastats(stats)
             if kmers := _cell_path(row.get("kmers") or "", folder):
                 candidate.kmers = read_kmer_change(kmers)
+            if names := _cell_path(row.get("names") or "", folder):
+                candidate.layout = read_layout(
+                    names,
+                    _cell_path(row.get("agp") or "", folder),
+                    _cell_path(row.get("telomeres") or "", folder),
+                    _cell_path(row.get("joins") or "", folder),
+                )
             candidates.append(candidate)
     if not candidates:
         raise ValueError(f"{table}: no candidate")
@@ -378,6 +493,62 @@ def choose_polish(candidates: list[Candidate], qv_tolerance: float = 0.0) -> Cho
     return Choice(draft, "no polishing raised the QV")
 
 
+def _fewest(
+    candidates: list[Candidate], value: Callable[[Candidate], float]
+) -> list[Candidate]:
+    best = min(value(c) for c in candidates)
+    return [c for c in candidates if value(c) == best]
+
+
+def choose_scaffold(
+    candidates: list[Candidate],
+    keep: str | None = None,
+    n_chromosomes: int | None = None,
+    min_chromosome: int = 100_000,
+) -> Choice:
+    """The scaffolding kept, by the rules of the module's docstring.
+
+    Raises
+    ------
+    ValueError
+        When ``keep`` names no candidate, or a candidate has no genome's table.
+    """
+    for candidate in candidates:
+        if candidate.layout is None:
+            raise ValueError(f"the candidate {candidate.name!r} has no table of names")
+    if keep is not None:
+        return choose_assembly(candidates, keep)
+    if len(candidates) == 1:
+        return Choice(candidates[0], "the only candidate")
+
+    def layout(candidate: Candidate) -> Layout:
+        return cast(Layout, candidate.layout)
+
+    left = [c for c in candidates if layout(c).unsupported == 0] or candidates
+    if len(left) == 1:
+        return Choice(left[0], "no unsupported join")
+    rules: list[tuple[str, Callable[[Candidate], float]]] = [
+        (
+            "the most chromosomes telomere to telomere, their joins supported",
+            lambda c: -layout(c).t2t,
+        ),
+    ]
+    if n_chromosomes is not None:
+        rules.append(
+            (
+                f"its scaffolds of {min_chromosome} bases or more nearest "
+                f"n_chromosomes ({n_chromosomes})",
+                lambda c: abs(layout(c).long(min_chromosome) - n_chromosomes),
+            )
+        )
+    rules.append(("the longest scaffold N50", lambda c: -layout(c).n50))
+    for reason, value in rules:
+        left = _fewest(left, value)
+        if len(left) == 1:
+            return Choice(left[0], reason)
+    return Choice(left[0], "a tie on every rule: the first candidate")
+
+
 def copy_sequence(source: Path, output: Path) -> None:
     """Copy a FASTA to ``output``, gzipped when its name ends in .gz."""
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -428,17 +599,43 @@ COLUMNS: list[tuple[str, Callable[[Candidate], str]]] = [
 ]
 
 
+def scaffold_columns(
+    min_chromosome: int, n_chromosomes: int | None
+) -> list[tuple[str, Callable[[Candidate], str]]]:
+    """The scaffolding step's columns: each candidate's genome."""
+
+    def of(value: Callable[[Layout], float | int]) -> Callable[[Candidate], str]:
+        return lambda c: _number(value(c.layout), 0) if c.layout else "NA"
+
+    return [
+        ("sequences", of(lambda g: len(g.lengths))),
+        ("chromosomes", of(lambda g: len(g.chromosomes))),
+        ("long_scaffolds", of(lambda g: g.long(min_chromosome))),
+        ("n_chromosomes", lambda _c: _number(n_chromosomes, 0)),
+        ("t2t", of(lambda g: g.t2t)),
+        ("joins", of(lambda g: len(g.verdicts()))),
+        ("unsupported_joins", of(lambda g: g.unsupported)),
+        ("thin_joins", of(lambda g: g.verdicts().count("thin"))),
+        ("scaffold_n50", of(lambda g: g.n50)),
+        ("total_length", of(lambda g: sum(g.lengths.values()))),
+    ]
+
+
 def write_selection(
-    candidates: Iterable[Candidate], choice: Choice, table: Path
+    candidates: Iterable[Candidate],
+    choice: Choice,
+    table: Path,
+    columns: list[tuple[str, Callable[[Candidate], str]]] | None = None,
 ) -> None:
     """The table of candidates: their numbers, the one kept and why."""
+    columns = COLUMNS if columns is None else columns
     with table.open("w", encoding="utf-8") as sink:
-        header = ["candidate", "kept", *(name for name, _ in COLUMNS), "reason"]
+        header = ["candidate", "kept", *(name for name, _ in columns), "reason"]
         sink.write("\t".join(header) + "\n")
         for candidate in candidates:
             kept = candidate is choice.kept
             cells = [candidate.name, "yes" if kept else "no"]
-            cells += [fill(candidate) for _, fill in COLUMNS]
+            cells += [fill(candidate) for _, fill in columns]
             cells.append(choice.reason if kept else "")
             sink.write("\t".join(cells) + "\n")
 
@@ -449,6 +646,7 @@ def write_multiqc(
     species: str,
     step: str,
     table: Path,
+    min_chromosome: int = 100_000,
 ) -> None:
     """MultiQC's custom content: a row per candidate, ``<species>_<candidate>``.
 
@@ -464,9 +662,24 @@ def write_multiqc(
         "# pconfig:",
         f"#     id: 'plexembler_{step}_selection_table'",
         "#     namespace: 'plexembler'",
-        "Sample\tKept\tBUSCO single (%)\tBUSCO duplicated (%)\tQV\tContigs\tContig N50"
-        "\tK-mers fixed\tK-mers introduced",
     ]
+    if step == "scaffold":
+        lines.append(
+            "Sample\tKept\tChromosome-length scaffolds\tT2T\tJoins\tThin joins\tScaffold N50"
+        )
+        for c in candidates:
+            g = cast(Layout, c.layout)
+            lines.append(
+                f"{species}_{c.name}\t{'yes' if c is choice.kept else 'no'}\t"
+                f"{g.long(min_chromosome)}\t{g.t2t}\t{len(g.verdicts())}\t"
+                f"{g.verdicts().count('thin')}\t{g.n50}"
+            )
+        table.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return
+    lines.append(
+        "Sample\tKept\tBUSCO single (%)\tBUSCO duplicated (%)\tQV\tContigs\tContig N50"
+        "\tK-mers fixed\tK-mers introduced"
+    )
     for c in candidates:
         lines.append(
             "\t".join(
@@ -487,12 +700,17 @@ def write_multiqc(
 
 
 def output_paths(outdir: Path, prefix: str, step: str) -> dict[str, Path]:
-    """The paths ``plexembler select`` writes, by what they hold."""
-    return {
+    """The paths ``plexembler select`` writes, by what they hold: the kept
+    sequence, but for the scaffolding step, whose kept genome is finished
+    again by ``plexembler finalize``."""
+    paths = {
         "fasta": outdir / f"{prefix}.{step}.fa.gz",
         "table": outdir / f"{prefix}.{step}.selection.tsv",
         "multiqc": outdir / f"{prefix}.{step}_selection_mqc.tsv",
     }
+    if step == "scaffold":
+        del paths["fasta"]
+    return paths
 
 
 def select(
@@ -503,6 +721,8 @@ def select(
     keep: str | None = None,
     busco_tolerance: float = 0.5,
     qv_tolerance: float = 1.0,
+    n_chromosomes: int | None = None,
+    min_chromosome: int = 100_000,
 ) -> Choice:
     """Read a step's candidates, keep one, and write the outputs.
 
@@ -519,11 +739,48 @@ def select(
     if step not in STEPS:
         raise ValueError(f"no rules for the step {step!r}: {', '.join(STEPS)}")
     candidates = read_candidates(table)
+    paths = output_paths(outdir, prefix, step)
+    if step == "scaffold":
+        choice = choose_scaffold(candidates, keep, n_chromosomes, min_chromosome)
+        columns = scaffold_columns(min_chromosome, n_chromosomes)
+        write_selection(candidates, choice, paths["table"], columns)
+        write_multiqc(
+            candidates, choice, prefix, step, paths["multiqc"], min_chromosome
+        )
+        for candidate in candidates:
+            genome = cast(Layout, candidate.layout)
+            logger.info(
+                "%s: %d sequences, %d of %d bases or more (n_chromosomes %s); "
+                "%d T2T, their joins supported; %d joins, %d unsupported, %d "
+                "thin; scaffold N50 %d",
+                candidate.name,
+                len(genome.lengths),
+                genome.long(min_chromosome),
+                min_chromosome,
+                _number(n_chromosomes, 0),
+                genome.t2t,
+                len(genome.verdicts()),
+                genome.unsupported,
+                genome.verdicts().count("thin"),
+                genome.n50,
+            )
+        logger.info("Kept %s for %s: %s", choice.kept.name, prefix, choice.reason)
+        found = cast(Layout, choice.kept.layout).long(min_chromosome)
+        if n_chromosomes is not None and found != n_chromosomes:
+            logger.warning(
+                "%s: %d scaffolds of %d bases or more, where n_chromosomes is %d",
+                prefix,
+                found,
+                min_chromosome,
+                n_chromosomes,
+            )
+        return choice
     if step == "polish":
         choice = choose_polish(candidates, qv_tolerance)
     else:
         choice = choose_assembly(candidates, keep, busco_tolerance, qv_tolerance)
-    paths = output_paths(outdir, prefix, step)
+    if choice.kept.fasta is None:
+        raise ValueError(f"the candidate {choice.kept.name!r} kept has no sequence")
     copy_sequence(choice.kept.fasta, paths["fasta"])
     write_selection(candidates, choice, paths["table"])
     write_multiqc(candidates, choice, prefix, step, paths["multiqc"])

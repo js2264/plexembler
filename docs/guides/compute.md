@@ -25,8 +25,7 @@ nextflow run js2264/plexembler -profile docker -c workstation.config \
 ```
 
 With an NVIDIA GPU and the NVIDIA container toolkit, add `gpu` to the profile:
-the steps labelled `process_gpu` (instaGRAAL's MCMC mode, Helixer,
-`dorado polish`) get it (`--gpus all` for Docker, `--nv` for Apptainer).
+the steps labelled `process_gpu` (Helixer, `dorado polish`) get it (`--gpus all` for Docker, `--nv` for Apptainer).
 
 ## On a SLURM cluster
 
@@ -103,8 +102,11 @@ species and library), each task within 4 CPUs and 12 GB:
 nf-core's labels size a step for far larger genomes. On a cluster a request
 holds a job in the queue and counts against its share whether used or not, so
 the steps below ask for less than their label (`conf/base.config`); memory
-doubles on a retry. For genomes much larger than a yeast's, raise them in a
-config of your own (`withName` blocks).
+doubles on a retry. A task is retried once when it was killed (exit status
+130 to 145, as for its memory or its time), and when Docker or Podman
+failed to start it (125), as when the download of its image was cut off.
+For genomes much larger than a yeast's, raise them in a config of your own
+(`withName` blocks).
 
 | Step | Asks for | Measured peak (4 CPUs at most) |
 |---|---|---|
@@ -125,9 +127,7 @@ config of your own (`withName` blocks).
 
 | Step | What it needs | When it runs |
 |---|---|---|
-| FCS-GX (foreign DNA) | its database, about 500 GB, best held in memory | when `--fcsgx_db` is given |
 | InterProScan | its database, about 100 GB | when `--interproscan_db` is given |
-| instaGRAAL, `--instagraal_mode default` | an NVIDIA GPU | `cpu` mode needs none |
 | Helixer, `dorado polish` | a GPU, for speed | optional steps |
 
 These come with their milestones ([implementation plan](../plan.md)). Databases

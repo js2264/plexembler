@@ -29,6 +29,18 @@ output:
       type: file
       description: |
         Each library's split. Structure: [ val(meta), path(tsv) ]
+  - split:
+      type: file
+      description: |
+        Each library's split, every number. Structure: [ val(meta), path(json) ]
+  - reads:
+      type: file
+      description: |
+        Each pooled library, its runs as one pair of files, which Salmon quantifies. Structure: [ val(meta), [ path(R1), path(R2) ] ]
+  - genomes:
+      type: file
+      description: |
+        Each pool's genomes, as one plain FASTA (meta.pool). Structure: [ val(meta), path(fasta) ]
   - multiqc_files:
       type: file
       description: |

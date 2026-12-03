@@ -1,0 +1,79 @@
+nextflow_process {
+
+    name "Test process PLEXEMBLER_CENTROMERES"
+    script "../main.nf"
+    process "PLEXEMBLER_CENTROMERES"
+
+    tag "modules"
+    tag "modules_local"
+    tag "plexembler"
+    tag "plexembler/centromeres"
+
+    test("three chromosomes, their centromeres clustered") {
+
+        when {
+            process {
+                """
+                // Three chromosomes of 300 kb, their centromeres at 100, 150
+                // and 200 kb: the pairs between two of them near both
+                // centromeres, as the Rabl configuration holds them; the rest
+                // within a chromosome, or anywhere between two.
+                def random = new Random(1)
+                def names = ['sp1_chr01', 'sp1_chr02', 'sp1_chr03']
+                def centres = [100000, 150000, 200000]
+                def length = 300000
+                def lines = ['## pairs format v1.0']
+                names.each { name -> lines << '#chromsize: ' + name + ' ' + length }
+                (0..<20000).each { i ->
+                    def one = random.nextInt(3)
+                    def two = random.nextInt(3)
+                    def x = random.nextInt(length) + 1
+                    def y = random.nextInt(length) + 1
+                    if (one == two) {
+                        y = Math.max(1, Math.min(length, x + random.nextInt(40000) - 20000))
+                    } else if (random.nextDouble() < 0.3) {
+                        x = Math.max(1, Math.min(length, (centres[one] + random.nextGaussian() * 10000) as int))
+                        y = Math.max(1, Math.min(length, (centres[two] + random.nextGaussian() * 10000) as int))
+                    }
+                    lines << ['r' + i, names[one], x, names[two], y, '+', '-'].join('\\t')
+                }
+                def pairs = file("\${launchDir}/sp1.pairs")
+                pairs.text = lines.join('\\n') + '\\n'
+                input[0] = [ [ id: 'sp1' ], pairs, [], [] ]
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.table[0][1]).readLines().drop(1).collect { line -> line.split('\t') }
+            assertAll(
+                { assert process.success },
+                { assert rows.size() == 3 },
+                { assert rows.every { row -> row[10] == 'centromere' } },
+                { assert rows.collect { row -> row[4] as int }.withIndex().every { position, index -> Math.abs(position - [100000, 150000, 200000][index]) <= 20000 } },
+                { assert path(process.out.bed[0][1]).readLines().size() == 3 },
+            )
+        }
+    }
+
+    test("a species' pairs - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id: 'sp1' ], file('${moduleDir}/main.nf'), [], file('${moduleDir}/meta.yml') ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.table.size() == 1 },
+                { assert path(process.out.table[0][1]).readLines()[0].endsWith('\tverdict') },
+            )
+        }
+    }
+}

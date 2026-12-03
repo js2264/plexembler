@@ -87,9 +87,23 @@ _QUIET = click.option(
 @click.command_panel("Contigs", commands=["rename", "select", "screen"])
 @click.command_panel(
     "Genomes",
-    commands=["finalize", "junctions", "genes", "expression", "closest", "dotplot"],
+    commands=[
+        "finalize",
+        "agp",
+        "junctions",
+        "telomeres",
+        "centromeres",
+        "ploidy",
+        "genes",
+        "code",
+        "mito",
+        "functions",
+        "expression",
+        "closest",
+        "dotplot",
+    ],
 )
-@click.command_panel("Reports", commands=["report", "browser"])
+@click.command_panel("Reports", commands=["report", "pool-report", "browser"])
 @click.command_panel("Reads", commands=["digest"])
 @click.command_panel("Pools", commands=["ani", "split"])
 def cli() -> None:
@@ -295,7 +309,7 @@ def rename(
 @click.option(
     "-s",
     "--step",
-    type=click.Choice(["assembly", "polish"]),
+    type=click.Choice(["assembly", "polish", "scaffold"]),
     default="assembly",
     show_default=True,
     help="The step whose candidates these are, which sets the rules.",
@@ -333,6 +347,20 @@ def rename(
     show_default=True,
     help="QVs within this many units of the best are a tie.",
 )
+@click.option(
+    "--n-chromosomes",
+    type=click.IntRange(1),
+    help="The scaffolding step: the species' chromosomes, as the samplesheet gives "
+    "them; without it, the rule they set is left out.",
+)
+@click.option(
+    "--min-chromosome",
+    type=click.IntRange(1),
+    default=100_000,
+    show_default=True,
+    help="The scaffolding step: the shortest scaffold that counts as a chromosome's "
+    "length, in bases.",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -344,6 +372,8 @@ def select_command(
     keep: str | None,
     busco_tolerance: float,
     qv_tolerance: float,
+    n_chromosomes: int | None,
+    min_chromosome: int,
     force: bool,
     verbose: bool,
     quiet: bool,
@@ -360,12 +390,22 @@ def select_command(
         "keep": keep,
         "busco_tolerance": busco_tolerance,
         "qv_tolerance": qv_tolerance,
+        "n_chromosomes": n_chromosomes,
+        "min_chromosome": min_chromosome,
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
             select(
-                candidates, outdir, prefix, step, keep, busco_tolerance, qv_tolerance
+                candidates,
+                outdir,
+                prefix,
+                step,
+                keep,
+                busco_tolerance,
+                qv_tolerance,
+                n_chromosomes,
+                min_chromosome,
             )
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error
@@ -509,6 +549,14 @@ def ani_command(
     show_default=True,
     help="The gzip level of the FASTQ files.",
 )
+@click.option(
+    "--write",
+    type=click.Choice(["reads", "alignments", "none"]),
+    default=None,
+    help="What is written of each species' pairs: reads (FASTQ, holding pairs out), "
+    "alignments (SAM of its own sequences) or none (the tables alone). "
+    "[default: alignments for rnaseq, reads otherwise]",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -523,6 +571,7 @@ def split_command(
     holdout: float,
     dedup: bool,
     compress_level: int,
+    write: str | None,
     force: bool,
     verbose: bool,
     quiet: bool,
@@ -542,6 +591,7 @@ def split_command(
         "holdout": holdout,
         "dedup": dedup,
         "compress_level": compress_level,
+        "write": write,
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
@@ -557,6 +607,7 @@ def split_command(
                     holdout,
                     dedup,
                     compress_level,
+                    write,
                 )
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error
@@ -966,6 +1017,69 @@ def finalize_command(
             raise click.ClickException(str(error)) from error
 
 
+@cli.command(name="agp", context_settings=CONTEXT_SETTINGS)
+@click.argument("layout", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "-c",
+    "--contigs",
+    required=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="The contigs the layout lays out, plain or gzipped FASTA.",
+)
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the AGP, the scaffolds and the log.",
+)
+@click.option(
+    "--gap",
+    type=click.IntRange(1),
+    default=100,
+    show_default=True,
+    help="instaGRAAL's layout: the gap between two components, in bases.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def agp_command(
+    layout: Path,
+    contigs: Path,
+    prefix: str,
+    outdir: Path,
+    gap: int,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Write a scaffolder's layout as an AGP, and its scaffolds, checked against the contigs."""
+    from .agp import lay_out, write_outputs
+
+    _refuse_existing([outdir / f"{prefix}.{kind}" for kind in ("agp", "fa.gz")], force)
+    parameters = {
+        "layout": layout,
+        "contigs": contigs,
+        "prefix": prefix,
+        "outdir": outdir,
+        "gap": gap,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            scaffolds, sequences = lay_out(layout, contigs, gap)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+        write_outputs(scaffolds, sequences, outdir, prefix)
+
+
 @cli.command(name="junctions", context_settings=CONTEXT_SETTINGS)
 @click.argument("pairs", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option(
@@ -1017,6 +1131,22 @@ def finalize_command(
     help="The pairs are on the AGP's contigs: each mate is placed on its scaffold "
     "through the AGP (a scaffolder's joins, before the genome is written).",
 )
+@click.option(
+    "-t",
+    "--telomeres",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="The AGP's contigs' telomeres (plexembler telomeres' table): a join "
+    "between two contig ends that each hold a telomere joins two chromosome "
+    "ends, and is unsupported whatever its pairs.",
+)
+@click.option(
+    "-c",
+    "--centromeres",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="The scaffolds' centromeres (plexembler centromeres' table, on the same "
+    "pairs and AGP): a scaffold holding two is two chromosomes joined, and the "
+    "join between them likeliest their fusion is unsupported.",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -1029,12 +1159,16 @@ def junctions_command(
     min_ratio: float,
     min_expected: float,
     contigs: bool,
+    telomeres: Path | None,
+    centromeres: Path | None,
     force: bool,
     verbose: bool,
     quiet: bool,
 ) -> None:
     """Score each join of a genome's scaffolds by the Hi-C pairs across it."""
+    from .centromeres import read_table as read_centromeres
     from .junctions import score, write_outputs
+    from .telomeres import read_table
 
     _refuse_existing([outdir / f"{prefix}.junctions.tsv"], force)
     parameters = {
@@ -1046,19 +1180,55 @@ def junctions_command(
         "min_ratio": min_ratio,
         "min_expected": min_expected,
         "contigs": contigs,
+        "telomeres": telomeres,
+        "centromeres": centromeres,
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
-            found = score(agp, pairs, window, min_ratio, min_expected, contigs)
+            ends = read_table(telomeres) if telomeres else None
+            centres = read_centromeres(centromeres) if centromeres else None
+            found = score(
+                agp, pairs, window, min_ratio, min_expected, contigs, ends, centres
+            )
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error
         write_outputs(found, outdir, prefix)
         for junction in found:
             if junction.verdict != "unsupported":
                 continue
+            if junction.centromeres == "cut":
+                logger.warning(
+                    "%s: the join of %s and %s at %d lies between the scaffold's two "
+                    "centromeres, the likeliest fusion there: %d pairs across, "
+                    "%.0f expected",
+                    junction.scaffold,
+                    junction.left.name,
+                    junction.right.name,
+                    junction.left.end,
+                    junction.observed,
+                    junction.expected,
+                )
+                continue
+            if junction.telomeres:
+                logger.warning(
+                    "%s: the join of %s and %s at %d joins two chromosome ends, "
+                    "a telomere on each side (%d and %d bases): %d pairs across, "
+                    "%.0f expected",
+                    junction.scaffold,
+                    junction.left.name,
+                    junction.right.name,
+                    junction.left.end,
+                    junction.left_telomere,
+                    junction.right_telomere,
+                    junction.observed,
+                    junction.expected,
+                )
+                continue
             flipped = ""
-            if junction.ratio >= min_ratio:
+            # Judged on another orientation: the join's own ratio passed, or
+            # was too thin to tell (NaN).
+            if junction.flip and not junction.ratio < min_ratio:
                 reversed_ = {
                     "left": junction.left.name,
                     "right": junction.right.name,
@@ -1078,6 +1248,226 @@ def junctions_command(
                 junction.expected,
                 flipped,
             )
+
+
+@cli.command(name="telomeres", context_settings=CONTEXT_SETTINGS)
+@click.argument("fasta", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the tables, the tracts' BED and the log.",
+)
+@click.option(
+    "-r",
+    "--repeat",
+    help="The species' telomeric repeat, its unit (TTAGGG): the samplesheet's "
+    "telomere_repeat.",
+)
+@click.option(
+    "-e",
+    "--explore",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="tidk explore's table: its candidate repeats, tried with a few known ones, "
+    "the one whose tracts point outwards at the most sequence ends chosen. Or a "
+    "telomere_repeat.tsv of plexembler telomeres, whose chosen repeat is taken.",
+)
+@click.option(
+    "--min-length",
+    type=click.IntRange(1),
+    default=50,
+    show_default=True,
+    help="The shortest tract of the repeat, in bases.",
+)
+@click.option(
+    "--cap",
+    type=click.IntRange(0),
+    default=100,
+    show_default=True,
+    help="How far from a sequence's end its telomere may start, in bases (a ragged end).",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def telomeres_command(
+    fasta: Path,
+    prefix: str,
+    outdir: Path,
+    repeat: str | None,
+    explore: Path | None,
+    min_length: int,
+    cap: int,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Find the telomeres of each sequence: at its ends, and inside it."""
+    from .telomeres import read_candidates, scan, write_outputs
+
+    if repeat and explore:
+        raise click.UsageError("--repeat and --explore: give one, or neither")
+    outputs = [
+        outdir / f"{prefix}.{name}"
+        for name in ("telomeres.tsv", "telomeres.bed", "telomere_repeat.tsv")
+    ]
+    if explore and any(explore.resolve() == path.resolve() for path in outputs):
+        raise click.UsageError(f"--explore {explore} is one of the outputs: move it")
+    _refuse_existing(outputs, force)
+    parameters = {
+        "fasta": fasta,
+        "prefix": prefix,
+        "outdir": outdir,
+        "repeat": repeat,
+        "explore": explore,
+        "min_length": min_length,
+        "cap": cap,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            given, explored = read_candidates(explore) if explore else (repeat, [])
+            source = explore.name if explore else "given"
+            found, candidates = scan(fasta, given, explored, cap, min_length, source)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+        write_outputs(found, candidates, outdir, prefix)
+
+
+@cli.command(name="centromeres", context_settings=CONTEXT_SETTINGS)
+@click.argument("pairs", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the table of centromeres, its BED and the log.",
+)
+@click.option(
+    "-a",
+    "--agp",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="The pairs are on this AGP's contigs: each mate is placed on its "
+    "scaffold through it, and the scaffolds are searched (a scaffolder's, "
+    "before the genome is written).",
+)
+@click.option(
+    "-n",
+    "--names",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="The genome's table of names (plexembler finalize's): its chromosomes "
+    "are searched.",
+)
+@click.option(
+    "--min-length",
+    type=click.IntRange(1),
+    default=100_000,
+    show_default=True,
+    help="Without --names, the shortest sequence searched, in bases.",
+)
+@click.option(
+    "-r",
+    "--resolution",
+    type=click.IntRange(1_000),
+    default=10_000,
+    show_default=True,
+    help="The finest bins, in bases: coarser ones (2 and 5 times) are tried when "
+    "its centromeres do not agree, and a large genome is binned coarser.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def centromeres_command(
+    pairs: Path,
+    prefix: str,
+    outdir: Path,
+    agp: Path | None,
+    names: Path | None,
+    min_length: int,
+    resolution: int,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Find each chromosome's centromere, from its Hi-C contacts with the others."""
+    from .centromeres import MIN_AGREE, find, read_chromosomes, write_outputs
+
+    _refuse_existing(
+        [outdir / f"{prefix}.centromeres.{kind}" for kind in ("tsv", "bed")], force
+    )
+    parameters = {
+        "pairs": pairs,
+        "prefix": prefix,
+        "outdir": outdir,
+        "agp": agp,
+        "names": names,
+        "min_length": min_length,
+        "resolution": resolution,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            chromosomes = read_chromosomes(names) if names else None
+            kept, tried = find(pairs, resolution, agp, chromosomes, min_length)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+        write_outputs(kept, outdir, prefix, tried)
+        if kept is None:
+            logger.warning(
+                "%s: no centromere found: %s",
+                prefix,
+                "; ".join(
+                    f"at {search.resolution // 1_000} kb, the centromeres' mean "
+                    f"agreement {search.agree:.2f} (of {MIN_AGREE} needed), their "
+                    f"mean enrichment {search.enrichment:.2f}, the shuffled map's "
+                    f"{search.null:.2f}"
+                    for search in tried
+                )
+                + " (too few pairs, or cells out of the Rabl configuration)"
+                if tried
+                else "fewer than two sequences to search",
+            )
+            return
+        found = [c for c in kept.centromeres if c.verdict != "uncertain"]
+        logger.info(
+            "%s: %d centromeres of %d sequences, in bins of %d kb",
+            prefix,
+            len(found),
+            len(kept.centromeres),
+            kept.resolution // 1_000,
+        )
+        for centromere in kept.centromeres:
+            if centromere.verdict == "dicentric":
+                logger.warning(
+                    "%s: a second centromere at %s, its peak %.2f of the first's "
+                    "(at %s): two chromosomes joined",
+                    centromere.sequence,
+                    f"{centromere.second_position:,}",
+                    centromere.second_peak,
+                    f"{centromere.position:,}",
+                )
+            elif centromere.verdict == "uncertain":
+                logger.warning(
+                    "%s: its centromere uncertain, at %s: %.0f %% of the other "
+                    "sequences agree",
+                    centromere.sequence,
+                    f"{centromere.position:,}",
+                    100 * centromere.agree,
+                )
 
 
 @cli.command(name="genes", context_settings=CONTEXT_SETTINGS)
@@ -1159,6 +1549,335 @@ def _labels(
     return labels
 
 
+@cli.command(name="ploidy", context_settings=CONTEXT_SETTINGS)
+@click.argument("names", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the tables, the verdicts' JSON and the log.",
+)
+@click.option(
+    "-d",
+    "--depth",
+    "depth",
+    multiple=True,
+    callback=_labels,
+    help="A library's depth in windows of the genome, SOURCE=FILE (mosdepth "
+    "--by's regions.bed.gz): each sequence's copies.",
+)
+@click.option(
+    "-c",
+    "--calls",
+    "calls",
+    multiple=True,
+    callback=_labels,
+    help="A caller's variants on the genome, SOURCE=VCF, each sample's AD in it "
+    "(Clair3's, bcftools'): the heterozygous sites' allele balance.",
+)
+@click.option(
+    "-s",
+    "--smudgeplot",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Smudgeplot's report (smudge_report.tsv): the smudge holding the most "
+    "k-mer pairs.",
+)
+@click.option(
+    "--ploidy",
+    "declared",
+    type=click.IntRange(1),
+    help="The species' ploidy, the samplesheet's: the copies are counted with "
+    "it, and each estimate is checked against it. Without it, the allele "
+    "balance's.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def ploidy_command(
+    names: Path,
+    prefix: str,
+    outdir: Path,
+    depth: dict[str, str],
+    calls: dict[str, str],
+    smudgeplot: Path | None,
+    declared: int | None,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Weigh a species' ploidy, heterozygosity and aneuploidy, from its reads on
+    its genome: copies from depth, allele balance, Smudgeplot."""
+    from .ploidy import (
+        judge,
+        read_sequences,
+        read_sites,
+        read_smudgeplot,
+        read_windows,
+        write_outputs,
+    )
+
+    if not depth and not calls and smudgeplot is None:
+        raise click.UsageError("Give --depth, --calls or --smudgeplot.")
+    _refuse_existing(
+        [outdir / f"{prefix}.{kind}" for kind in ("ploidy.tsv", "ploidy.json")],
+        force,
+    )
+    parameters = {
+        "names": names,
+        "prefix": prefix,
+        "outdir": outdir,
+        "depth": ",".join(f"{k}={v}" for k, v in depth.items()),
+        "calls": ",".join(f"{k}={v}" for k, v in calls.items()),
+        "smudgeplot": smudgeplot,
+        "ploidy": declared,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            sequences = read_sequences(names)
+            windows = {k: read_windows(Path(v)) for k, v in depth.items()}
+            sites = {k: read_sites(Path(v)) for k, v in calls.items()}
+            smudge = read_smudgeplot(smudgeplot) if smudgeplot else None
+            found = judge(prefix, sequences, windows, sites, smudge, declared)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+        write_outputs(found, outdir, prefix)
+        for balance in found.balances:
+            logger.info(
+                "%s: %s heterozygous sites, %.3f per kb: %s",
+                balance.source,
+                f"{len(balance.sites):,}",
+                balance.per_kb,
+                "haploid, or homozygous"
+                if not balance.fits
+                else f"ploidy {balance.ploidy} (BIC "
+                + ", ".join(f"{f.ploidy}: {f.bic:,.0f}" for f in balance.fits)
+                + ")",
+            )
+        if smudge is not None:
+            logger.info(
+                "Smudgeplot: %s, %.0f %% of the k-mer pairs: ploidy %d",
+                smudge.name,
+                100 * smudge.share,
+                smudge.ploidy,
+            )
+        elif smudgeplot is not None:
+            logger.info("Smudgeplot: no smudge")
+        estimates = [(b.source, b.ploidy) for b in found.balances]
+        if smudge is not None:
+            estimates.append(("Smudgeplot", smudge.ploidy))
+        if declared is not None:
+            for source, ploidy in estimates:
+                if ploidy == 1 and declared > 1:
+                    logger.info(
+                        "%s: %s finds no heterozygosity: homozygous, as a "
+                        "ploidy of %d can be, or haploid",
+                        prefix,
+                        source,
+                        declared,
+                    )
+                elif ploidy != declared:
+                    logger.warning(
+                        "%s: %s says ploidy %d, where the samplesheet gives %d",
+                        prefix,
+                        source,
+                        ploidy,
+                        declared,
+                    )
+        for copies in found.copies:
+            logger.info(
+                "%s: the chromosomes' median depth, %.1f, taken as %s",
+                copies.source,
+                copies.median,
+                "1 copy" if found.ploidy == 1 else f"{found.ploidy} copies",
+            )
+        for sequence in found.aneuploid:
+            logger.warning(
+                "%s: %s, %s copies where the genome has %d",
+                sequence.name,
+                found.aneuploidy(sequence.name),
+                " and ".join(
+                    f"{c.copies[sequence.name]:.2f} ({c.source})"
+                    for c in found.copies
+                    if sequence.name in c.copies
+                ),
+                found.ploidy,
+            )
+        for sequence in found.sequences:
+            if sequence.role == "organelle":
+                for copies in found.copies:
+                    if sequence.name in copies.copies:
+                        logger.info(
+                            "%s: %.1f copies per cell (%s)",
+                            sequence.name,
+                            copies.copies[sequence.name],
+                            copies.source,
+                        )
+
+
+@cli.command(name="code", context_settings=CONTEXT_SETTINGS)
+@click.argument("codetta", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the table and the log.",
+)
+@click.option(
+    "-g",
+    "--genetic-code",
+    type=click.Choice([str(c) for c in GENETIC_CODES]),
+    help="The genetic code the samplesheet gives, checked against the inference.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def code_command(
+    codetta: Path,
+    prefix: str,
+    outdir: Path,
+    genetic_code: str | None,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Name NCBI's translation table that Codetta's inferred genetic code fits."""
+    from .code import infer
+
+    _refuse_existing([outdir / f"{prefix}.genetic_code.tsv"], force)
+    parameters = {
+        "codetta": codetta,
+        "prefix": prefix,
+        "outdir": outdir,
+        "genetic_code": genetic_code,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            infer(codetta, outdir, prefix, int(genetic_code) if genetic_code else None)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+
+
+@cli.command(name="mito", context_settings=CONTEXT_SETTINGS)
+@click.argument(
+    "masterfile", type=click.Path(exists=True, dir_okay=False, path_type=Path)
+)
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs and starts every gene's name.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the GFF3, the table of genes and the log.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def mito_command(
+    masterfile: Path,
+    prefix: str,
+    outdir: Path,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Write the mitochondrial genes MFannot found as GFF3 and a table."""
+    from .mito import annotate
+
+    _refuse_existing([outdir / f"{prefix}.mito.gff3"], force)
+    parameters = {
+        "masterfile": masterfile,
+        "prefix": prefix,
+        "outdir": outdir,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            annotate(masterfile, outdir, prefix)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+
+
+@cli.command(name="functions", context_settings=CONTEXT_SETTINGS)
+@click.option(
+    "-e",
+    "--eggnog",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="eggNOG-mapper's annotations (.emapper.annotations).",
+)
+@click.option(
+    "-i",
+    "--interproscan",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="InterProScan's table (TSV).",
+)
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_species,
+    help="The species' ID, which names the outputs.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the table of functions and the log.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def functions_command(
+    eggnog: Path | None,
+    interproscan: Path | None,
+    prefix: str,
+    outdir: Path,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Gather each gene's functions, eggNOG-mapper's and InterProScan's, in a table."""
+    from .functions import annotate
+
+    _refuse_existing([outdir / f"{prefix}.functions.tsv"], force)
+    parameters = {
+        "eggnog": eggnog,
+        "interproscan": interproscan,
+        "prefix": prefix,
+        "outdir": outdir,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            annotate(outdir, prefix, eggnog, interproscan)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+
+
 @cli.command(name="expression", context_settings=CONTEXT_SETTINGS)
 @click.argument("counts", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option(
@@ -1190,6 +1909,16 @@ def _labels(
     show_default=True,
     help="The fewest pairs that make a gene detected, in MultiQC's table.",
 )
+@click.option(
+    "-s",
+    "--salmon",
+    "salmon",
+    multiple=True,
+    callback=_labels,
+    help="A library's Salmon folder, LIBRARY=FOLDER (quant.genes.sf, "
+    "aux_info/eq_classes.txt): its TPM, Salmon's, and each gene's reads shared "
+    "with another species.",
+)
 @_FORCE
 @_VERBOSE
 @_QUIET
@@ -1199,6 +1928,7 @@ def expression_command(
     outdir: Path,
     labels: dict[str, str],
     min_count: int,
+    salmon: dict[str, str],
     force: bool,
     verbose: bool,
     quiet: bool,
@@ -1213,14 +1943,25 @@ def expression_command(
         "outdir": outdir,
         "labels": ",".join(f"{k}={v}" for k, v in labels.items()),
         "min_count": min_count,
+        "salmon": ",".join(f"{k}={v}" for k, v in salmon.items()),
         "force": force,
     }
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
             table = read_featurecounts(counts, prefix, labels)
+            folders = {labels.get(k, k): Path(v) for k, v in salmon.items()}
+            # A library none of the species' pairs are in has no column in the
+            # counts (the split writes none of its pairs): Salmon's is left out.
+            for library in sorted(set(folders) - set(table.libraries)):
+                logger.warning(
+                    "%s: none of its pairs in %s, Salmon's TPM of it left out",
+                    prefix,
+                    library,
+                )
+                del folders[library]
+            write_outputs(table, outdir, prefix, min_count, folders)
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error
-        write_outputs(table, outdir, prefix, min_count)
 
 
 @cli.command(name="closest", context_settings=CONTEXT_SETTINGS)
@@ -1448,6 +2189,76 @@ def report_command(
     with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
         try:
             write(prefix, pool, list(files), outdir)
+        except (OSError, ValueError, KeyError) as error:
+            raise click.ClickException(str(error)) from error
+
+
+@cli.command(name="pool-report", context_settings=CONTEXT_SETTINGS)
+@click.argument(
+    "files",
+    nargs=-1,
+    required=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+)
+@click.option(
+    "-p",
+    "--prefix",
+    required=True,
+    callback=_pool,
+    help="The pool's ID, which its files' names start with and which names the report.",
+)
+@click.option(
+    "-o",
+    "--outdir",
+    required=True,
+    type=click.Path(file_okay=False, path_type=Path),
+    help="The folder of the report and the log.",
+)
+@click.option(
+    "-t",
+    "--type",
+    "types",
+    multiple=True,
+    callback=_labels,
+    help="A library's type, LIBRARY=TYPE (wgs, hic or rnaseq, as the libraries' "
+    "samplesheet gives it), for its table of libraries.",
+)
+@click.option(
+    "--species-root",
+    default="../../species",
+    show_default=True,
+    help="The species' folders, from the report's: each species' page is "
+    "<root>/<species>/<species>.report.html, which its name links to.",
+)
+@_FORCE
+@_VERBOSE
+@_QUIET
+def pool_report_command(
+    files: tuple[Path, ...],
+    prefix: str,
+    outdir: Path,
+    types: dict[str, str],
+    species_root: str,
+    force: bool,
+    verbose: bool,
+    quiet: bool,
+) -> None:
+    """Write a pool's report from the files the pipeline wrote for it and its
+    species."""
+    from .pool_report import write_pool
+
+    _refuse_existing([outdir / f"{prefix}.report.txt"], force)
+    parameters = {
+        "files": ",".join(str(f) for f in files),
+        "prefix": prefix,
+        "outdir": outdir,
+        "types": ",".join(f"{k}={v}" for k, v in types.items()),
+        "species_root": species_root,
+        "force": force,
+    }
+    with run_log(outdir, prefix, parameters, verbose=verbose, quiet=quiet):
+        try:
+            write_pool(prefix, list(files), outdir, types, species_root)
         except (OSError, ValueError, KeyError) as error:
             raise click.ClickException(str(error)) from error
 

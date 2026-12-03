@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "plexembler_centromeres"
+description: Finds each chromosome's centromere from its Hi-C contacts with the other chromosomes (the Rabl configuration), and a chromosome holding two
+keywords:
+  - hi-c
+  - centromere
+  - scaffolding
+tools:
+  - "plexembler":
+      description: "The companion package of js2264/plexembler"
+      homepage: "https://js2264.github.io/plexembler/"
+      documentation: "https://js2264.github.io/plexembler/cli/#centromeres"
+      tool_dev_url: "https://github.com/js2264/plexembler"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The species' meta map
+    - pairs:
+        type: file
+        description: The species' deduplicated pairs, 4DN pairs, on its genome or on the AGP's contigs
+        pattern: "*.pairs{,.gz}"
+    - agp:
+        type: file
+        description: A scaffolder's AGP, whose scaffolds are searched, the pairs on its contigs; optional
+        pattern: "*.agp"
+    - names:
+        type: file
+        description: The genome's table of names (plexembler finalize's), whose chromosomes are searched; optional
+        pattern: "*.names.tsv"
+output:
+  table:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.centromeres.tsv:
+          type: file
+          description: Each sequence searched, its centromere, its support and its verdict
+          pattern: "*.centromeres.tsv"
+  bed:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.centromeres.bed:
+          type: file
+          description: Its centromeres, the uncertain ones left out, a track of the browser's
+          pattern: "*.centromeres.bed"
+  log:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - "*.log":
+          type: file
+          description: The command's log
+          pattern: "*.log"
+  versions_plexembler:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

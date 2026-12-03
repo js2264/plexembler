@@ -17,7 +17,7 @@ Two kinds of runs, for two questions:
 | Truth | Known: the references, and where each read comes from | An NCBI genome for 391 species (of the reads' own isolate for 318), none for 56 |
 | Checks | `evaluate.py`, each milestone's; `real_pool/compare.py` | None: `CATALOG.md` names each species' genome to compare with |
 | Where | GitHub Actions (`benchmarks.yml`, `real-pool.yml`), or any machine | Your machine, or a SLURM cluster (`fungi/hpc/`); 1.43 TB to download |
-| Results | The workflows' summaries and artifacts; [docs/real-runs.md](../docs/real-runs.md), a run a section | Each pool's `results/` |
+| Results | [The benchmarks page](https://js2264.github.io/plexembler/benchmarks/), each release's; the workflows' summaries and artifacts; [docs/real-runs.md](../docs/real-runs.md), a run a section | Each pool's `results/` |
 
 ## Benchmarks
 
@@ -37,6 +37,15 @@ their annotations:
 | `Scer` | *Saccharomyces cerevisiae* S288C | GCF_000146045.2 | chrI, chrIII, chrVI, chrM | 391 (339) |
 | `Spar` | *S. paradoxus* CBS432 | GCA_002079055.1 | chrI, chrIII, chrVI, chrM | 349 (287) |
 | `Cgla` | *Nakaseomyces glabratus* CBS138 | GCF_000002545.3 | chrA, chrB, chrM | 412 (371) |
+
+Each nuclear chromosome's centromere (`truth/<species>.centromeres.tsv`): `Scer`'s
+are R64's annotation's (CEN1, CEN3, CEN6). `Spar`'s are not annotated: they are
+its point centromeres, found by their elements as S288C's are (a CDEI,
+RTCACRTG; a CDEII of 84 to 86 bp, 90 to 92 % A and T; a CDEIII ranked highest
+by S288C's 16), one such site on each chromosome. `Cgla`'s are not annotated
+either, and S288C's elements are not found in it: the benchmark puts each in
+its chromosome's most A- and T-rich 80 bp (a CDEII's mark) of its middle half,
+10 kb or more from the repeats any set plants.
 
 `Scer` and `Spar` are a pair of a genus, about 88 % identical: their pooled
 short reads are the hard ones to split (docs/plan.md, Decisions). `Cgla` is far
@@ -69,12 +78,13 @@ by 8 %, `Cgla`'s by 25 %), each copy diverged a little more from its family's
 | Badread's junk, random and chimeric reads, its glitches | none (its recipe for good reads) | 1 % each, a glitch every 10 kb (its defaults) | the same |
 | Hi-C pairs, random ligations | 1,000,000, 1 % | 400,000, 3 % | 150,000, 6 % |
 | Hi-C between chromosomes, unligated, duplicates | 10 %, 3 %, 3 % | 12 %, 5 %, 5 % | 15 %, 8 %, 10 % |
+| Hi-C between chromosomes near both centromeres | 15 % | 15 % | 15 % |
 
 | Reads | How | Truth in the read's name |
 |---|---|---|
 | Nanopore, per species (`ont/<species>.fastq.gz`) | Badread 0.4.1, R10.4.1's error and quality models (`nanopore2023`), at the set's identity, length, depth and artifacts; from the genome with its shared errors (70 % of them a homopolymer a base too long or too short, the others substitutions, outside the planted repeats), as a nanopore consensus keeps them, for the short reads' polishing to fix; bleed-through: 15 % of `Spar`'s reads are `Cgla`'s (enough to assemble some), 1 % of the others' another species' | the sequence, strand and position |
 | WGS, pooled (`pool/wgs_R{1,2}.fastq.gz`) | InSilicoSeq 2.0.1, NovaSeq's errors, 100× of each species: its held-out pairs (10 %) see a genome's QV past 40 | the sequence |
-| Hi-C, pooled (`pool/hic_R{1,2}.fastq.gz`) | here: Arima's DpnII and HinfI, the set's pairs; each pair two restriction fragments' ends ligated, a read through the junction when the molecule is short; contacts decaying as 1/s; random ligations a partner from anywhere in the pool, by abundance (ε) | both ends, their sites and enzymes |
+| Hi-C, pooled (`pool/hic_R{1,2}.fastq.gz`) | here: Arima's DpnII and HinfI, the set's pairs; each pair two restriction fragments' ends ligated, a read through the junction when the molecule is short; contacts decaying as 1/s; of those between chromosomes, 15 % near both centromeres (each mate a normal draw around its chromosome's, 15 kb its standard deviation), the Rabl configuration: on a real map of *S. cerevisiae*, the pairs within 20 kb of two centromeres are 5 to 6 times as many as a uniform draw puts there, here 5 to 7 times; random ligations a partner from anywhere in the pool, by abundance (ε) | both ends, their sites and enzymes |
 | RNA-seq, pooled (`pool/rna-<condition>-<replicate>_R{1,2}.fastq.gz`) | here: two conditions (YPD, heat) of two replicates, 500,000 pairs of 100 bp each, reverse-stranded (dUTP); 40, 35 and 25 % of the pairs `Scer`'s, `Spar`'s and `Cgla`'s; each gene's fragments (250 bp on average) drawn by its level and its length, its level log-normal, 15 % of the genes changed in heat (a log2 fold from N(0, 1.5)), each replicate's noise 15 % | the species and the gene |
 
 Each species' mitochondrion is 5 copies per nuclear genome in every library
@@ -86,8 +96,9 @@ where each repeat sits (its family, copies, and whether it is a tandem array);
 protein-coding gene's `gene_class`), `references/<species>.cds.fa` (its nuclear
 protein-coding genes' CDS), `truth/<species>.genes.tsv` (those genes, each
 characterized or not), `truth/<species>.tpm.tsv` (each gene's true TPM in each
-RNA-seq library) and `truth/<species>.ont_errors.tsv` (the nanopore reads'
-shared errors).
+RNA-seq library), `truth/<species>.ont_errors.tsv` (the nanopore reads'
+shared errors) and `truth/<species>.centromeres.tsv` (its centromeres, in the
+genome's coordinates, and where each comes from).
 
 The sets are deterministic: the same `GENERATOR_VERSION` writes the same reads,
 and a version keeps the seed of the one before (`SEED`), so that changing one
@@ -99,7 +110,7 @@ makes and publishes when it does not exist.
 
 ```bash
 # A set, without the simulators
-gh release download benchmark-data-v4 --repo js2264/plexembler --dir benchmarks/data --pattern 'medium.*'
+gh release download benchmark-data-v5 --repo js2264/plexembler --dir benchmarks/data --pattern 'medium.*'
 tar -xf benchmarks/data/medium.tar -C benchmarks/data
 (cd benchmarks/data && sha256sum -c medium.sha256)
 ```
@@ -162,12 +173,59 @@ each set, a job each, in parallel (Docker, on GitHub's runner, the package's
 image built from the checkout), then the checks: every set's and every
 milestone's for every release tag (`v*`), and by hand (Actions, Benchmarks,
 Run workflow: a branch, one set or all, one milestone or all, and whether to
-publish a set the run had to make). The easy set must pass; the medium and
+publish the sets to their data release). The easy set must pass; the medium and
 hard sets measure how far the pipeline gets, their failures reported, not the
-run's, until the pipeline passes the medium set too (docs/plan.md, T2). Each
+run's, whatever they pass (docs/plan.md, Decisions, "Benchmark gate"). Each
 milestone's table lands in the run's summary, its report in the run's
 artifact. A run takes hours, so a pull request has the pipeline's
 nf-tests instead (`pipeline.yml`).
+
+A set is fetched from its data release, `benchmark-data-v<N>`
+(`make_benchmark_data.py`'s `GENERATOR_VERSION`), as `<set>.tar`, or made by the
+run when the release lacks it. A release's run, or one asked to publish,
+publishes a set it made there, with each file's checksum (`<set>.sha256`), and
+each set's files one by one, `<set>-<path, its / a ->`, with samplesheets naming
+them so, `<set>.species.csv` and `<set>.libraries.csv` (`flatten.py`): a run
+reads them where they are, a relative path from its samplesheet's folder, a
+URL's included. `-profile test_full` runs the easy set so
+(`conf/test_full.config`, whose version `tests/test_benchmarks.py` checks).
+
+#### The benchmarks page
+
+The run's last job renders [`benchmarks.qmd`](benchmarks.qmd), a Quarto
+notebook (CONVENTIONS.md § 20): each set's checks, milestone by milestone,
+those that gate passed of those judged, and each run's time and memory, which
+[`timing.py`](timing.py) reads from Nextflow's trace: each step's tasks, their
+hours and CPU hours, the longest of them and the most memory one used, a task
+taken from the cache or retried left out. A release's run attaches the page,
+`benchmarks.html`, to its release and deploys the documentation again, which
+publishes the newest release's at
+[/benchmarks/](https://js2264.github.io/plexembler/benchmarks/) (`docs.yml`,
+a page that says so until a release has one, `placeholder.html`); a run by
+hand keeps it as its artifact, `benchmarks-page`. Locally, from a run's
+results:
+
+```bash
+mkdir -p benchmarks/pages/easy && cp -r results/benchmark benchmarks/pages/easy/
+python benchmarks/timing.py results/pipeline_info/execution_trace_*.txt \
+    -o benchmarks/pages/easy/timing.tsv
+uv run --no-project --python 3.13 --with quarto-cli==1.11.9 --with jupyter==1.1.1 \
+    --with papermill==2.6.0 --with pandas==2.3.3 --with matplotlib==3.10.3 \
+    --with tabulate==0.9.0 quarto render benchmarks/benchmarks.qmd -P results:$PWD/benchmarks/pages
+```
+
+The page is `benchmarks/benchmarks.html`; git ignores it, and the folder.
+
+A run is the same as the last on the same code: the sets' reads are fixed,
+and each step makes the same results from the same input. chopper, which
+filters the nanopore reads, runs on one CPU: on several, it wrote each run's
+reads in another order, and Flye, given the same reads in another order,
+assembled them otherwise. On the easy set, *S. paradoxus*' chrIII ended 7 kb
+short of its right end in one run of four (`90 % of its chromosomes end to
+end`, run 46512791091), and its contigs' errors went from 1.94 to 4.17 per 100
+kb between two releases' candidates; locally, one of two orders of the same
+reads gave a chrIII 356,816 bp long, the other 363,601. Flye itself, given the
+same file, gives the same contigs on one thread and on four.
 
 ### The real pool
 
@@ -180,18 +238,18 @@ pool's libraries would hold them and writes the samplesheets,
 measures the run with `evaluate.py`'s functions: misassemblies, each placed on
 the reference, errors per 100 kb, chromosomes end to end, BUSCO, Merqury's QV,
 the reference's genes found, and the split, read by read (each pooled read is
-named after its run). `real-pool.yml` runs it all on GitHub Actions, by hand:
-on GitHub's runner, which stops it at 6 hours, or on a self-hosted one
-(`docs/real-runs.md`).
+named after its run). `scaffolding.py` gives each genome's scaffolding as
+far as the run got: the candidates and the one kept, YaHS's joins and their
+verdicts, the cuts, and the genome's chromosomes and telomeres.
+`real-pool.yml` runs it all on GitHub Actions, by hand: on GitHub's runner,
+which stops it at 6 hours, or on a self-hosted one (`docs/real-runs.md`).
 
 ### To come
 
-`test_full` is real data: public reads of five to ten yeasts with complete
-references, mixed in silico (docs/plan.md, T2). The sets' next versions:
-misjoins the scaffolder itself makes (planted ones are laid out where they are
-scored), a species of R9.4.1 reads, for the chemistries' mix, and Badread's
-junk reads in the easy set too, once the pipeline drops them before assembling
-(docs/plan.md, T2).
+The sets' next versions: misjoins the scaffolder itself makes (planted ones
+are laid out where they are scored), a species of R9.4.1 reads, for the
+chemistries' mix, and Badread's junk reads in the easy set too, once the
+pipeline drops them before assembling (docs/plan.md, T2).
 
 ## Runs on many species
 

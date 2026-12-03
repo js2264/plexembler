@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "plexembler_select_scaffold"
+description: Keeps one of a species' scaffolding candidates, each a genome as plexembler finalize wrote it, by its checks or by the samplesheet
+keywords:
+  - scaffolding
+  - selection
+  - telomere
+tools:
+  - "plexembler":
+      description: "The commands of plexembler's pipeline"
+      homepage: "https://github.com/js2264/plexembler"
+      documentation: "https://js2264.github.io/plexembler/cli/#select"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: The species' meta map; meta.keep names a candidate to keep, meta.n_chromosomes its chromosomes
+    - candidates:
+        type: list
+        description: The candidates' names, the order of the lists below
+    - names:
+        type: file
+        description: Each candidate's table of names (plexembler finalize)
+        pattern: "*.names.tsv"
+    - agps:
+        type: file
+        description: Each candidate's AGP, in its new names, or NO_FILE
+        pattern: "*.agp"
+    - telomeres:
+        type: file
+        description: Each candidate's telomeres (plexembler telomeres), or NO_FILE
+        pattern: "*.telomeres.tsv"
+    - joins:
+        type: file
+        description: The scaffolder's joins scored (plexembler junctions --contigs), or NO_FILE
+        pattern: "*.junctions.tsv"
+output:
+  selection:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.scaffold.selection.tsv:
+          type: file
+          description: Every candidate, its numbers, the one kept and why
+          pattern: "*.selection.tsv"
+  multiqc:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - ${meta.id}.scaffold_selection_mqc.tsv:
+          type: file
+          description: The candidates, for MultiQC
+          pattern: "*_mqc.tsv"
+  log:
+    - - meta:
+          type: map
+          description: The species' meta map
+      - "*.log":
+          type: file
+          description: The command's log
+          pattern: "*.log"
+  versions_plexembler:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process
+      - plexembler:
+          type: string
+          description: The tool
+      - "plexembler --version | sed 's/.* //'":
+          type: eval
+          description: Its version
+authors:
+  - "@js2264"
+maintainers:
+  - "@js2264"

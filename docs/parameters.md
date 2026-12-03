@@ -51,6 +51,7 @@ Each species scaffolded with its own Hi-C pairs, its scaffolds named, and its Hi
 |-----------|-----------|-----------|-----------|-----------|-----------|
 | `min_chromosome` | A species without n_chromosomes: the shortest scaffold named a chromosome, in bases. <details><summary>Help</summary><small>When the samplesheet gives a species' n_chromosomes, its longest scaffolds, that many, are its chromosomes; the others are unplaced (docs/output.md, The genome).</small></details>| `integer` | 100000 |  |  |
 | `map_resolution` | The finest bin of each species' Hi-C map, in bases; the map is zoomed out from it. | `integer` | 1000 |  |  |
+| `skip_map_checks` | Leave out each species' map report, by chromosomix's command line. Left out under conda's profiles, chromosomix having no conda package. <details><summary>Help</summary><small>chromosomix runs in its image (ghcr.io/js2264/chromosomix) alone: under -profile conda, mamba or micromamba the maps' checks are left out, and --skip_map_checks false is refused at the start (docs/usage.md).</small></details>| `boolean` |  |  |  |
 
 ## Annotation
 
@@ -63,6 +64,12 @@ Each species' repeats, genes and non-coding RNAs, and each pooled RNA-seq librar
 | `augustus_species` | AUGUSTUS's model the genes are predicted with: a species it was trained on (augustus --species=help), as close as can be. | `string` | saccharomyces_cerevisiae_S288C |  |  |
 | `braker_train` | BRAKER3 trains its own model on each species (GeneMark-ET/EP/ETP, then AUGUSTUS), instead of predicting with --augustus_species. <details><summary>Help</summary><small>For a species far from any model AUGUSTUS knows, and with enough introns for GeneMark-ET to train on: it fails on a few dozen, as in a yeast's few chromosomes.</small></details>| `boolean` |  |  |  |
 | `orthodb_proteins` | Proteins of related species for BRAKER3, such as OrthoDB's partition of the fungi (Fungi.fa.gz). | `string` |  |  |  |
+| `codetta_db` | Codetta's profile HMMs: a database, pressed or not (Pfam-A_enone.hmm, from eddylab.org, with its .h3f, .h3i, .h3m and .h3p beside it). Each species' genetic code is then inferred from its genome. <details><summary>Help</summary><small>The code inferred is the one a species' genes are translated with when the samplesheet's genetic_code is NA, and a warning when it differs from the one given (docs/usage.md). Codetta runs in plexembler's image: under conda's profiles, the run refuses it. Without it, a species without genetic_code is translated with table 1.</small></details>| `string` |  |  |  |
+| `omamer_db` | OMAmer's database (LUCA.h5, from omabrowser.org): each species' proteins are then checked by OMArk. | `string` |  |  |  |
+| `eggnog_db` | eggNOG-mapper's data: a folder holding eggnog.db and eggnog_proteins.dmnd (download_eggnog_data.py). Each species' genes then get eggNOG's names, GO terms, KEGG orthologues and EC numbers. | `string` |  |  |  |
+| `interproscan_db` | InterProScan's data: a folder holding its member databases. Each species' proteins are then searched for InterPro's entries and GO terms. | `string` |  |  |  |
+| `rfam_cm` | Rfam's covariance models: a folder holding Rfam.cm, pressed (cmpress), and Rfam.clanin. Each species' genome is then searched for Rfam's non-coding RNAs (Infernal's cmscan). | `string` |  |  |  |
+| `mito_annotator` | Each species' mitochondrial genes, with the yeast mitochondrial code: MFannot, or none. (accepted: `mfannot`\|`none`) <details><summary>Help</summary><small>MFannot runs in its image: conda's profiles set none, and the run refuses mfannot under them.</small></details>| `string` | mfannot |  |  |
 
 ## Expression and tracks
 
@@ -90,6 +97,15 @@ Each species' closest genome in a sourmash database, and a dotplot of its genome
 | `sourmash_taxonomy` | The database's taxonomy, sourmash's lineages, as CSV (ncbi-eukaryotes.2025.01.lineages.csv) or SQLite (.sqldb), a URL or a file: each match's lineage, by sourmash tax annotate. By default, the lineages of NCBI's eukaryotes (January 2025). <details><summary>Help</summary><small>A URL is downloaded once, at the start, with the database; a file is read where it is; null, in a params file, for none.</small></details>| `string` | https://farm.cse.ucdavis.edu/~ctbrown/sourmash-db.new/ncbi-euks-2025.01/ncbi-eukaryotes.2025.01.lineages.csv |  |  |
 | `sourmash_ksize` | The k-mer size of --sourmash_db's sketches, as its file's name says: 51 for sourmash's current eukaryote databases; 21, 31 or 51 for its GenBank 2022.03 ones. (accepted: `21`\|`31`\|`51`) <details><summary>Help</summary><small>The shorter the k-mers, the further the search reaches: for a yeast's genome, k=51 finds genomes down to about 90 % identity, k=21 down to about 80 %.</small></details>| `integer` | 51 |  |  |
 | `skip_closest_genome` | Leave out each species' closest known genome and its dotplot, and so the database's download and the network both need. | `boolean` |  |  |  |
+
+## Ploidy options
+
+Each species' ploidy, heterozygosity and aneuploidy, from its reads on its genome (milestone 6).
+
+| Parameter | Description | Type | Default | Required | Hidden |
+|-----------|-----------|-----------|-----------|-----------|-----------|
+| `clair3_model` | Clair3's model, one of those its package holds; by default r1041_e82_400bps_sup_v520 for R10 reads, r941_prom_sup_g5014 for R9. | `string` |  |  |  |
+| `skip_ploidy` | Leave out each species' ploidy: its chromosomes' copies from depth, its heterozygous sites' allele balance (Clair3, bcftools) and Smudgeplot. | `boolean` |  |  |  |
 
 ## Institutional config options
 

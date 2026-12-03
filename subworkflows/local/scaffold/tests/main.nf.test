@@ -27,6 +27,18 @@ nextflow_workflow {
                     [ [ id: 'sp1', pool: 'poolA', library: 'hic', type: 'hic', enzymes: 'DpnII,HinfI', holdout: false ], hic ],
                     [ [ id: 'sp1', pool: 'poolA', library: 'hic', type: 'hic', enzymes: 'DpnII,HinfI', holdout: true ], hic ],
                 )
+                def telomeres = file("\${launchDir}/sp1.telomeres.tsv")
+                telomeres.text = 'sequence\\tlength_bp\\tleft_bp\\tright_bp\\ttelomeres\\tinternal\\tfusions\\n'
+                input[2] = channel.of(
+                    [ [ id: 'sp1', pool: 'poolA', n_chromosomes: 2 ], telomeres ],
+                    [ [ id: 'sp2', pool: 'poolB', n_chromosomes: null ], telomeres ],
+                )
+                def repeat = file("\${launchDir}/sp1.telomere_repeat.tsv")
+                repeat.text = 'repeat\\tsource\\toutward_ends\\tinward_ends\\tchosen\\nTTAGGG\\tgiven\\t0\\t0\\tyes\\n'
+                input[3] = channel.of(
+                    [ [ id: 'sp1', pool: 'poolA', n_chromosomes: 2 ], repeat ],
+                    [ [ id: 'sp2', pool: 'poolB', n_chromosomes: null ], repeat ],
+                )
                 """
             }
         }
@@ -42,7 +54,15 @@ nextflow_workflow {
                 { assert workflow.trace.tasks().count { task -> task.name.contains(':YAHS_RESCAFFOLD (') } == 1 },
                 // YaHS's joins scored from sp1's pairs on its contigs, before the cut.
                 { assert workflow.out.joins.size() == 1 },
+                // YaHS's scaffolds' centromeres, which its joins are scored with.
+                { assert workflow.out.centromeres.size() == 1 },
                 { assert workflow.trace.tasks().count { task -> task.name.contains(':PAIRTOOLS_DEDUP_CONTIGS (') } == 1 },
+                // Candidates: sp1's YaHS and contigs, sp2's contigs; each finished,
+                // its telomeres found; one kept per species, finished again.
+                { assert workflow.trace.tasks().count { task -> task.name.contains(':FINALIZE_CANDIDATE (') } == 3 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains(':TELOMERES_CANDIDATE (') } == 3 },
+                { assert workflow.out.selection.size() == 2 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains(':PLEXEMBLER_FINALIZE (') } == 2 },
             )
         }
     }

@@ -24,7 +24,26 @@ join of an AGP (docs/plan.md, M3):
   ``unsupported`` too: a contig laid the wrong way round, whose far end's
   pairs reach across the join, from as far as the contig is long, often
   enough to pass the ratio when the repeats at its ends leave only the
-  window's far bins to count.
+  window's far bins to count. And a join too thin to judge as laid (its
+  window at the join all repeat) when another orientation fits
+  ``FLIP_MARGIN`` times ``--min-ratio``, each contig it reverses
+  ``FLIP_ALONE`` windows long or more: far enough for a true join's far end to
+  fit its pairs far worse.
+- with ``--telomeres``, the contigs' telomeres (``plexembler telomeres``): a
+  join between two contig ends that each hold a telomere, pointing outwards,
+  joins two chromosome ends, and is ``unsupported`` whatever its pairs. Near a
+  chromosome's end, the coverage rule trusts few bins (subtelomeres that
+  chromosomes share), so a join of two whole chromosomes end to end expects
+  next to no pairs and is ``thin``: on a real pool, YaHS joined *S. pombe*'s
+  chrI to its chrII so, and *S. cerevisiae*'s chrIX to its chrI, drawn by the
+  contacts between telomeres the Rabl configuration makes.
+- with ``--centromeres``, the scaffolds' centromeres (``plexembler
+  centromeres`` on the same pairs and AGP): a scaffold holding two
+  centromeres is two chromosomes joined, and the join between them
+  likeliest their fusion (``fusion_rank``) is ``unsupported``, unless one
+  there already is. A fusion's join lies between the two chromosomes' ends,
+  where few pairs are expected and fewer seen; the joins inside a chromosome
+  arm see about as many as expected.
 
 The pairs are the species' deduplicated pairs on its genome (4DN pairs, from
 pairtools), and the AGP the genome's (``plexembler finalize``). Or, with
@@ -44,7 +63,10 @@ import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TextIO, cast
+from typing import TYPE_CHECKING, TextIO, cast
+
+if TYPE_CHECKING:
+    from .centromeres import Centromere
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +81,13 @@ SEEN_COVERAGE = (0.5, 2.0)
 #: How many times better than the join's ratio another orientation of its
 #: contigs must fit (its own ratio) for the join to be unsupported.
 FLIP_MARGIN = 2.0
+#: How many windows long each contig another orientation reverses must be for
+#: that orientation alone to judge a join too thin to judge as laid: its far
+#: end far enough from the join that a true join's fits its pairs as a
+#: neighbour's would not. At five windows, a true join's far end fits at 0.16
+#: in a decay as slow as 1/s (0.31 at three windows, 0.62 at two), a reversed
+#: contig's above 1.
+FLIP_ALONE = 5
 
 
 @dataclass
@@ -105,6 +134,16 @@ class Junction:
     flip: str = ""
     flip_observed: int = 0
     flip_expected: float = 0.0
+    left_telomere: int | None = None
+    right_telomere: int | None = None
+    #: Against its scaffold's centromeres: ``no``, ``between`` two of them,
+    #: or ``cut``, the likeliest fusion between them; None without centromeres.
+    centromeres: str | None = None
+
+    @property
+    def telomeres(self) -> bool:
+        """A telomere on each side of the join: two chromosome ends joined."""
+        return bool(self.left_telomere and self.right_telomere)
 
     @property
     def ratio(self) -> float:
@@ -451,10 +490,15 @@ def score(
     min_ratio: float = 0.2,
     min_expected: float = 10.0,
     on_contigs: bool = False,
+    telomeres: dict[str, tuple[int, int, int]] | None = None,
+    centromeres: list[Centromere] | None = None,
 ) -> list[Junction]:
     """Each join of the AGP, its pairs across, those expected, and its verdict
     (its contigs' other orientations tried too); with ``on_contigs``, the
-    pairs on the AGP's contigs."""
+    pairs on the AGP's contigs; with ``telomeres`` (each contig's length and
+    its telomeres', at its start and at its end), a join of two telomeres
+    unsupported; with ``centromeres`` (the scaffolds'), the likeliest fusion
+    between a scaffold's two centromeres unsupported."""
     layout = read_agp(agp)
     found = junctions(layout)
     decay, read, placed = read_pairs(pairs, layout, found, window, on_contigs)
@@ -505,7 +549,23 @@ def score(
                 junction.flip, junction.flip_observed = flip, observed
                 junction.flip_expected = expected
         if junction.expected < min_expected:
-            junction.verdict = "thin"
+            # Too thin to judge as laid: its windows at the join leave too few
+            # pairs (a repeat at a contig's end). Unless another orientation
+            # was judged, its reversed contigs FLIP_ALONE windows long or
+            # more, and fits FLIP_MARGIN times the least a join needs: a
+            # contig laid the wrong way round, its far end's contacts at the
+            # join.
+            lengths = {
+                "left": [junction.left.end - junction.left.start],
+                "right": [junction.right.end - junction.right.start],
+            }
+            lengths["both"] = lengths["left"] + lengths["right"]
+            unsupported = (
+                junction.flip
+                and min(lengths[junction.flip]) >= FLIP_ALONE * window
+                and junction.flip_ratio >= FLIP_MARGIN * min_ratio
+            )
+            junction.verdict = "unsupported" if unsupported else "thin"
         elif (
             junction.ratio < min_ratio
             or junction.flip_ratio >= FLIP_MARGIN * junction.ratio
@@ -513,6 +573,13 @@ def score(
             junction.verdict = "unsupported"
         else:
             junction.verdict = "supported"
+        if telomeres is not None:
+            junction.left_telomere = telomere_at(junction.left, "right", telomeres)
+            junction.right_telomere = telomere_at(junction.right, "left", telomeres)
+            if junction.telomeres:
+                junction.verdict = "unsupported"
+    if centromeres is not None:
+        between_centromeres(found, centromeres)
     logger.info(
         "%d pairs within scaffolds; %d joins: %d supported, %d unsupported, %d thin",
         read,
@@ -522,6 +589,68 @@ def score(
         sum(j.verdict == "thin" for j in found),
     )
     return found
+
+
+#: The ratio of pairs across a join of two chromosomes to those expected
+#: within one: a fusion's, which a join's pairs are weighed for.
+FUSION_RATIO = 0.2
+
+
+def fusion_rank(junction: Junction) -> tuple[int, float]:
+    """How likely a join between two centromeres is their chromosomes'
+    fusion, the likeliest least: a telomere on either side of it, two
+    chromosome ends joined; then the odds of its pairs across, Poisson, for a
+    fusion (``FUSION_RATIO`` of those expected) against within a chromosome
+    (all of them). A judged join far short of its pairs ranks first, one
+    that holds them last, and a thin one, whose few pairs tell little either
+    way (none, when none was expected), between them."""
+    telomere = bool(junction.left_telomere or junction.right_telomere)
+    odds = junction.expected * (1 - FUSION_RATIO) + junction.observed * math.log(
+        FUSION_RATIO
+    )
+    return (0 if telomere else 1, -odds)
+
+
+def between_centromeres(found: list[Junction], centromeres: list[Centromere]) -> None:
+    """Each join between a scaffold's two centromeres marked, and the one
+    likeliest their chromosomes' fusion (``fusion_rank``) unsupported, unless
+    one there already is."""
+    dicentric = {
+        c.sequence: (
+            min(c.position, c.second_position),
+            max(c.position, c.second_position),
+        )
+        for c in centromeres
+        if c.verdict == "dicentric" and c.second_position is not None
+    }
+    between: dict[str, list[Junction]] = defaultdict(list)
+    for junction in found:
+        junction.centromeres = "no"
+        span = dicentric.get(junction.scaffold)
+        if span is not None and span[0] < junction.left.end < span[1]:
+            junction.centromeres = "between"
+            between[junction.scaffold].append(junction)
+    for joins in between.values():
+        if any(j.verdict == "unsupported" for j in joins):
+            continue
+        fusion = min(joins, key=fusion_rank)
+        fusion.verdict = "unsupported"
+        fusion.centromeres = "cut"
+
+
+def telomere_at(
+    component: Component, side: str, telomeres: dict[str, tuple[int, int, int]]
+) -> int:
+    """The telomere, in bases, at a component's end on ``side`` of it as it
+    lies in its scaffold (0: none): its contig's, when the component reaches
+    that end of its contig. A contig laid reversed has its start there."""
+    if component.name not in telomeres:
+        return 0
+    length, start, end = telomeres[component.name]
+    own_end = side == "right" if component.orientation != "-" else side == "left"
+    if own_end:
+        return end if component.contig_end >= length else 0
+    return start if component.contig_start <= 0 else 0
 
 
 def side_seen(weights: list[float], length: int) -> float:
@@ -544,15 +673,19 @@ def write_outputs(found: list[Junction], outdir: Path, prefix: str) -> None:
     with (outdir / f"{prefix}.junctions.tsv").open("w", encoding="ascii") as sink:
         sink.write(
             "scaffold\tposition\tleft_contig\tright_contig\tobserved\texpected\tratio"
-            "\tverdict\tleft_seen\tright_seen\tflip\tflip_ratio\n"
+            "\tverdict\tleft_seen\tright_seen\tflip\tflip_ratio"
+            "\tleft_telomere\tright_telomere\tcentromeres\n"
         )
         for j in found:
             ratio = "NA" if math.isnan(j.ratio) else f"{j.ratio:.3f}"
             flip_ratio = "NA" if math.isnan(j.flip_ratio) else f"{j.flip_ratio:.3f}"
+            left_telomere = "NA" if j.left_telomere is None else j.left_telomere
+            right_telomere = "NA" if j.right_telomere is None else j.right_telomere
             sink.write(
                 f"{j.scaffold}\t{j.left.end}\t{j.left.name}\t{j.right.name}\t"
                 f"{j.observed}\t{j.expected:.1f}\t{ratio}\t{j.verdict}\t"
-                f"{j.left_seen:.2f}\t{j.right_seen:.2f}\t{j.flip or 'NA'}\t{flip_ratio}\n"
+                f"{j.left_seen:.2f}\t{j.right_seen:.2f}\t{j.flip or 'NA'}\t{flip_ratio}\t"
+                f"{left_telomere}\t{right_telomere}\t{j.centromeres or 'NA'}\n"
             )
     counts = {
         verdict: sum(j.verdict == verdict for j in found)

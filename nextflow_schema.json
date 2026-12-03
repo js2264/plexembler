@@ -213,6 +213,12 @@
                     "minimum": 1,
                     "description": "The finest bin of each species' Hi-C map, in bases; the map is zoomed out from it.",
                     "fa_icon": "fas fa-th"
+                },
+                "skip_map_checks": {
+                    "type": "boolean",
+                    "description": "Leave out each species' map report, by chromosomix's command line. Left out under conda's profiles, chromosomix having no conda package.",
+                    "help_text": "chromosomix runs in its image (ghcr.io/js2264/chromosomix) alone: under -profile conda, mamba or micromamba the maps' checks are left out, and --skip_map_checks false is refused at the start (docs/usage.md).",
+                    "fa_icon": "fas fa-forward"
                 }
             }
         },
@@ -263,6 +269,55 @@
                     "pattern": "^\\S+\\.(fa|faa|fasta)(\\.gz)?$",
                     "description": "Proteins of related species for BRAKER3, such as OrthoDB's partition of the fungi (Fungi.fa.gz).",
                     "fa_icon": "fas fa-file-alt"
+                },
+                "codetta_db": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.hmm$",
+                    "description": "Codetta's profile HMMs: a database, pressed or not (Pfam-A_enone.hmm, from eddylab.org, with its .h3f, .h3i, .h3m and .h3p beside it). Each species' genetic code is then inferred from its genome.",
+                    "help_text": "The code inferred is the one a species' genes are translated with when the samplesheet's genetic_code is NA, and a warning when it differs from the one given (docs/usage.md). Codetta runs in plexembler's image: under conda's profiles, the run refuses it. Without it, a species without genetic_code is translated with table 1.",
+                    "fa_icon": "fas fa-language"
+                },
+                "omamer_db": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.h5$",
+                    "description": "OMAmer's database (LUCA.h5, from omabrowser.org): each species' proteins are then checked by OMArk.",
+                    "fa_icon": "fas fa-check-double"
+                },
+                "eggnog_db": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "eggNOG-mapper's data: a folder holding eggnog.db and eggnog_proteins.dmnd (download_eggnog_data.py). Each species' genes then get eggNOG's names, GO terms, KEGG orthologues and EC numbers.",
+                    "fa_icon": "fas fa-egg"
+                },
+                "interproscan_db": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "InterProScan's data: a folder holding its member databases. Each species' proteins are then searched for InterPro's entries and GO terms.",
+                    "fa_icon": "fas fa-search"
+                },
+                "rfam_cm": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Rfam's covariance models: a folder holding Rfam.cm, pressed (cmpress), and Rfam.clanin. Each species' genome is then searched for Rfam's non-coding RNAs (Infernal's cmscan).",
+                    "fa_icon": "fas fa-project-diagram"
+                },
+                "mito_annotator": {
+                    "type": "string",
+                    "default": "mfannot",
+                    "enum": [
+                        "mfannot",
+                        "none"
+                    ],
+                    "description": "Each species' mitochondrial genes, with the yeast mitochondrial code: MFannot, or none.",
+                    "help_text": "MFannot runs in its image: conda's profiles set none, and the run refuses mfannot under them.",
+                    "fa_icon": "fas fa-circle-notch"
                 }
             }
         },
@@ -337,6 +392,24 @@
                 "skip_closest_genome": {
                     "type": "boolean",
                     "description": "Leave out each species' closest known genome and its dotplot, and so the database's download and the network both need.",
+                    "fa_icon": "fas fa-forward"
+                }
+            }
+        },
+        "ploidy_options": {
+            "title": "Ploidy options",
+            "type": "object",
+            "fa_icon": "fas fa-clone",
+            "description": "Each species' ploidy, heterozygosity and aneuploidy, from its reads on its genome (milestone 6).",
+            "properties": {
+                "clair3_model": {
+                    "type": "string",
+                    "description": "Clair3's model, one of those its package holds; by default r1041_e82_400bps_sup_v520 for R10 reads, r941_prom_sup_g5014 for R9.",
+                    "fa_icon": "fas fa-brain"
+                },
+                "skip_ploidy": {
+                    "type": "boolean",
+                    "description": "Leave out each species' ploidy: its chromosomes' copies from depth, its heterozygous sites' allele balance (Clair3, bcftools) and Smudgeplot.",
                     "fa_icon": "fas fa-forward"
                 }
             }
@@ -505,6 +578,9 @@
         },
         {
             "$ref": "#/$defs/closest_genome_options"
+        },
+        {
+            "$ref": "#/$defs/ploidy_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

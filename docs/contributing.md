@@ -157,17 +157,21 @@ pipeline's `manifest.version` in `nextflow.config`, the steps' environments,
 and tags `vX.Y.Z`. The tag starts `release.yml`: CI and the pipeline's tests on
 the tag, the sdist and the wheel checked, PyPI, the GitHub release from the
 changelog, and the image, `ghcr.io/js2264/plexembler:X.Y.Z` and `latest`, which
-the pipeline's own steps run in. The pipeline is released by the same tag:
+the pipeline's own steps run in; and `benchmarks.yml`, the benchmark on every
+set, whose last job, hours later, attaches the benchmarks page to the release
+and deploys the documentation again, which publishes it at
+[/benchmarks/](https://js2264.github.io/plexembler/benchmarks/) (the newest
+release's; `benchmarks/README.md`). The pipeline is released by the same tag:
 `nextflow run js2264/plexembler -r vX.Y.Z`, which `plexembler run` of version
 X.Y.Z runs. A minor release that breaks something says so under *Breaking
 changes* in its changelog section, and comes with `docs/upgrading.md` ([the
 plan's versions](plan.md#versions-0x-for-good)).
 
-- **PyPI's trusted publishing** waits for the repository variable
-  `PUBLISH_PYPI` to be `true` (docs/plan.md, T1, T8), once PyPI has
+- **PyPI's trusted publishing** runs when the repository variable
+  `PUBLISH_PYPI` is `true` (docs/plan.md, T1, T8), PyPI having
   `js2264/plexembler`'s `release.yml`, environment `pypi`, as the trusted
-  publisher of `plexembler`. `uvx plexembler` takes its release from PyPI:
-  until then, it has none to take.
+  publisher of `plexembler`: it published 0.5.0rc1, 0.5.0rc2 and 0.5.0.
+  `uvx plexembler` takes its release from PyPI.
 
 ### Release candidates
 

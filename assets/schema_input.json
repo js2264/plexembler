@@ -128,7 +128,7 @@
             "telomere_repeat": {
                 "type": "string",
                 "pattern": "^([ACGTacgt]+|NA)$",
-                "errorMessage": "The telomeric repeat unit, in bases (TGTGGG); NA, or empty, to find it from the reads",
+                "errorMessage": "The telomeric repeat unit, in bases (TGTGGG); NA, or empty, to find it at the contigs' ends",
                 "meta": [
                     "telomere_repeat"
                 ]
@@ -143,6 +143,18 @@
                 "errorMessage": "The assembler whose contigs to keep, whatever the checks say: flye or hifiasm, one of --assemblers; NA, or empty, to keep the best by the checks",
                 "meta": [
                     "assembler"
+                ]
+            },
+            "scaffolder": {
+                "type": "string",
+                "enum": [
+                    "yahs",
+                    "contigs",
+                    "NA"
+                ],
+                "errorMessage": "The scaffolding to keep, whatever the checks say: yahs, or contigs to leave the species unscaffolded; NA, or empty, to keep the best by the checks",
+                "meta": [
+                    "scaffolder"
                 ]
             }
         },

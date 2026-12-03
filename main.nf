@@ -43,11 +43,14 @@ params {
     // Chromosomes
     min_chromosome: Integer
     map_resolution: Integer
+    skip_map_checks: Boolean
     // Annotation
     braker_train: Boolean
     // The closest known genome
     sourmash_ksize: Integer
     skip_closest_genome: Boolean
+    // Ploidy
+    skip_ploidy: Boolean
     // Generic options (--help takes a parameter's name too, so stays untyped)
     version: Boolean
     monochrome_logs: Boolean
@@ -110,6 +113,9 @@ workflow {
         params.assemblers,
         params.gene_predictor,
         params.ont_polisher,
+        params.skip_map_checks,
+        params.mito_annotator,
+        params.codetta_db,
         params.help,
         params.help_full,
         params.show_hidden

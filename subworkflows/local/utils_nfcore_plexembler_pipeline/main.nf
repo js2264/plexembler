@@ -33,6 +33,9 @@ workflow PIPELINE_INITIALISATION {
     assemblers        //  string: The assemblers that run, comma-separated (--assemblers)
     gene_predictor    //  string: What predicts the genes (--gene_predictor)
     ont_polisher      //  string: What polishes the contigs with nanopore reads (--ont_polisher)
+    skip_map_checks   // boolean: Leave out the maps' checks by chromosomix (--skip_map_checks)
+    mito_annotator    //  string: The mitochondrial genes' annotator (--mito_annotator)
+    codetta_db        //  string: Codetta's profile HMMs, or null (--codetta_db)
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
@@ -89,10 +92,11 @@ workflow PIPELINE_INITIALISATION {
     def species_rows = readSpecies(input)
     def library_rows = readLibraries(libraries)
     validatePools(species_rows, library_rows)
+    validateScaffolders(species_rows, library_rows)
     validateAssemblers(species_rows, assemblers.tokenize(','))
     // The steps' environments are conda's (micromamba's), not a container's.
     if (workflow.profile.tokenize(',').intersect(['conda', 'mamba', 'micromamba']).size() >= 1) {
-        validateCondaSteps(gene_predictor, ont_polisher)
+        validateCondaSteps(gene_predictor, ont_polisher, skip_map_checks, mito_annotator, codetta_db)
     }
 
     emit:
@@ -182,6 +186,7 @@ def speciesMeta(meta) {
         genetic_code    : genetic_code?.toInteger(),
         telomere_repeat : telomere_repeat ? telomere_repeat.toUpperCase() : null,
         assembler       : known(meta.assembler),
+        scaffolder      : known(meta.scaffolder),
         // Nanopore reads are single reads, as nf-core's modules need to know.
         single_end      : true,
     ]
@@ -199,19 +204,43 @@ def validateAssemblers(species, assemblers) {
 }
 
 //
+// A species may name the scaffolding it keeps: YaHS's needs its pool's Hi-C
+//
+def validateScaffolders(species, libraries) {
+    def with_hic = libraries.findAll { meta, _reads -> meta.type == 'hic' }.collect { meta, _reads -> meta.pool }.unique()
+    species.each { meta, _ont ->
+        if (meta.scaffolder == 'yahs' && !(meta.pool in with_hic)) {
+            error("--input: species ${meta.id} keeps YaHS's scaffolds, but its pool ${meta.pool} has no Hi-C library: leave scaffolder NA, or name contigs")
+        }
+    }
+}
+
+//
 // A pooled library's meta map, every key present; single_end for nf-core's modules
 //
 //
 // The steps that have no conda environment, refused with conda (-profile conda,
 // mamba, micromamba): BRAKER3, whose authors support it in their container
-// alone, and Dorado, which has no conda package.
+// alone, Dorado, chromosomix and MFannot, which have no conda package, and
+// Codetta, which plexembler's image holds. conda's profiles leave
+// chromosomix's map checks and MFannot out (nextflow.config): only
+// --skip_map_checks false and --mito_annotator mfannot ask for them.
 //
-def validateCondaSteps(gene_predictor, ont_polisher) {
+def validateCondaSteps(gene_predictor, ont_polisher, skip_map_checks, mito_annotator, codetta_db) {
     if (gene_predictor == 'braker') {
         error("--gene_predictor braker: BRAKER3 runs in a container alone, and conda's profiles run none: choose --gene_predictor augustus, or a container engine (docs/usage.md)")
     }
     if (ont_polisher == 'dorado') {
         error("--ont_polisher dorado: Dorado has no conda package: choose --ont_polisher medaka, or a container engine (docs/usage.md)")
+    }
+    if (!skip_map_checks) {
+        error("--skip_map_checks false: chromosomix, which checks the maps, has no conda package: leave the maps' checks out, as conda's profiles do, or use a container engine (docs/usage.md)")
+    }
+    if (mito_annotator == 'mfannot') {
+        error("--mito_annotator mfannot: MFannot, which annotates the mitochondrion, has no conda package: choose --mito_annotator none, as conda's profiles do, or a container engine (docs/usage.md)")
+    }
+    if (codetta_db) {
+        error("--codetta_db: Codetta, which infers the genetic code, runs in plexembler's image only: leave --codetta_db out, or use a container engine (docs/usage.md)")
     }
 }
 
@@ -313,8 +342,10 @@ def toolCitationText() {
             "pypolca (Bouras et al. 2024),",
             "minimap2 (Li 2018),",
             "YaHS (Zhou et al. 2023),",
+            "tidk (Brown et al. 2025),",
             "pairtools (Open2C et al. 2024),",
             "cooler (Abdennur and Mirny 2020),",
+            "chromosomix (Serizay),",
             "STAR (Dobin et al. 2013),",
             "RepeatModeler2 (Flynn et al. 2020),",
             "RepeatMasker (Smit et al. 2015),",
@@ -322,7 +353,26 @@ def toolCitationText() {
             "AUGUSTUS (Stanke et al. 2008),",
             "tRNAscan-SE (Chan et al. 2021),",
             "barrnap (Seemann),",
+            "Codetta (Shulgina et al. 2021),",
+            "HMMER (Eddy 2011),",
+            "AGAT (Dainat),",
+            "OMArk (Nevers et al. 2025),",
+            "OMAmer (Rossier et al. 2021),",
+            "eggNOG-mapper (Cantalapiedra et al. 2021),",
+            "InterProScan (Jones et al. 2014),",
+            "Infernal (Nawrocki and Eddy 2013),",
+            "Rfam (Kalvari et al. 2021),",
+            "MFannot (Lang et al. 2023),",
             "featureCounts (Liao et al. 2014),",
+            "metacooler (Serizay),",
+            "Salmon (Patro et al. 2017),",
+            "gffread (Pertea and Pertea 2020),",
+            "Clair3 (Zheng et al. 2022),",
+            "BCFtools (Danecek et al. 2021),",
+            "mosdepth (Pedersen and Quinlan 2018),",
+            "FastK (Myers),",
+            "Smudgeplot (Ranallo-Benavidez et al. 2020),",
+            "nQuire's model (Weiß et al. 2018),",
             "deepTools (Ramírez et al. 2016),",
             "aria2 (Tsujikawa),",
             "sourmash (Irber et al. 2024),",
@@ -357,8 +407,10 @@ def toolBibliographyText() {
             "<li>Bouras, G., et al. (2024). How low can you go? Short-read polishing of Oxford Nanopore bacterial genome assemblies. Microbial Genomics, 10(6), 001254. doi: 10.1099/mgen.0.001254</li>",
             "<li>Li, H. (2018). Minimap2: pairwise alignment for nucleotide sequences. Bioinformatics, 34(18), 3094-3100. doi: 10.1093/bioinformatics/bty191</li>",
             "<li>Zhou, C., McCarthy, S. A., & Durbin, R. (2023). YaHS: yet another Hi-C scaffolding tool. Bioinformatics, 39(1), btac808. doi: 10.1093/bioinformatics/btac808</li>",
+            "<li>Brown, M. R., Manuel Gonzalez de La Rosa, P., & Blaxter, M. (2025). tidk: a toolkit to rapidly identify telomeric repeats from genomic datasets. Bioinformatics, 41(2), btaf049. doi: 10.1093/bioinformatics/btaf049</li>",
             "<li>Open2C, Abdennur, N., Fudenberg, G., Flyamer, I. M., Galitsyna, A. A., Goloborodko, A., Imakaev, M., & Venev, S. V. (2024). Pairtools: from sequencing data to chromosome contacts. PLoS Computational Biology, 20(5), e1012164. doi: 10.1371/journal.pcbi.1012164</li>",
             "<li>Abdennur, N., & Mirny, L. A. (2020). Cooler: scalable storage for Hi-C data and other genomically labeled arrays. Bioinformatics, 36(1), 311-316. doi: 10.1093/bioinformatics/btz540</li>",
+            "<li>Serizay, J. chromosomix: a genome browser for contact maps, genome tracks and 3D models, and the command line that runs its analyses. URL: https://chromosomix.app</li>",
             "<li>Dobin, A., et al. (2013). STAR: ultrafast universal RNA-seq aligner. Bioinformatics, 29(1), 15-21. doi: 10.1093/bioinformatics/bts635</li>",
             "<li>Flynn, J. M., et al. (2020). RepeatModeler2 for automated genomic discovery of transposable element families. PNAS, 117(17), 9451-9457. doi: 10.1073/pnas.1921046117</li>",
             "<li>Smit, A. F. A., Hubley, R., & Green, P. (2013-2015). RepeatMasker Open-4.0. URL: https://www.repeatmasker.org</li>",
@@ -366,7 +418,24 @@ def toolBibliographyText() {
             "<li>Stanke, M., Diekhans, M., Baertsch, R., & Haussler, D. (2008). Using native and syntenically mapped cDNA alignments to improve de novo gene finding. Bioinformatics, 24(5), 637-644. doi: 10.1093/bioinformatics/btn013</li>",
             "<li>Chan, P. P., Lin, B. Y., Mak, A. J., & Lowe, T. M. (2021). tRNAscan-SE 2.0: improved detection and functional classification of transfer RNA genes. Nucleic Acids Research, 49(16), 9077-9096. doi: 10.1093/nar/gkab688</li>",
             "<li>Seemann, T. barrnap: BAsic Rapid Ribosomal RNA Predictor. URL: https://github.com/tseemann/barrnap</li>",
+            "<li>Shulgina, Y., & Eddy, S. R. (2021). A computational screen for alternative genetic codes in over 250,000 genomes. eLife, 10, e71402. doi: 10.7554/eLife.71402</li>",
+            "<li>Eddy, S. R. (2011). Accelerated Profile HMM Searches. PLoS Computational Biology, 7(10), e1002195. doi: 10.1371/journal.pcbi.1002195</li>",
+            "<li>Dainat, J. AGAT: Another Gff Analysis Toolkit to handle annotations in any GTF/GFF format. Zenodo. doi: 10.5281/zenodo.3552717</li>",
+            "<li>Nevers, Y., Warwick Vesztrocy, A., Rossier, V., Train, C. M., Altenhoff, A., Dessimoz, C., & Glover, N. M. (2025). Quality assessment of gene repertoire annotations with OMArk. Nature Biotechnology, 43(1), 124-133. doi: 10.1038/s41587-024-02147-w</li>",
+            "<li>Rossier, V., Warwick Vesztrocy, A., Robinson-Rechavi, M., & Dessimoz, C. (2021). OMAmer: tree-driven and alignment-free protein assignment to subfamilies outperforms closest sequence approaches. Bioinformatics, 37(18), 2866-2873. doi: 10.1093/bioinformatics/btab219</li>",
+            "<li>Cantalapiedra, C. P., Hernández-Plaza, A., Letunic, I., Bork, P., & Huerta-Cepas, J. (2021). eggNOG-mapper v2: Functional Annotation, Orthology Assignments, and Domain Prediction at the Metagenomic Scale. Molecular Biology and Evolution, 38(12), 5825-5829. doi: 10.1093/molbev/msab293</li>",
+            "<li>Jones, P., Binns, D., Chang, H. Y., Fraser, M., Li, W., McAnulla, C., ... & Hunter, S. (2014). InterProScan 5: genome-scale protein function classification. Bioinformatics, 30(9), 1236-1240. doi: 10.1093/bioinformatics/btu031</li>",
+            "<li>Nawrocki, E. P., & Eddy, S. R. (2013). Infernal 1.1: 100-fold faster RNA homology searches. Bioinformatics, 29(22), 2933-2935. doi: 10.1093/bioinformatics/btt509</li>",
+            "<li>Kalvari, I., Nawrocki, E. P., Ontiveros-Palacios, N., Argasinska, J., Lamkiewicz, K., Marz, M., ... & Petrov, A. I. (2021). Rfam 14: expanded coverage of metagenomic, viral and microRNA families. Nucleic Acids Research, 49(D1), D192-D200. doi: 10.1093/nar/gkaa1047</li>",
+            "<li>Lang, B. F., Beck, N., Prince, S., Sarrasin, M., Rioux, P., & Burger, G. (2023). Mitochondrial genome annotation with MFannot: a critical analysis of gene identification and gene model prediction. Frontiers in Plant Science, 14, 1222186. doi: 10.3389/fpls.2023.1222186</li>",
             "<li>Liao, Y., Smyth, G. K., & Shi, W. (2014). featureCounts: an efficient general purpose program for assigning sequence reads to genomic features. Bioinformatics, 30(7), 923-930. doi: 10.1093/bioinformatics/btt656</li>",
+            "<li>Serizay, J. metacooler: Hi-C maps of metagenomes and pools. GitHub: https://github.com/js2264/metacooler</li>",
+            "<li>Patro, R., Duggal, G., Love, M. I., Irizarry, R. A., & Kingsford, C. (2017). Salmon provides fast and bias-aware quantification of transcript expression. Nature Methods, 14(4), 417-419. doi: 10.1038/nmeth.4197</li>",
+            "<li>Pertea, G., & Pertea, M. (2020). GFF Utilities: GffRead and GffCompare. F1000Research, 9, ISCB Comm J-304. doi: 10.12688/f1000research.23297.2</li>",
+            "<li>Zheng, Z., Li, S., Su, J., Leung, A. W.-S., Lam, T.-W., & Luo, R. (2022). Symphonizing pileup and full-alignment for deep learning-based long-read variant calling. Nature Computational Science, 2(12), 797-803. doi: 10.1038/s43588-022-00387-x</li>",
+            "<li>Pedersen, B. S., & Quinlan, A. R. (2018). Mosdepth: quick coverage calculation for genomes and exomes. Bioinformatics, 34(5), 867-868. doi: 10.1093/bioinformatics/btx699</li>",
+            "<li>Myers, G. FastK: a k-mer counter for high-quality assembly data sets. GitHub: https://github.com/thegenemyers/FASTK</li>",
+            "<li>Weiß, C. L., Pais, M., Cano, L. M., Kamoun, S., & Burbano, H. A. (2018). nQuire: a statistical framework for ploidy estimation using next generation sequencing. BMC Bioinformatics, 19(1), 122. doi: 10.1186/s12859-018-2128-z</li>",
             "<li>Ramírez, F., et al. (2016). deepTools2: a next generation web server for deep-sequencing data analysis. Nucleic Acids Research, 44(W1), W160-W165. doi: 10.1093/nar/gkw257</li>",
             "<li>Tsujikawa, T. aria2. URL: https://github.com/aria2/aria2</li>",
             "<li>Irber, L., et al. (2024). sourmash v4: A multitool to quickly search, compare, and analyze genomic and metagenomic data sets. Journal of Open Source Software, 9(98), 6830. doi: 10.21105/joss.06830</li>",

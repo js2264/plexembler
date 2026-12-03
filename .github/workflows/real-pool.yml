@@ -189,6 +189,16 @@ jobs:
             echo
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Each species' scaffolding (scaffolding.py), in the log and the
+      # summary, whatever the pipeline's outcome: a run stopped at its time
+      # limit has finished its genomes by then. Its candidates and the one
+      # kept, YaHS's joins and their verdicts, the cuts, and the genome's
+      # chromosomes and their telomeres.
+      - name: Each genome's scaffolding
+        if: always()
+        working-directory: ${{ env.RUN }}
+        run: python3 -I "$GITHUB_WORKSPACE/benchmarks/real_pool/scaffolding.py" results | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Before the comparison, so that the job's own time limit cannot lose them.
       - uses: actions/upload-artifact@v7
         if: always()
@@ -197,6 +207,13 @@ jobs:
           path: |
             ${{ env.RUN }}/results/pipeline_info/
             ${{ env.RUN }}/results/multiqc/
+            ${{ env.RUN }}/results/species/*/genome/*.tsv
+            ${{ env.RUN }}/results/species/*/genome/*.agp
+            ${{ env.RUN }}/results/species/*/genome/*.log
+            ${{ env.RUN }}/results/species/*/genome/qc/junctions/
+            ${{ env.RUN }}/results/species/*/genome/qc/telomeres/
+            ${{ env.RUN }}/results/species/*/candidates/scaffold/junctions/
+            ${{ env.RUN }}/results/species/*/candidates/scaffold/telomeres/
             ${{ env.RUN }}/.nextflow.log
           include-hidden-files: true
           if-no-files-found: ignore

@@ -28,7 +28,7 @@ FONT = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif"
 Y_RNA_TOP = 76
 Y_HIC_1, Y_WGS_1 = 141, 206
 Y1, Y2, Y3 = 296, 508, 730
-Y_BRANCH = Y3 + 80  # the RNA-seq's branch, for the expression
+Y_BRANCH = Y3 + 100  # the RNA-seq's branch, for the expression
 Y_RNA_BOTTOM = Y3 + 178
 XR, XL = 1392, 72  # the trunk's vertical, in the right and the left U-turn
 X_LOOP = 1468  # the RNA-seq loop's right side
@@ -245,7 +245,12 @@ STATIONS = [
     Station(1078, (Y1,), own("select")),
     Station(1166, (Y1,), [[("skani", "")], [("ani", "own")]]),
     # 3. The pool, split; the contigs screened, split again, polished.
-    Station(1300, POOLED_2, [[("bwa-mem2", "")], [("split", "own")]], "above"),
+    Station(
+        1300,
+        POOLED_2,
+        [[("bwa-mem2", "")], [("split", "own")], [("metacooler", "")]],
+        "above",
+    ),
     Station(1206, (Y2,), [[("minimap2", "")], [("screen", "own")]], "above"),
     Station(1112, POOLED_2, [[("split", "own")], [("screened", "muted")]], "above"),
     Station(1028, (Y2 + 2 * S,), own("digest"), optional=True),
@@ -261,31 +266,60 @@ STATIONS = [
     Station(
         664, (Y2, Y2 + S), tool("bwa-mem2", "YaHS \N{MULTIPLICATION SIGN}2"), "above"
     ),
-    Station(574, (Y2,), own("finalize"), "above"),
+    Station(574, (Y2,), own("finalize", "select"), "above"),
     Station(484, (Y2,), tool("gfastats", "BUSCO", "Merqury"), "above"),
-    Station(526, (Y2 + S,), tool("bwa-mem2", "pairtools")),
-    Station(436, (Y2 + S,), tool("cooler")),
-    Station(346, (Y2 + S,), own("junctions")),
+    Station(394, (Y2,), [[("tidk", "")], [("telomeres", "own")]], "above"),
+    # The pool split on the final genomes: each species' WGS depth.
+    Station(298, (Y2,), [[("bwa-mem2", "")], [("split", "own")]], "above"),
+    Station(624, (Y2 + S,), tool("bwa-mem2", "pairtools")),
+    Station(538, (Y2 + S,), tool("cooler")),
+    Station(444, (Y2 + S,), tool("chromosomix"), optional=True),
+    Station(336, (Y2 + S,), own("junctions", "centromeres")),
     # 5. The annotation; the expression and the tracks.
-    Station(250, (Y3, Y3 + S), [[("STAR", "")], [("split", "own")]], "above"),
-    Station(365, (Y3,), tool("RepeatModeler", "RepeatMasker"), "above"),
-    Station(480, (Y3, Y3 + S), [[("BRAKER3", "")], [("AUGUSTUS", "muted")]], "above"),
-    Station(590, (Y3,), own("genes"), "above"),
-    Station(695, (Y3,), tool("BUSCO"), "above"),
-    Station(800, (Y3,), tool("tRNAscan-SE", "barrnap"), "above"),
-    Station(625, (Y_BRANCH,), tool("featureCounts")),
+    Station(232, (Y3, Y3 + S), [[("STAR", "")], [("split", "own")]], "above"),
+    Station(328, (Y3,), tool("RepeatModeler", "RepeatMasker"), "above"),
+    Station(446, (Y3, Y3 + S), [[("BRAKER3", "")], [("AUGUSTUS", "muted")]], "above"),
+    Station(
+        540,
+        (Y3,),
+        [[("Codetta", "muted")], [("code", "own")], [("genes", "own")]],
+        "above",
+    ),
+    Station(
+        615, (Y3,), [[("BUSCO", "")], [("AGAT", "")], [("OMArk", "muted")]], "above"
+    ),
+    Station(
+        705,
+        (Y3,),
+        [[("tRNAscan-SE", "")], [("barrnap", "")], [("Infernal", "muted")]],
+        "above",
+    ),
+    Station(
+        805,
+        (Y3,),
+        [
+            [("eggNOG-mapper", "muted")],
+            [("InterProScan", "muted")],
+            [("functions", "own")],
+        ],
+        "below",
+        optional=True,
+    ),
+    Station(905, (Y3,), [[("MFannot", "")], [("mito", "own")]], "above"),
+    Station(625, (Y_BRANCH,), tool("featureCounts", "Salmon")),
     Station(740, (Y_BRANCH,), own("expression")),
     Station(855, (Y_BRANCH,), tool("deepTools")),
-    # 6. The reports.
+    # 6. The reports: each species' ploidy, its closest known genome.
+    Station(1008, (Y3,), [[("Clair3", "")], [("ploidy", "own")]], "above"),
     Station(
-        1075,
+        1095,
         (Y3,),
         [[("sourmash", "")], [("closest", "own")], [("dotplot", "own")]],
         "above",
     ),
-    Station(1170, (Y3,), own("report"), "above"),
-    Station(1268, (Y3,), [[("browser", "own")], [("chromosomix", "")]], "above"),
-    Station(1365, (Y3,), tool("MultiQC"), "above"),
+    Station(1180, (Y3,), [[("report", "own")], [("pool-report", "own")]], "above"),
+    Station(1296, (Y3,), [[("browser", "own")], [("chromosomix", "")]], "above"),
+    Station(1372, (Y3,), tool("MultiQC"), "below"),
 ]
 
 SECTIONS = [

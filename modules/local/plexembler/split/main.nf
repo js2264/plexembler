@@ -36,7 +36,7 @@ process PLEXEMBLER_SPLIT {
             -l ${meta.id} \\
             -t ${meta.type} \\
             ${args}
-    # RNA-seq: each species' alignments, sorted and indexed.
+    # Each species' alignments (RNA-seq, --write alignments), sorted and indexed.
     for sam in *.${meta.id}.sam.gz; do
         [ -e "\${sam}" ] || continue
         samtools sort -@ ${task.cpus} -o "\${sam%.sam.gz}.bam" "\${sam}"
@@ -46,9 +46,16 @@ process PLEXEMBLER_SPLIT {
     """
 
     stub:
+    def args = task.ext.args ?: ''
+    def written = args.contains('--write none') ? 'none'
+        : (meta.type == 'rnaseq' || args.contains('--write alignments')) ? 'alignments'
+        : 'reads'
     """
     for species in ${(meta.species ?: ['sp']).join(' ')}; do
-        if [ "${meta.type}" = "rnaseq" ]; then
+        if [ "${written}" = "none" ]; then
+            continue
+        fi
+        if [ "${written}" = "alignments" ]; then
             touch \${species}.${meta.id}.bam \${species}.${meta.id}.bam.bai
             continue
         fi

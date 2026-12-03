@@ -106,7 +106,9 @@ docs/                        the site's pages; docs/plan.md is the implementatio
 - **Every step runs with conda too** (`-profile conda`, `mamba`,
   `micromamba`), or the run refuses it at its start under them
   (`validateCondaSteps`, `subworkflows/local/utils_nfcore_plexembler_pipeline`),
-  as it refuses BRAKER3 and Dorado.
+  as it refuses BRAKER3 and Dorado. A step on by default that has no conda
+  package, as chromosomix's map checks, is off in conda's profiles
+  (`nextflow.config`) and refused there only when asked for.
 - **GPU runs cost money**: ask before starting one.
 
 ## Procedures

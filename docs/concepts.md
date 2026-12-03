@@ -41,18 +41,18 @@ flowchart LR
   split --> down[per species: screening, polishing, scaffolding, maps, annotation, expression]
 ```
 
-The WGS and Hi-C libraries are split twice, each time on the newest version of
-the contigs: on the nanopore-polished contigs, for the screen, which weighs
-their Hi-C contacts; then on the screened contigs, whose pairs polish each
-species with its short reads, scaffold it with its Hi-C pairs and, aligned
-again to its genome, make its Hi-C map. A species whose DNA another species'
-contigs hold (bleed-through, assembled) loses those pairs in the first split,
-ambiguous between the two, and has them in the second, once the screen has
-moved or dropped those contigs: the second split's shares are the ones each
-species' report gives. The RNA-seq libraries are
-split once, on the final genomes, for the gene models and the expression. A
-third split of the WGS and Hi-C, on the final genomes, is to come
-([the plan](plan.md#m3-chromosomes-v030)).
+The WGS and Hi-C libraries are split three times, each time on the newest
+version of the contigs: on the nanopore-polished contigs, for the screen,
+which weighs their Hi-C contacts; then on the screened contigs, whose pairs
+polish each species with its short reads, scaffold it with its Hi-C pairs and,
+aligned again to its genome, make its Hi-C map; then on the final genomes,
+whose shares are the ones each species' report gives, and whose WGS pairs,
+kept as each species' alignments on its genome, make its depth's track. A
+species whose DNA another species' contigs hold (bleed-through, assembled)
+loses those pairs in the first split, ambiguous between the two, and has them
+in the second, once the screen has moved or dropped those contigs. The RNA-seq
+libraries are split once, on the final genomes, for the gene models and the
+expression.
 
 A read that maps as well on two species is **ambiguous**, and goes to neither.
 The fraction of ambiguous reads of each pair of species is reported: it grows
@@ -82,8 +82,9 @@ Pooling gives controls a single-species library has not:
 ## Candidates: where the pipeline branches
 
 Where more than one tool is worth running, the pipeline runs several and keeps
-the results as **candidates**: assemblers (Flye, hifiasm) and scaffolders
-(YaHS, instaGRAAL, HapHiC). Every candidate of a species goes through the same
+the results as **candidates**: assemblers (Flye, hifiasm), polishers
+(Polypolish, pypolca) and scaffoldings (YaHS's scaffolds, and the contigs as
+they are). Every candidate of a species goes through the same
 checks; one is **selected**, by a rule the report shows, or by the samplesheet,
 which can name it. The others stay in the results, for comparison.
 
@@ -92,13 +93,14 @@ the pool: scaffolding is per species, after the deconvolution. Scaffolding the
 pool's joint reference would ask the scaffolder to find each contig's species,
 which the nanopore reads already give, and would allow joins between species.
 
-## Curation
+## Checking the scaffolds
 
-A Hi-C map shows a scaffolder's mistakes. Each candidate's map is written for
-[PretextView](https://github.com/sanger-tol/PretextView) (`.pretext`) and
-[Juicebox](https://github.com/aidenlab/Juicebox) (`.hic`), with its AGP; a
-species' row of the samplesheet can then give a curated AGP, which the pipeline
-takes up again at the finishing step.
+A Hi-C map shows a scaffolder's mistakes. Each join of YaHS's is scored
+against the species' own contacts before its genome is written, and a join they
+do not support is cut ([`plexembler junctions`](cli.md#junctions)); the
+species' map (`.mcool`) and its AGP are in its results, for a look in
+[chromosomix](https://chromosomix.app) or HiGlass before its chromosomes are
+trusted. The pipeline takes no curated layout back.
 
 ## The words
 

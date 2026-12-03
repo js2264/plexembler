@@ -342,3 +342,46 @@ def test_a_read_with_three_primary_records(tmp_path: Path):
     _, pairs = read_sam(sam(lines))
     with pytest.raises(ValueError, match="more than two"):
         list(pairs)
+
+
+def test_a_wgs_library_written_as_alignments(tmp_path: Path):
+    """--write alignments: each species' pairs as SAM of its own sequences,
+    none held out, no FASTQ: its tracks on its genome."""
+    _, tally = split_pairs(sam(wgs_lines()), tmp_path, "wgs", "wgs", write="alignments")
+    assert tally.kept == {"Scer": 2, "Cgla": 1}
+    assert tally.holdout == {}
+    with gzip.open(tmp_path / "Scer.wgs.sam.gz", "rt") as handle:
+        written = handle.read().splitlines()
+    assert [line.split("\t")[1] for line in written if line.startswith("@SQ")] == [
+        "SN:Scer_ctg1",
+        "SN:Scer_ctg2",
+    ]
+    assert sorted({line.split("\t")[0] for line in written if not line.startswith("@")}) == sorted([KEPT, HELD])  # fmt: skip
+    assert not list(tmp_path.glob("*.fastq.gz"))
+
+
+def test_a_library_written_as_its_tables_alone(tmp_path: Path):
+    _, tally = split_pairs(sam(wgs_lines()), tmp_path, "wgs", "wgs", write="none")
+    assert tally.kept == {"Scer": 2, "Cgla": 1}
+    assert not list(tmp_path.glob("*.gz"))
+    with pytest.raises(ValueError, match="not reads, alignments or none"):
+        split_pairs(sam(wgs_lines()), tmp_path, "wgs", "wgs", write="bams")
+
+
+def test_the_command_writes_alignments(tmp_path: Path):
+    path = tmp_path / "hic.sam"
+    path.write_text(HEADER + "\n" + "\n".join(wgs_lines()) + "\n", encoding="utf-8")
+    outdir = tmp_path / "out"
+    arguments = ["split", str(path), "-p", "poolA", "-o", str(outdir)]
+    result = CliRunner().invoke(
+        cli, [*arguments, "-l", "wgs", "-t", "wgs", "--write", "alignments"]
+    )
+    assert result.exit_code == 0, result.output
+    assert (outdir / "Scer.wgs.sam.gz").exists()
+    assert not list(outdir.glob("*.fastq.gz"))
+    tables = CliRunner().invoke(
+        cli, [*arguments, "-l", "hic", "-t", "hic", "--write", "none"]
+    )
+    assert tables.exit_code == 0, tables.output
+    assert (outdir / "poolA.hic.contacts.tsv").exists()
+    assert not list(outdir.glob("*.hic*.gz"))

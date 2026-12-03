@@ -262,10 +262,16 @@ def decaying_pairs(rng, length, n):
             yield min(start, end), max(start, end)
 
 
-def two_contigs(tmp_path: Path, right: str, length: int = 60_000) -> tuple[Path, Path]:
+def two_contigs(
+    tmp_path: Path,
+    right: str,
+    length: int = 60_000,
+    hidden: tuple[int, int] | None = None,
+) -> tuple[Path, Path]:
     """A scaffold of two contigs that are one molecule, the first then the
     second, laid with the second ``right`` (+ or -); and its pairs on the
-    contigs."""
+    contigs, without those with a mate in ``hidden`` (the second contig's
+    positions, 1-based, end excluded), as in a repeat no mate maps to."""
     agp = tmp_path / "two.agp"
     rows = [
         ("scaffold_1", 1, length, 1, "W", "ctg_a", 1, length, "+"),
@@ -278,6 +284,11 @@ def two_contigs(tmp_path: Path, right: str, length: int = 60_000) -> tuple[Path,
     for i, (x, y) in enumerate(decaying_pairs(rng, 2 * length, 200_000)):
         one = ("ctg_a", x + 1) if x < length else ("ctg_b", x - length + 1)
         two = ("ctg_a", y + 1) if y < length else ("ctg_b", y - length + 1)
+        if hidden and any(
+            name == "ctg_b" and hidden[0] <= position < hidden[1]
+            for name, position in (one, two)
+        ):
+            continue
         lines.append(f"r{i}\t{one[0]}\t{one[1]}\t{two[0]}\t{two[1]}\t+\t-\tUU")
     pairs = tmp_path / "two.pairs"
     pairs.write_text("\n".join(lines) + "\n", encoding="ascii")
@@ -321,6 +332,49 @@ def test_a_true_join_fits_best_as_laid(tmp_path: Path):
     assert wide.flip == "" and math.isnan(wide.flip_ratio)
 
 
+@pytest.mark.parametrize(
+    ("length", "right", "verdict"),
+    [
+        (100_000, "-", "unsupported"),
+        (100_000, "+", "thin"),
+        (40_000, "+", "thin"),
+        (60_000, "-", "thin"),
+    ],
+)
+def test_a_join_whose_end_is_a_repeat(tmp_path: Path, length, right, verdict):
+    """The second contig's end at the join a repeat: none of its window's
+    mates placed, none of its bins counted, the join too thin to judge as
+    laid. Laid the wrong way round, and five windows long or more, its far
+    end fits its pairs as a neighbour's would (above 1), which a true join's
+    far end does not (0.16 at five windows): the join is unsupported (the
+    benchmark's easy set, Spar's planted inversion, its side at the join
+    chrIII's end, shared with chrVI's). A true join stays thin, and is kept,
+    its contigs however short: at two windows, its far end fits at 0.62. A
+    shorter reversed contig stays thin too: its far end alone cannot tell."""
+    hidden = (1, 20_001) if right == "+" else (length - 20_000 + 1, length + 1)
+    agp, pairs = two_contigs(tmp_path, right, length=length, hidden=hidden)
+    (join,) = score(agp, pairs, window=20_000, on_contigs=True)
+    assert join.expected == 0 and join.right_seen == 0
+    assert join.flip == "right"
+    assert (join.flip_ratio > 1) == (right == "-")
+    assert join.verdict == verdict
+
+
+def test_the_command_says_why_a_thin_join_is_unsupported(tmp_path: Path):
+    """The log of a join too thin to judge as laid, unsupported by its other
+    orientation: its pairs across reversed, as for any join judged so."""
+    agp, pairs = two_contigs(tmp_path, "-", length=100_000, hidden=(80_001, 100_001))
+    outdir = tmp_path / "out"
+    arguments = ["junctions", str(pairs), "-a", str(agp), "-p", "Scer", "-o", str(outdir), "--contigs"]  # fmt: skip
+    result = CliRunner().invoke(cli, arguments)
+    assert result.exit_code == 0, result.output
+    row = (outdir / "Scer.junctions.tsv").read_text().splitlines()[1].split("\t")
+    assert row[6] == "NA" and row[7] == "unsupported" and row[10] == "right"
+    log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
+    assert "0 pairs across, 0 expected;" in log
+    assert "are expected with ctg_b reversed" in log
+
+
 def test_too_few_pairs_to_judge(agp, tmp_path: Path):
     found = score(agp, pairs_file(tmp_path / "Scer.pairs", n=20), window=1_000)
     assert {j.verdict for j in found} == {"thin"}
@@ -353,8 +407,13 @@ def test_the_command(agp, tmp_path: Path, plain):
         "right_seen",
         "flip",
         "flip_ratio",
+        "left_telomere",
+        "right_telomere",
+        "centromeres",
     ]
-    assert table[2].split("\t")[7:] == ["unsupported", "1.00", "1.00", "left", "0.000"]
+    assert table[2].split("\t")[7:] == [
+        "unsupported", "1.00", "1.00", "left", "0.000", "NA", "NA", "NA"
+    ]  # fmt: skip
     multiqc = (outdir / "Scer.junctions_mqc.tsv").read_text()
     assert "Scer\t2\t1\t1\t0" in multiqc
     log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
@@ -373,3 +432,116 @@ def test_the_command(agp, tmp_path: Path, plain):
     )
     assert lifted.exit_code == 0, lifted.output
     assert (outdir / "Scer.junctions.tsv").read_text().splitlines() == table
+
+
+def telomere_table(path: Path, rows: list[tuple[str, int, int, int]]) -> Path:
+    """A table of ``plexembler telomeres``: each contig's length and its
+    telomeres at its start and at its end."""
+    lines = ["sequence\tlength_bp\tleft_bp\tright_bp\ttelomeres\tinternal\tfusions"]
+    lines += [
+        f"{name}\t{length}\t{left}\t{right}\tNA\t0\t0"
+        for name, length, left, right in rows
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="ascii")
+    return path
+
+
+def test_a_join_of_two_telomeres_is_unsupported(agp, tmp_path: Path):
+    """A and B, truly neighbours by their pairs, each with a telomere at the end
+    the join meets: two chromosome ends, joined, whatever the pairs. C is laid
+    reversed: its start meets B's end, and its own start's telomere counts."""
+    pairs = pairs_file(tmp_path / "Scer.pairs")
+    table = telomere_table(
+        tmp_path / "Scer.telomeres.tsv",
+        [
+            ("Scer_a", LENGTH, 300, 250),
+            ("Scer_b", LENGTH, 280, 0),
+            ("Scer_c", LENGTH, 0, 0),
+        ],
+    )
+    from plexembler.telomeres import read_table
+
+    found = score(agp, pairs, window=10_000, telomeres=read_table(table))
+    first, second = found
+    assert (first.left_telomere, first.right_telomere) == (250, 280)
+    assert first.telomeres and first.verdict == "unsupported"
+    assert (second.left_telomere, second.right_telomere) == (0, 0)
+    assert not second.telomeres
+    # A telomere on one side alone does not tell: the pairs do.
+    one = telomere_table(tmp_path / "one.tsv", [("Scer_a", LENGTH, 0, 250)])
+    found = score(agp, pairs, window=10_000, telomeres=read_table(one))
+    assert found[0].verdict == "supported" and found[0].left_telomere == 250
+
+
+def test_a_telomere_at_the_far_end_or_of_a_part_does_not_count(tmp_path: Path):
+    """A contig laid reversed brings its start to the join; a part of a contig
+    that stops short of its end has none of its telomere at the join."""
+    from plexembler.junctions import Component, telomere_at
+
+    ends = {"ctg": (1_000, 120, 90)}
+    whole = Component(0, 1_000, "ctg", 0, 1_000, "+")
+    assert telomere_at(whole, "right", ends) == 90
+    assert telomere_at(whole, "left", ends) == 120
+    reversed_ = Component(0, 1_000, "ctg", 0, 1_000, "-")
+    assert telomere_at(reversed_, "right", ends) == 120
+    assert telomere_at(reversed_, "left", ends) == 90
+    part = Component(0, 600, "ctg", 0, 600, "+")
+    assert telomere_at(part, "right", ends) == 0
+    assert telomere_at(part, "left", ends) == 120
+    assert telomere_at(Component(0, 10, "other"), "left", ends) == 0
+
+
+def test_the_command_with_telomeres(agp, tmp_path: Path, plain):
+    pairs = pairs_file(tmp_path / "Scer.pairs")
+    table = telomere_table(
+        tmp_path / "Scer.telomeres.tsv",
+        [("Scer_a", LENGTH, 0, 250), ("Scer_b", LENGTH, 280, 0)],
+    )
+    outdir = tmp_path / "out"
+    arguments = ["junctions", str(pairs), "-a", str(agp), "-p", "Scer", "-o", str(outdir), "-w", "10000", "-t", str(table)]  # fmt: skip
+    result = CliRunner().invoke(cli, arguments)
+    assert result.exit_code == 0, result.output
+    rows = [
+        r.split("\t") for r in (outdir / "Scer.junctions.tsv").read_text().splitlines()
+    ]
+    assert rows[1][7] == "unsupported" and rows[1][12:] == ["250", "280", "NA"]
+    assert rows[2][12:] == ["0", "0", "NA"]
+    log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
+    assert (
+        "joins two chromosome ends, a telomere on each side (250 and 280 bases)" in log
+    )
+    bad = tmp_path / "bad.tsv"
+    bad.write_text("sequence\tlength_bp\n", encoding="ascii")
+    result = CliRunner().invoke(cli, [*arguments[:-1], str(bad), "--force"])
+    assert result.exit_code == 1 and "no column left_bp" in plain(result.output)
+
+
+def test_the_command_with_centromeres(agp, tmp_path: Path):
+    """Scer_chr01 holds two centromeres, in Scer_a and in Scer_b: the join
+    between them, supported by its pairs, is the likeliest fusion there, the
+    only one, and cut."""
+    pairs = pairs_file(tmp_path / "Scer.pairs")
+    table = tmp_path / "scaffolds.centromeres.tsv"
+    table.write_text(
+        "sequence\tlength_bp\tstart\tend\tposition\tresolution_bp\tagree\t"
+        "enrichment\tsecond_peak\tsecond_position\tverdict\n"
+        "Scer_chr01\t120200\t5000\t15000\t10000\t10000\t1.00\t5.00\t0.90\t"
+        "50000\tdicentric\n",
+        encoding="ascii",
+    )
+    outdir = tmp_path / "out"
+    arguments = ["junctions", str(pairs), "-a", str(agp), "-p", "Scer", "-o", str(outdir), "-w", "10000", "-c", str(table)]  # fmt: skip
+    result = CliRunner().invoke(cli, arguments)
+    assert result.exit_code == 0, result.output
+    rows = [
+        r.split("\t") for r in (outdir / "Scer.junctions.tsv").read_text().splitlines()
+    ]
+    assert [(r[7], r[14]) for r in rows[1:]] == [
+        ("unsupported", "cut"),
+        ("unsupported", "no"),
+    ]
+    log = next(outdir.glob("Scer.plexembler_*.log")).read_text()
+    assert (
+        "the join of Scer_a and Scer_b at 40000 lies between the scaffold's two "
+        "centromeres, the likeliest fusion there" in log
+    )

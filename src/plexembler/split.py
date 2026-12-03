@@ -34,6 +34,12 @@ alignments they are, each species' in a SAM file of its genome's sequences,
 ready to sort and count. STAR has no ``XA`` tag: a multimapper's secondary
 records say between which species it is ambiguous. RNA-seq keeps its
 duplicates and holds no pair out.
+
+``--write`` says what is written of each species' pairs: ``reads``, as FASTQ
+(WGS and Hi-C's default); ``alignments``, as SAM of its own sequences (RNA-seq's
+default), the pool aligned to its final genomes needing no second alignment
+for a species' tracks; or ``none``, the tables alone. Only ``reads`` holds
+pairs out.
 """
 
 from __future__ import annotations
@@ -335,6 +341,7 @@ def split_pairs(
     holdout: float = 0.1,
     dedup: bool = True,
     level: int = 1,
+    write: str | None = None,
 ) -> tuple[list[str], Tally]:
     """Split a library's pairs between its pool's species; write each one's FASTQ.
 
@@ -357,6 +364,10 @@ def split_pairs(
         Drop a Hi-C library's duplicate pairs.
     level
         The gzip level of the FASTQ files.
+    write
+        What is written of each species' pairs: ``reads`` (FASTQ),
+        ``alignments`` (SAM) or ``none``; by default, alignments for RNA-seq,
+        reads otherwise. Only reads hold pairs out.
 
     Returns
     -------
@@ -370,8 +381,14 @@ def split_pairs(
     seen: set[bytes] = set()
     writers = Writers(outdir, library, level)
     alignments = SamWriters(outdir, library, header, level)
+    if write is None:
+        write = "alignments" if kind == "rnaseq" else "reads"
+    if write not in ("reads", "alignments", "none"):
+        raise ValueError(f"write: {write!r}, not reads, alignments or none")
     if kind == "rnaseq":
-        holdout, dedup = 0.0, False
+        dedup = False
+    if write != "reads":
+        holdout = 0.0
     try:
         for one, two in pairs:
             tally.pairs += 1
@@ -417,9 +434,12 @@ def split_pairs(
             if duplicate:
                 tally.duplicates[name] += 1
                 continue
-            if kind == "rnaseq":
+            if write == "alignments":
                 tally.kept[name] += 1
                 alignments.write(name, one, two)
+                continue
+            if write == "none":
+                tally.kept[name] += 1
                 continue
             if held_out(one.name, holdout):
                 tally.holdout[name] += 1

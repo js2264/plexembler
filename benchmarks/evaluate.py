@@ -47,6 +47,14 @@ Milestone 5, for each species: Spearman's rho of 0.9 or more between its TPM
 and the true TPM (``truth/<species>.tpm.tsv``) in every RNA-seq library, on its
 genes paired with the reference's (each the other's best CDS match).
 
+Milestone 6 has no "Done when": its checks are reported, and decide nothing.
+For each species: each of its chromosomes' centromeres found within 20 kb of
+the true one (``truth/<species>.centromeres.tsv``, placed on its genome
+through the genome's alignment to its reference), by ``plexembler
+centromeres``; and, on its own Hi-C pairs, two of its chromosomes joined end to
+end found holding two centromeres, and their join cut (``plexembler junctions
+--centromeres``), for a species of three chromosomes or more.
+
 The tools run as ``--busco``, ``--quast`` and ``--minimap2`` say: commands on PATH by default,
 or in a container (``"apptainer exec busco.sif busco"``).
 """
@@ -614,9 +622,9 @@ def write_layout(
 
 def planted_verdicts(
     plexembler: list[str], results: Path, species: str, workdir: Path
-) -> dict[str, list[str]]:
-    """``plexembler junctions``'s verdicts on each planted layout of a species'
-    chromosomes, from its own pairs."""
+) -> dict[str, list[dict[str, str]]]:
+    """``plexembler junctions``'s rows on each planted layout of a species'
+    chromosomes, from its own pairs: each join's verdict, and what it rests on."""
     genome = results / "species" / species / "genome"
     with (genome / f"{species}.names.tsv").open(newline="") as handle:
         chromosomes = [
@@ -645,10 +653,21 @@ def planted_verdicts(
             check=True, stdout=subprocess.DEVNULL,
         )  # fmt: skip
         with (out / f"{species}.junctions.tsv").open(newline="") as handle:
-            verdicts[kind] = [
-                r["verdict"] for r in csv.DictReader(handle, delimiter="\t")
-            ]
+            verdicts[kind] = list(csv.DictReader(handle, delimiter="\t"))
     return verdicts
+
+
+def join_scores(row: dict[str, str]) -> str:
+    """A join's verdict and what it rests on, from junctions.tsv: the pairs
+    across it against those expected, its best other orientation's fit, and
+    the share of each side whose pairs count."""
+    flip = (
+        "" if row["flip"] == "NA" else f", {row['flip']} reversed {row['flip_ratio']}"
+    )
+    return (
+        f"{row['verdict']} ({row['observed']} of {row['expected']} pairs, "
+        f"{row['ratio']}{flip}; sides counted {row['left_seen']}, {row['right_seen']})"
+    )
 
 
 def milestone_3(
@@ -736,22 +755,29 @@ def milestone_3(
                 }
             )
         planted = planted_verdicts(plexembler, results, species, workdir)
+        # Each join's numbers beside the counts: how far a true join stands
+        # from a cut, and a misjoin missed by how much, and why (thin, or its
+        # other orientation not judged).
         true = planted.pop("true")
+        supported = sum(r["verdict"] == "supported" for r in true)
         checks.append(
             {
                 "species": species,
                 "check": "its chromosomes, cut in two, each join supported",
-                "value": f"{true.count('supported')} of {len(true)}",
-                "passed": true.count("supported") == len(true),
+                "value": f"{supported} of {len(true)}: "
+                + "; ".join(f"{r['left_contig']} {join_scores(r)}" for r in true),
+                "passed": supported == len(true),
             }
         )
-        wrong = [v for verdicts in planted.values() for v in verdicts]
+        wrong = [(kind, r) for kind, rows in planted.items() for r in rows]
+        flagged = sum(r["verdict"] == "unsupported" for _, r in wrong)
         checks.append(
             {
                 "species": species,
                 "check": f"the planted misjoins ({', '.join(planted)}) flagged",
-                "value": f"{wrong.count('unsupported')} of {len(wrong)}",
-                "passed": wrong.count("unsupported") == len(wrong),
+                "value": f"{flagged} of {len(wrong)}: "
+                + "; ".join(f"{kind} {join_scores(r)}" for kind, r in wrong),
+                "passed": flagged == len(wrong),
             }
         )
     return checks
@@ -979,6 +1005,191 @@ def milestone_5(results: Path, data: Path, minimap2: list[str]) -> list[dict]:
     return checks
 
 
+#: How far from its true place a centromere counts as found, in bases.
+CENTROMERE_DISTANCE = 20_000
+
+
+def alignments(
+    minimap2: list[str], genome: Path, reference: Path, workdir: Path
+) -> list[list[str]]:
+    """The genome's alignments to its reference (minimap2 -x asm5), as PAF rows."""
+    paf = workdir / f"{genome.name}.centromeres.paf"
+    with paf.open("w") as sink:
+        subprocess.run(
+            [*minimap2, "-x", "asm5", "--secondary=no", str(reference), str(genome)],
+            check=True,
+            stdout=sink,
+            stderr=subprocess.DEVNULL,
+        )
+    return [line.split("\t") for line in paf.read_text().splitlines()]
+
+
+def on_genome(
+    rows: list[list[str]], target: str, position: int
+) -> tuple[str, int] | None:
+    """A reference position (0-based) on the genome: the longest alignment over
+    it, the position moved along it."""
+    over = [r for r in rows if r[5] == target and int(r[7]) <= position < int(r[8])]
+    if not over:
+        return None
+    best = max(over, key=lambda r: int(r[8]) - int(r[7]))
+    offset = position - int(best[7])
+    start, end = int(best[2]), int(best[3])
+    return best[0], start + offset if best[4] == "+" else end - 1 - offset
+
+
+def fused_layout(lengths: dict[str, int]) -> list[list[Piece]]:
+    """The genome's chromosomes, the first two joined end to end."""
+    names = list(lengths)
+    first, second = names[0], names[1]
+    return [
+        [(first, 0, lengths[first], False), (second, 0, lengths[second], False)],
+        *[[(name, 0, lengths[name], False)] for name in names[2:]],
+    ]
+
+
+def milestone_6(
+    results: Path, data: Path, minimap2: list[str], plexembler: list[str]
+) -> list[dict]:
+    workdir = results / "benchmark"
+    workdir.mkdir(parents=True, exist_ok=True)
+    checks = []
+    for row in species_rows(data):
+        species = row["species"]
+        genome = results / "species" / species / "genome"
+        table = genome / "qc" / "centromeres" / f"{species}.centromeres.tsv"
+        truth = data / "truth" / f"{species}.centromeres.tsv"
+        if not table.exists() or not truth.exists():
+            checks.append(
+                {
+                    "species": species,
+                    "check": "each centromere found within 20 kb",
+                    "value": "no table of centromeres",
+                    "passed": None,
+                    "reported": True,
+                }
+            )
+            continue
+        with table.open(newline="") as handle:
+            calls = {
+                r["sequence"]: r
+                for r in csv.DictReader(handle, delimiter="\t")
+                if r["verdict"] in ("centromere", "dicentric")
+            }
+        with truth.open(newline="") as handle:
+            true = list(csv.DictReader(handle, delimiter="\t"))
+        rows = alignments(
+            minimap2, genome / f"{species}.fa.gz",
+            data / "references" / f"{species}.fa", workdir,
+        )  # fmt: skip
+        found, notes = 0, []
+        for centromere in true:
+            name = centromere["chromosome"]
+            middle = (int(centromere["start"]) + int(centromere["end"])) // 2 - 1
+            placed = on_genome(rows, name, middle)
+            call = calls.get(placed[0]) if placed else None
+            if placed is None:
+                notes.append(f"{name}'s not in the genome")
+            elif call is None:
+                notes.append(f"{name}'s ({placed[0]}) not found")
+            else:
+                distance = abs(int(call["position"]) - placed[1])
+                inside = int(call["start"]) <= placed[1] < int(call["end"])
+                hit = distance <= CENTROMERE_DISTANCE or inside
+                found += hit
+                notes.append(f"{name}'s {distance / 1000:.0f} kb from its call")
+        checks.append(
+            {
+                "species": species,
+                "check": "each centromere found within 20 kb",
+                "value": f"{found} of {len(true)}: " + "; ".join(notes),
+                "passed": found == len(true),
+                "reported": True,
+            }
+        )
+        checks.append(fusion_check(plexembler, results, species, workdir))
+    return checks
+
+
+def fusion_check(
+    plexembler: list[str], results: Path, species: str, workdir: Path
+) -> dict:
+    """Two of a species' chromosomes joined end to end, laid out with the
+    others from its own pairs: found holding two centromeres, and their join
+    cut."""
+    check = {
+        "species": species,
+        "check": "two chromosomes joined: two centromeres found, their join cut",
+        "reported": True,
+    }
+    genome = results / "species" / species / "genome"
+    with (genome / f"{species}.names.tsv").open(newline="") as handle:
+        chromosomes = [
+            r["name"]
+            for r in csv.DictReader(handle, delimiter="\t")
+            if r["role"] == "chromosome"
+        ]
+    if len(chromosomes) < 3:
+        return {**check, "value": "fewer than three chromosomes", "passed": None}
+    lengths = {}
+    with (genome / f"{species}.chrom.sizes").open() as handle:
+        for line in handle:
+            name, length = line.split()[:2]
+            if name in chromosomes:
+                lengths[name] = int(length)
+    out = workdir / f"fused_{species}"
+    out.mkdir(parents=True, exist_ok=True)
+    layout = fused_layout(lengths)
+    pairs = results / "species" / species / "hic" / f"{species}.pairs.gz"
+    write_layout(layout, pairs, out / "layout.agp", out / "moved.pairs")
+    # The pairs' sequences and their lengths, which plexembler centromeres reads.
+    with (out / "layout.pairs").open("w", encoding="ascii") as sink:
+        for index, pieces in enumerate(layout, 1):
+            sink.write(
+                f"#chromsize: scaffold_{index} {sum(e - s for _, s, e, _ in pieces)}\n"
+            )
+        sink.write((out / "moved.pairs").read_text())
+    run = [*plexembler, "centromeres", str(out / "layout.pairs"), "--prefix", species]
+    subprocess.run(
+        [*run, "--outdir", str(out), "--min-length", "1", "--force", "--quiet"],
+        check=True, stdout=subprocess.DEVNULL,
+    )  # fmt: skip
+    subprocess.run(
+        [
+            *plexembler, "junctions", str(out / "layout.pairs"),
+            "--agp", str(out / "layout.agp"), "--prefix", species,
+            "--outdir", str(out), "--centromeres", str(out / f"{species}.centromeres.tsv"),
+            "--force", "--quiet",
+        ],
+        check=True, stdout=subprocess.DEVNULL,
+    )  # fmt: skip
+    with (out / f"{species}.centromeres.tsv").open(newline="") as handle:
+        fused = next(
+            (
+                r
+                for r in csv.DictReader(handle, delimiter="\t")
+                if r["sequence"] == "scaffold_1"
+            ),
+            None,
+        )
+    with (out / f"{species}.junctions.tsv").open(newline="") as handle:
+        join = next(csv.DictReader(handle, delimiter="\t"))
+    first, second = list(lengths)[:2]
+    if fused is None:
+        return {
+            **check,
+            "value": f"{first} + {second}: no centromere found",
+            "passed": False,
+        }
+    value = (
+        f"{first} + {second}: {fused['verdict']} (second peak {fused['second_peak']}); "
+        f"its join {join['verdict']} ({join['centromeres']}, {join['observed']} of "
+        f"{join['expected']} pairs)"
+    )
+    passed = fused["verdict"] == "dicentric" and join["verdict"] == "unsupported"
+    return {**check, "value": value, "passed": passed}
+
+
 def set_name(data: Path) -> str:
     """The set's level (easy, medium, hard), from its truth; its folder's name
     for a set without one."""
@@ -1020,12 +1231,14 @@ def main() -> int:
     parser.add_argument(
         "--data", type=Path, default=Path(__file__).parent / "data" / "medium"
     )
-    parser.add_argument("--milestone", type=int, choices=[1, 2, 3, 4, 5], default=1)
+    parser.add_argument("--milestone", type=int, choices=[1, 2, 3, 4, 5, 6], default=1)
     parser.add_argument("--busco", default="busco", help="how to run BUSCO")
     parser.add_argument("--quast", default="quast.py", help="how to run QUAST")
     parser.add_argument("--minimap2", default="minimap2", help="how to run minimap2")
     parser.add_argument(
-        "--plexembler", default="plexembler", help="how to run plexembler (milestone 3)"
+        "--plexembler",
+        default="plexembler",
+        help="how to run plexembler (milestones 3 and 6)",
     )
     parser.add_argument(
         "--busco-db", type=Path, help="BUSCO's lineages, downloaded beforehand"
@@ -1063,6 +1276,13 @@ def main() -> int:
     elif arguments.milestone == 4:
         checks = milestone_4(
             arguments.results, arguments.data, shlex.split(arguments.minimap2)
+        )
+    elif arguments.milestone == 6:
+        checks = milestone_6(
+            arguments.results,
+            arguments.data,
+            shlex.split(arguments.minimap2),
+            shlex.split(arguments.plexembler),
         )
     else:
         checks = milestone_5(

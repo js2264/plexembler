@@ -1,0 +1,270 @@
+{#- A species' report: plexembler's own page, on chromokit's report kit
+    (src/plexembler/_report, never edited here). Its sections follow the
+    pipeline: the contigs, the species' share of its pool, its chromosomes,
+    their scaffolding, the genome's quality, its genes, their expression, its
+    ploidy, its closest known genome. A section the report lacks is left out;
+    a value it lacks is NA. The plots are report.py's figures, drawn by
+    plotly.js. -#}
+{% extends "_report/base.html.j2" %}
+{% import "_report/macros.html.j2" as kit %}
+
+{#- A value as the page writes it: NA when missing; a number with its
+    thousands separator, `digits` decimals and `unit` after it. -#}
+{% macro val(value, digits=0, unit="") -%}
+{%- if value is none -%}NA{%- elif value is number -%}{{ kit.number(value, digits) }}{{ unit }}{%- else -%}{{ value }}{%- endif -%}
+{%- endmacro %}
+
+{% set has = namespace(nav=[]) %}
+{% if report.assembly is defined or report.polishing is defined or report.screen is defined %}{% set has.nav = has.nav + [("contigs", "Contigs")] %}{% endif %}
+{% if tables.libraries is defined %}{% set has.nav = has.nav + [("pool", "Pool")] %}{% endif %}
+{% set has.nav = has.nav + [("chromosomes", "Chromosomes")] %}
+{% if report.scaffold is defined or report.scaffolding is defined %}{% set has.nav = has.nav + [("scaffolding", "Scaffolding")] %}{% endif %}
+{% set has.nav = has.nav + [("quality", "Quality"), ("annotation", "Annotation")] %}
+{% if report.expression is defined %}{% set has.nav = has.nav + [("expression", "Expression")] %}{% endif %}
+{% if report.ploidy is defined %}{% set has.nav = has.nav + [("ploidy", "Ploidy")] %}{% endif %}
+{% if report.closest_genome is defined %}{% set has.nav = has.nav + [("closest", "Closest genome")] %}{% endif %}
+{% set nav = has.nav %}
+
+{% block title %}{{ sample }} · plexembler{% endblock %}
+
+{% block meta %}
+{% if report.report.pool is defined and report.report.pool != "NA" %}
+<span class="cx-report__input"><span class="cx-report__label">Pool</span> {{ report.report.pool }}</span>
+{% endif %}
+{{ super() }}
+{% endblock %}
+
+{% block overview %}
+<p class="cx-report__lead">What the pipeline made of {{ sample }}: its genome, its quality, its genes. The cards are its row of MultiQC's General Statistics table.</p>
+<div class="cx-report__cards">
+  {% for card in key_numbers %}{{ kit.stat(card.label, card.value, card.detail) }}{% endfor %}
+</div>
+{% if "plot-karyotype" in figures %}
+{{ kit.plot("plot-karyotype", "Its karyotype: each chromosome and organelle to scale, with its telomeres, its centromere and its rDNA") }}
+{% endif %}
+{% endblock %}
+
+{% block sections %}
+{% if report.assembly is defined or report.polishing is defined or report.screen is defined %}
+<section id="contigs" class="cx-report__section">
+  <h2>Contigs</h2>
+  <p class="cx-report__lead">Its nanopore reads assembled, each assembler a candidate and the best kept; polished with its own short reads when that raised its QV; and screened against the pool's other species.</p>
+  {% if report.assembly is defined %}
+  <h3>Assembly</h3>
+  {{ kit.facts([
+    ("Candidates", val(report.assembly.candidates)),
+    ("Kept", val(report.assembly.kept)),
+    ("Why", val(report.assembly.reason)),
+    ("Contigs", val(report.assembly.contigs)),
+    ("Contig N50", val(report.assembly.contig_n50, 0, " bp")),
+  ]) }}
+  {% if tables.candidates is defined %}
+  {{ kit.table("table-candidates", tables.candidates, columns.candidates, labels={"busco_complete": "BUSCO complete (%)", "qv": "QV", "contig_n50": "Contig N50 (bp)", "total_length": "Length (bp)"}, file=sample ~ "_assembly_candidates.csv") }}
+  {% endif %}
+  {% endif %}
+  {% if report.polishing is defined %}
+  <h3>Short-read polishing</h3>
+  {{ kit.facts([
+    ("Kept", val(report.polishing.kept)),
+    ("QV", val(report.polishing.qv, 1)),
+    ("Why", val(report.polishing.reason)),
+  ]) }}
+  {% endif %}
+  {% if report.screen is defined %}
+  <h3>The screen</h3>
+  {{ kit.facts([
+    ("Contigs kept", val(report.screen.keep)),
+    ("Moved to another species", val(report.screen.move)),
+    ("Dropped", val(report.screen.drop)),
+    ("Its organelle", val(report.screen.organelle)),
+  ]) }}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if tables.libraries is defined %}
+<section id="pool" class="cx-report__section">
+  <h2>Its share of the pool</h2>
+  <p class="cx-report__lead">Its pairs of each of its pool's libraries, split between the species on their final genomes. Its share is of the pairs kept for one species, those ambiguous, between species, divergent or unmapped aside{% if report.report.pool is defined and report.report.pool != "NA" %}: the pool {{ report.report.pool }}'s report gives every species' and what became of every pair{% endif %}.</p>
+  {% if "plot-libraries" in figures %}{{ kit.plot("plot-libraries", "Its share of each library's pairs kept for one species") }}{% endif %}
+  {{ kit.table("table-libraries", tables.libraries, columns.libraries, labels={"share": "Share of the pairs kept"}, file=sample ~ "_libraries.csv") }}
+</section>
+{% endif %}
+
+<section id="chromosomes" class="cx-report__section">
+  <h2>Chromosomes</h2>
+  <p class="cx-report__lead">Its genome's sequences: its chromosomes, each telomere to telomere where it reaches both, its organelles and what stays unplaced.</p>
+  {{ kit.facts([
+    ("Length", val(report.genome.length_bp, 0, " bp")),
+    ("Chromosomes", val(report.genome.chromosomes)),
+    ("Telomere to telomere", val(report.genome.t2t)),
+    ("In the chromosomes", val(report.genome.get("chromosomes_bp"), 0, " bp")),
+    ("Organelles", val(report.genome.organelles)),
+    ("Unplaced sequences", val(report.genome.unplaced)),
+    ("rDNA loci", val(report.genome.get("rdna_loci"))),
+  ]) }}
+  {% if report.telomeres is defined %}
+  <h3>Telomeres</h3>
+  {{ kit.facts([
+    ("At both ends", val(report.telomeres.both_ends)),
+    ("At one end", val(report.telomeres.one_end)),
+    ("Internal tracts", val(report.telomeres.internal)),
+    ("Chromosome ends joined", val(report.telomeres.ends_joined)),
+  ]) }}
+  {% endif %}
+  {% if report.centromeres is defined %}
+  <h3>Centromeres</h3>
+  <p class="cx-report__note">Found from its Hi-C contacts between chromosomes, where its centromeres cluster (the Rabl configuration); without that cluster in its map, none is found.</p>
+  {{ kit.facts([
+    ("Found", val(report.centromeres.found)),
+    ("Chromosomes searched", val(report.centromeres.searched)),
+    ("Two in one chromosome", val(report.centromeres.dicentric)),
+    ("Uncertain", val(report.centromeres.uncertain)),
+    ("Bins", val(report.centromeres.resolution_bp, 0, " bp")),
+  ]) }}
+  {% endif %}
+  {% if tables.chromosomes is defined %}
+  <h3>Its sequences</h3>
+  {{ kit.table("table-chromosomes", tables.chromosomes, columns.chromosomes, labels={"length_bp": "Length (bp)", "original_name": "Assembled as", "left_telomere_bp": "Telomere at its start (bp)", "right_telomere_bp": "Telomere at its end (bp)", "internal_telomeres": "Internal telomeres", "centromere_bp": "Centromere (bp)", "rdna_bp": "rDNA (bp)"}, file=sample ~ "_chromosomes.csv") }}
+  {% endif %}
+</section>
+
+{% if report.scaffold is defined or report.scaffolding is defined %}
+<section id="scaffolding" class="cx-report__section">
+  <h2>Scaffolding</h2>
+  <p class="cx-report__lead">YaHS's scaffolds and the contigs as they are, each a candidate finished as a genome, the one kept; then each of YaHS's joins weighed by its Hi-C pairs, those unsupported cut.</p>
+  {% if report.scaffold is defined %}
+  {{ kit.facts([
+    ("Candidates", val(report.scaffold.candidates)),
+    ("Kept", val(report.scaffold.kept)),
+    ("Why", val(report.scaffold.reason)),
+    ("Long scaffolds", val(report.scaffold.long_scaffolds)),
+    ("Chromosomes, the samplesheet's", val(report.scaffold.n_chromosomes)),
+    ("Telomere to telomere, each join supported", val(report.scaffold.t2t_supported)),
+  ]) }}
+  {% if tables.scaffold_candidates is defined %}
+  {{ kit.table("table-scaffold-candidates", tables.scaffold_candidates, columns.scaffold_candidates, labels={"long_scaffolds": "Long scaffolds", "t2t": "T2T", "thin_joins": "Thin joins", "scaffold_n50": "Scaffold N50 (bp)"}, file=sample ~ "_scaffold_candidates.csv") }}
+  {% endif %}
+  {% endif %}
+  {% if report.scaffolding is defined %}
+  <h3>YaHS's joins</h3>
+  {{ kit.facts([
+    ("Joins", val(report.scaffolding.joins)),
+    ("Supported", val(report.scaffolding.supported)),
+    ("Unsupported, cut", val(report.scaffolding.unsupported)),
+    ("Too thin to judge", val(report.scaffolding.thin)),
+  ]) }}
+  {% endif %}
+</section>
+{% endif %}
+
+<section id="quality" class="cx-report__section">
+  <h2>Quality</h2>
+  <p class="cx-report__lead">BUSCO's conserved genes in its genome, and Merqury's QV against its own WGS reads' k-mers.</p>
+  {{ kit.facts([
+    ("BUSCO, complete", val(report.quality.busco_complete, 1, " %")),
+    ("Single copy", val(report.quality.get("busco_single"), 1, " %")),
+    ("Duplicated", val(report.quality.get("busco_duplicated"), 1, " %")),
+    ("Fragmented", val(report.quality.get("busco_fragmented"), 1, " %")),
+    ("Missing", val(report.quality.get("busco_missing"), 1, " %")),
+    ("BUSCO's genes", val(report.quality.get("busco_n"))),
+    ("QV", val(report.quality.qv, 1)),
+  ]) }}
+</section>
+
+<section id="annotation" class="cx-report__section">
+  <h2>Annotation</h2>
+  <p class="cx-report__lead">Its genes and proteins, their completeness and consistency, its genetic code, its genes' functions and its mitochondrion's genes. A step whose database was not given is NA.</p>
+  {{ kit.facts([
+    ("Genes", val(report.annotation.genes)),
+    ("Transcripts", val(report.annotation.get("transcripts"))),
+    ("Genes with introns", val(report.annotation.get("genes_with_introns"))),
+    ("BUSCO on its proteins, complete", val(report.annotation.proteins_busco_complete, 1, " %")),
+    ("Genetic code", val(report.annotation.genetic_code)),
+    ("Genetic code, Codetta's", val(report.annotation.get("genetic_code_inferred"))),
+    ("Codetta's verdict", val(report.annotation.get("genetic_code_verdict"))),
+    ("OMArk, single copy", val(report.annotation.omark_single, 1, " %")),
+    ("OMArk, consistent", val(report.annotation.omark_consistent, 1, " %")),
+    ("OMArk, contaminants", val(report.annotation.get("omark_contaminants"), 1, " %")),
+    ("Genes with a function", val(report.annotation.genes_with_function)),
+    ("Genes named", val(report.annotation.get("genes_named"))),
+    ("Genes with GO terms", val(report.annotation.get("genes_with_go"))),
+  ]) }}
+  {% if report.mitochondrion is defined %}
+  <h3>Its mitochondrion</h3>
+  {{ kit.facts([
+    ("Sequence", val(report.mitochondrion.sequence)),
+    ("Genes", val(report.mitochondrion.genes)),
+    ("Proteins", val(report.mitochondrion.proteins)),
+    ("rRNAs", val(report.mitochondrion.rrnas)),
+    ("tRNAs", val(report.mitochondrion.trnas)),
+    ("Other RNAs", val(report.mitochondrion.other_rnas)),
+  ]) }}
+  {% if tables.mitochondrion is defined %}
+  {{ kit.table("table-mitochondrion", tables.mitochondrion, columns.mitochondrion, file=sample ~ "_mitochondrion.csv") }}
+  {% endif %}
+  {% endif %}
+</section>
+
+{% if report.expression is defined %}
+<section id="expression" class="cx-report__section">
+  <h2>Expression</h2>
+  <p class="cx-report__lead">Its pairs of each pooled RNA-seq library on its genes; its tables of counts and TPM are beside its genes.</p>
+  {{ kit.facts([
+    ("Libraries", val(report.expression.libraries)),
+    ("Pairs on its genes", val(report.expression.pairs_on_genes)),
+  ]) }}
+  {% if tables.expression is defined %}
+  {{ kit.table("table-expression", tables.expression, columns.expression, labels={"pairs_on_genes": "Pairs on its genes"}, file=sample ~ "_expression.csv") }}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if report.ploidy is defined %}
+<section id="ploidy" class="cx-report__section">
+  <h2>Ploidy</h2>
+  <p class="cx-report__lead">Its ploidy by its heterozygous sites' allele balance (Clair3 on its nanopore reads, bcftools on its WGS reads) and by Smudgeplot; its chromosomes' copies by their depth. A ploidy of 1 by the balance is haploid, or homozygous.</p>
+  {{ kit.facts([
+    ("The samplesheet's", val(report.ploidy.declared)),
+    ("Counted as", val(report.ploidy.counted_as)),
+    ("By its nanopore reads' balance", val(report.ploidy.nanopore)),
+    ("By its WGS reads' balance", val(report.ploidy.wgs)),
+    ("By Smudgeplot", val(report.ploidy.smudgeplot)),
+    ("Heterozygous, nanopore", val(report.ploidy.heterozygous_per_kb_nanopore, 3, " per kb")),
+    ("Heterozygous, WGS", val(report.ploidy.heterozygous_per_kb_wgs, 3, " per kb")),
+    ("Chromosomes gained or lost", val(report.ploidy.aneuploid)),
+    ("Which", val(report.ploidy.aneuploid_chromosomes)),
+    ("Mitochondrion's copies per cell", val(report.ploidy.mitochondrion_copies, 1)),
+  ]) }}
+  <div class="cx-report__grid">
+    {% if "plot-copies" in figures %}{{ kit.plot("plot-copies", "Each chromosome's copies, by library; the dashed line, its ploidy") }}{% endif %}
+    {% if "plot-balance" in figures %}{{ kit.plot("plot-balance", "Its heterozygous sites by their allele balance") }}{% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if report.closest_genome is defined %}
+<section id="closest" class="cx-report__section">
+  <h2>Its closest known genome</h2>
+  <p class="cx-report__lead">Its k-mers against a database of known genomes (sourmash), the closest one named with its ANI and lineage, and its genome aligned to it.</p>
+  {{ kit.facts([
+    ("Matches", val(report.closest_genome.matches)),
+    ("Closest", val(report.closest_genome.name)),
+    ("Accession", val(report.closest_genome.accession)),
+    ("ANI", val(report.closest_genome.ani, 1, " %")),
+    ("Lineage", val(report.closest_genome.lineage)),
+    ("Of it in the closest", val(report.closest_genome.species_containment, 1, " %")),
+    ("Aligned to it", val(report.closest_genome.species_aligned, 1, " %")),
+    ("Identity", val(report.closest_genome.identity, 2, " %")),
+  ]) }}
+  {% if "plot-dotplot" in figures %}{{ kit.plot("plot-dotplot", "Its genome against the closest one") }}{% endif %}
+  {% if tables.closest_genomes is defined %}
+  {{ kit.table("table-closest", tables.closest_genomes, columns.closest_genomes, labels={"ani": "ANI (%)", "species_containment": "Of it in the match (%)", "match_containment": "Of the match in it (%)"}, file=sample ~ "_closest_genomes.csv") }}
+  {% endif %}
+  {% if tables.alignment_to_closest is defined %}
+  <h3>Each sequence, aligned</h3>
+  {{ kit.table("table-alignment", tables.alignment_to_closest, columns.alignment_to_closest, labels={"length_bp": "Length (bp)", "aligned_pct": "Aligned (%)", "best_match": "Best match", "best_match_share": "Its share (%)"}, file=sample ~ "_alignment_to_closest.csv") }}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -24,7 +24,7 @@ run js2264/plexembler -r v<version>`, with every other argument as it is
 ([command line](cli.md#run)): `-profile docker`, or `apptainer`, where the
 machine has a container engine.
 
-- **A release:** `uvx --from 'plexembler[java]==0.1.0' plexembler run …` runs
+- **A release:** `uvx --from 'plexembler[java]==0.5.0' plexembler run …` runs
   that release.
 - **Installed for good:** `uv tool install 'plexembler[java]'`, then
   `plexembler run …`; `uv tool upgrade plexembler` takes the latest release.
@@ -34,11 +34,6 @@ machine has a container engine.
   load java`).
 - **Nextflow is fetched once**, into `~/.nextflow`, from nextflow.io: the
   version of the launcher, PyPI's `nextflow`, which uv took with plexembler.
-
-!!! note "To come"
-
-    uvx takes plexembler from PyPI, where it is published from its first
-    release on ([the plan](plan.md#t8-plexembler-run-and-uv)).
 
 ## The pipeline
 

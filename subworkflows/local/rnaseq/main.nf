@@ -81,5 +81,8 @@ workflow RNASEQ {
     emit:
     bams          = ch_bams                             // channel: [ val(meta), path(bam), path(bai) ], each species' alignments of each library
     table         = PLEXEMBLER_SPLIT_RNASEQ.out.table  // channel: [ val(meta), path(tsv) ]
+    split         = PLEXEMBLER_SPLIT_RNASEQ.out.json   // channel: [ val(meta), path(json) ], each library's split, every number
+    reads         = ch_rnaseq.as_is.mix(CAT_FASTQ_RNASEQ.out.reads) // channel: [ val(meta), [ path(R1), path(R2) ] ], each pooled library, its runs as one pair of files
+    genomes       = CAT_GENOMES.out.file_out            // channel: [ val(meta), path(fasta) ], each pool's genomes, as one plain FASTA (meta.pool)
     multiqc_files = ch_multiqc_files                    // channel: path
 }

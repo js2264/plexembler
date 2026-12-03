@@ -96,6 +96,10 @@ Every tool a step of the pipeline runs, added with its step ([docs/plan.md](docs
 
   > Zhou C, McCarthy SA, Durbin R. YaHS: yet another Hi-C scaffolding tool. Bioinformatics. 2023 Jan 1;39(1):btac808. doi: 10.1093/bioinformatics/btac808.
 
+- [tidk](https://doi.org/10.1093/bioinformatics/btaf049)
+
+  > Brown MR, Manuel Gonzalez de La Rosa P, Blaxter M. tidk: a toolkit to rapidly identify telomeric repeats from genomic datasets. Bioinformatics. 2025 Feb 4;41(2):btaf049. doi: 10.1093/bioinformatics/btaf049.
+
 - [pairtools](https://doi.org/10.1371/journal.pcbi.1012164)
 
   > Open2C, Abdennur N, Fudenberg G, Flyamer IM, Galitsyna AA, Goloborodko A, Imakaev M, Venev SV. Pairtools: from sequencing data to chromosome contacts. PLoS Comput Biol. 2024 May;20(5):e1012164. doi: 10.1371/journal.pcbi.1012164.
@@ -103,6 +107,10 @@ Every tool a step of the pipeline runs, added with its step ([docs/plan.md](docs
 - [cooler](https://doi.org/10.1093/bioinformatics/btz540)
 
   > Abdennur N, Mirny LA. Cooler: scalable storage for Hi-C data and other genomically labeled arrays. Bioinformatics. 2020 Jan 1;36(1):311-316. doi: 10.1093/bioinformatics/btz540.
+
+- [chromosomix](https://chromosomix.app)
+
+  > Serizay J. chromosomix: a genome browser for contact maps, genome tracks and 3D models, and the command line that runs its analyses. GitHub.
 
 - [STAR](https://doi.org/10.1093/bioinformatics/bts635)
 
@@ -132,9 +140,85 @@ Every tool a step of the pipeline runs, added with its step ([docs/plan.md](docs
 
   > Seemann T. barrnap: BAsic Rapid Ribosomal RNA Predictor.
 
+- [Codetta](https://doi.org/10.7554/eLife.71402)
+
+  > Shulgina Y, Eddy SR. A computational screen for alternative genetic codes in over 250,000 genomes. eLife. 2021 Nov 9;10:e71402. doi: 10.7554/eLife.71402.
+
+- [HMMER](https://doi.org/10.1371/journal.pcbi.1002195)
+
+  > Eddy SR. Accelerated Profile HMM Searches. PLoS Comput Biol. 2011 Oct;7(10):e1002195. doi: 10.1371/journal.pcbi.1002195.
+
+- [AGAT](https://doi.org/10.5281/zenodo.3552717)
+
+  > Dainat J. AGAT: Another Gff Analysis Toolkit to handle annotations in any GTF/GFF format. Zenodo. doi: 10.5281/zenodo.3552717.
+
+- [OMArk](https://doi.org/10.1038/s41587-024-02147-w)
+
+  > Nevers Y, Warwick Vesztrocy A, Rossier V, Train CM, Altenhoff A, Dessimoz C, Glover NM. Quality assessment of gene repertoire annotations with OMArk. Nat Biotechnol. 2025 Jan;43(1):124-133. doi: 10.1038/s41587-024-02147-w.
+
+- [OMAmer](https://doi.org/10.1093/bioinformatics/btab219)
+
+  > Rossier V, Warwick Vesztrocy A, Robinson-Rechavi M, Dessimoz C. OMAmer: tree-driven and alignment-free protein assignment to subfamilies outperforms closest sequence approaches. Bioinformatics. 2021 Sep 15;37(18):2866-2873. doi: 10.1093/bioinformatics/btab219.
+
+- [eggNOG-mapper](https://doi.org/10.1093/molbev/msab293)
+
+  > Cantalapiedra CP, Hernández-Plaza A, Letunic I, Bork P, Huerta-Cepas J. eggNOG-mapper v2: Functional Annotation, Orthology Assignments, and Domain Prediction at the Metagenomic Scale. Mol Biol Evol. 2021 Dec 9;38(12):5825-5829. doi: 10.1093/molbev/msab293.
+
+- [InterProScan](https://doi.org/10.1093/bioinformatics/btu031)
+
+  > Jones P, Binns D, Chang HY, Fraser M, Li W, McAnulla C, McWilliam H, Maslen J, Mitchell A, Nuka G, Pesseat S, Quinn AF, Sangrador-Vegas A, Scheremetjew M, Yong SY, Lopez R, Hunter S. InterProScan 5: genome-scale protein function classification. Bioinformatics. 2014 May 1;30(9):1236-40. doi: 10.1093/bioinformatics/btu031.
+
+- [Infernal](https://doi.org/10.1093/bioinformatics/btt509)
+
+  > Nawrocki EP, Eddy SR. Infernal 1.1: 100-fold faster RNA homology searches. Bioinformatics. 2013 Nov 15;29(22):2933-5. doi: 10.1093/bioinformatics/btt509.
+
+- [Rfam](https://doi.org/10.1093/nar/gkaa1047)
+
+  > Kalvari I, Nawrocki EP, Ontiveros-Palacios N, Argasinska J, Lamkiewicz K, Marz M, Griffiths-Jones S, Toffano-Nioche C, Gautheret D, Weinberg Z, Rivas E, Eddy SR, Finn RD, Bateman A, Petrov AI. Rfam 14: expanded coverage of metagenomic, viral and microRNA families. Nucleic Acids Res. 2021 Jan 8;49(D1):D192-D200. doi: 10.1093/nar/gkaa1047.
+
+- [MFannot](https://doi.org/10.3389/fpls.2023.1222186)
+
+  > Lang BF, Beck N, Prince S, Sarrasin M, Rioux P, Burger G. Mitochondrial genome annotation with MFannot: a critical analysis of gene identification and gene model prediction. Front Plant Sci. 2023 Jun 30;14:1222186. doi: 10.3389/fpls.2023.1222186.
+
 - [featureCounts](https://doi.org/10.1093/bioinformatics/btt656)
 
   > Liao Y, Smyth GK, Shi W. featureCounts: an efficient general purpose program for assigning sequence reads to genomic features. Bioinformatics. 2014 Apr 1;30(7):923-30. doi: 10.1093/bioinformatics/btt656.
+
+- [metacooler](https://github.com/js2264/metacooler)
+
+  > Serizay J. metacooler: Hi-C maps of metagenomes and pools. GitHub.
+
+- [Salmon](https://doi.org/10.1038/nmeth.4197)
+
+  > Patro R, Duggal G, Love MI, Irizarry RA, Kingsford C. Salmon provides fast and bias-aware quantification of transcript expression. Nat Methods. 2017 Apr;14(4):417-419. doi: 10.1038/nmeth.4197.
+
+- [gffread](https://doi.org/10.12688/f1000research.23297.2)
+
+  > Pertea G, Pertea M. GFF Utilities: GffRead and GffCompare. F1000Res. 2020 Apr 28;9:ISCB Comm J-304. doi: 10.12688/f1000research.23297.2.
+
+- [Clair3](https://doi.org/10.1038/s43588-022-00387-x)
+
+  > Zheng Z, Li S, Su J, Leung AW, Lam TW, Luo R. Symphonizing pileup and full-alignment for deep learning-based long-read variant calling. Nat Comput Sci. 2022 Dec;2(12):797-803. doi: 10.1038/s43588-022-00387-x.
+
+- [BCFtools](https://doi.org/10.1093/gigascience/giab008)
+
+  > Danecek P, Bonfield JK, Liddle J, Marshall J, Ohan V, Pollard MO, Whitwham A, Keane T, McCarthy SA, Davies RM, Li H. Twelve years of SAMtools and BCFtools. GigaScience. 2021 Feb 16;10(2):giab008. doi: 10.1093/gigascience/giab008.
+
+- [mosdepth](https://doi.org/10.1093/bioinformatics/btx699)
+
+  > Pedersen BS, Quinlan AR. Mosdepth: quick coverage calculation for genomes and exomes. Bioinformatics. 2018 Mar 1;34(5):867-868. doi: 10.1093/bioinformatics/btx699.
+
+- [FastK](https://github.com/thegenemyers/FASTK)
+
+  > Myers G. FastK: a k-mer counter for high-quality assembly data sets.
+
+- [Smudgeplot](https://doi.org/10.1038/s41467-020-14998-3)
+
+  > Ranallo-Benavidez TR, Jaron KS, Schatz MC. GenomeScope 2.0 and Smudgeplot for reference-free profiling of polyploid genomes. Nat Commun. 2020 Mar 18;11(1):1432. doi: 10.1038/s41467-020-14998-3.
+
+- [nQuire](https://doi.org/10.1186/s12859-018-2128-z), whose model `plexembler ploidy` fits
+
+  > Weiß CL, Pais M, Cano LM, Kamoun S, Burbano HA. nQuire: a statistical framework for ploidy estimation using next generation sequencing. BMC Bioinformatics. 2018 Apr 4;19(1):122. doi: 10.1186/s12859-018-2128-z.
 
 - [deepTools](https://doi.org/10.1093/nar/gkw257)
 
