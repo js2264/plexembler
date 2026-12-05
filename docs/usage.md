@@ -509,10 +509,12 @@ which override its parameters: a `--busco_db` set there is unset again.
 
 `-profile` takes a container engine (`docker`, `apptainer`, `singularity`,
 `podman`, `charliecloud`), conda (`conda`, `mamba`, `micromamba`), an
-institution's profile from [nf-core/configs](https://nf-co.re/configs/)
-(`maestro`, …), and `gpu` for the steps that can use one. They combine:
-`-profile maestro,apptainer`. The [guide on compute](guides/compute.md) says
-which to use on a workstation and on a cluster.
+institution's profile from [nf-core/configs](https://nf-co.re/configs/),
+`maestro` for Institut Pasteur's Maestro (SLURM and Apptainer:
+[compute](guides/compute.md#on-institut-pasteurs-maestro)), and `gpu` for the
+steps that can use one. They combine: `-profile apptainer,gpu`. The
+[guide on compute](guides/compute.md) says which to use on a workstation and
+on a cluster.
 
 ### Without a container engine
 

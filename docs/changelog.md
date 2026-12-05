@@ -6,7 +6,24 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+### Added
+
+- **`-profile maestro`, for Institut Pasteur's Maestro**: each step a SLURM
+  job, in Apptainer's image, with a QoS (`ultrafast`, `fast` or `normal`: 5
+  minutes, 2 hours or a day, the first two on the dedicated nodes too) and a
+  size (`single`, `low`, `medium` or `high`: from 1 CPU and 4 GB to 24 CPUs and
+  96 GB), each step its own (`conf/maestro.config`). A step killed at its time
+  limit is retried on the next QoS up, one killed for its memory with twice as
+  much. A block of your own for a step, by its name, overrides its classes, as
+  for the long QoS
+  ([compute](https://js2264.github.io/plexembler/guides/compute/#on-institut-pasteurs-maestro)).
+
 ### Fixed
+
+- **`-profile maestro,apptainer`** stopped at its start, `Cannot enable more
+  than one container engine`, in either order: nf-core's `maestro` profile,
+  read after the pipeline's profiles, turned Singularity on again. The
+  pipeline's `maestro` profile, which extends it, runs Apptainer.
 
 - **Apptainer and Singularity on a cluster's nodes**: Nextflow starts each
   step's container with an emptied environment, its `TMPDIR` kept but not
@@ -17,7 +34,7 @@ follow [semantic versioning](https://semver.org).
   a node whose `TMPDIR` is outside the container's folders
   (`/local/scratch/tmp` on Maestro), LRGE stopped with `No such file or
   directory`. `runOptions` of your own replace the pipeline's: keep
-  `${TMPDIR:+-B "$TMPDIR"}` in them, as the README's config for Maestro does
+  `${TMPDIR:+-B "$TMPDIR"}` in them, as `-profile maestro` does
   ([compute](https://js2264.github.io/plexembler/guides/compute/#on-a-slurm-cluster)).
 - **`-profile gpu,docker` keeps the GPU**: profiles apply in `-profile`'s
   order, and the docker profile's options replaced gpu's `--gpus all` when it

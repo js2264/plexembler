@@ -72,34 +72,21 @@ plexembler run -profile docker \
 
 Nextflow runs as a SLURM job of its own and submits each step as another, in
 Apptainer's images; one run takes every pool of the samplesheets (their `pool`
-column). Here for Institut Pasteur's Maestro, whose nf-core profile would run
-Singularity without an image cache; elsewhere, your partitions and QoS.
-
-```groovy
-// slurm.config
-process {
-    executor       = 'slurm'
-    queue          = 'common'
-    clusterOptions = '--qos=normal'
-    resourceLimits = [cpus: 96, memory: 500.GB, time: 24.h]   // the QoS's limits
-}
-executor { queueSize = 50; submitRateLimit = '10/1min' }
-apptainer {
-    cacheDir   = '/path/to/shared/apptainer'   // the images, some 15 GB, kept between runs
-    // Maestro's storage, and the node's temporary folder, which the pipeline's
-    // own runOptions mount and these replace
-    runOptions = '--bind /pasteur ${TMPDIR:+-B "$TMPDIR"}'
-}
-```
+column). On Institut Pasteur's Maestro, `-profile maestro` gives each step its
+QoS, its partitions, its CPUs and its memory
+([`conf/maestro.config`](https://github.com/js2264/plexembler/blob/main/conf/maestro.config));
+elsewhere, a config of your own gives your partitions and QoS
+([compute](https://js2264.github.io/plexembler/guides/compute/#on-a-slurm-cluster)).
 
 ```bash
 #!/bin/bash
 # run.sbatch: Nextflow waits on its steps for days, on the long QoS
 #SBATCH -J plexembler -p long -q long -c 2 --mem 8G -t 7-00:00:00 -o plexembler.%j.log
-module load java apptainer                           # Java 17 or newer, unless plexembler[java]
-export APPTAINER_CACHEDIR=/path/to/scratch/apptainer # Apptainer's own cache, out of $HOME
+module load java apptainer                              # Java 17 or newer, unless plexembler[java]
+export NXF_APPTAINER_CACHEDIR=/path/to/shared/apptainer # the images, some 15 GB, kept between runs
+export APPTAINER_CACHEDIR=/path/to/scratch/apptainer    # Apptainer's own cache, out of $HOME
 export NXF_OPTS='-Xms1g -Xmx6g'
-plexembler run -profile apptainer -c slurm.config \
+plexembler run -profile maestro \
     --input species.csv --libraries libraries.csv --outdir results \
     -w /path/to/scratch/work -resume -ansi-log false
 ```
@@ -118,9 +105,13 @@ node, checks the samplesheets and their files first, running nothing.
 - **The compute nodes download** the images, BUSCO's lineages, sourmash's
   database and NCBI's genomes, through Maestro's proxy, which the pipeline
   passes into each step's container ([the network](https://js2264.github.io/plexembler/usage/#the-network)).
-- **A step over 24 h** goes to the long QoS (5 CPUs at most) by a `withName`
-  block; the work folder takes some hundreds of GB for a few dozen species
-  ([compute](https://js2264.github.io/plexembler/guides/compute/)).
+- **A step over a day**, BRAKER3's or RepeatModeler's on a genome of several
+  hundred Mb, goes to the long QoS by a block of your own, which overrides
+  its class (`-c long.config`): `process { withName: 'BRAKER3' { queue =
+  'long'; clusterOptions = '--qos long'; time = 365.d; cpus = 3 } }`, 3 of the
+  5 CPUs the long QoS gives a user, the head job holding 2. The work folder
+  takes some hundreds of GB for a few dozen species
+  ([compute](https://js2264.github.io/plexembler/guides/compute/#on-institut-pasteurs-maestro)).
 
 ## Documentation
 

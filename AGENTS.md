@@ -116,8 +116,10 @@ docs/                        the site's pages; docs/plan.md is the implementatio
 - **Adding a step:** its modules (nf-core's, or a local one), its subworkflow
   under `subworkflows/local/<name>/` with its nf-test, its options and
   publishing in `conf/modules.config` (a species' results under
-  `species/<species>/`, a pool's under `pools/<pool>/`), its parameters in
-  `nextflow.config` and `nextflow_schema.json` (then `docs/parameters.md`), its
+  `species/<species>/`, a pool's under `pools/<pool>/`), its QoS and its size
+  on Maestro in `conf/maestro.config` (`tests/test_maestro.py` checks), its
+  parameters in `nextflow.config` and `nextflow_schema.json` (then
+  `docs/parameters.md`), its
   outputs in `docs/output.md`, its tools in `CITATIONS.md` and in
   `toolCitationText()`, its station on the README's metro map
   (`docs/assets/metro_map.py`, then `python docs/assets/metro_map.py`), its

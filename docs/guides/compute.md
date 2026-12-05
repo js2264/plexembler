@@ -33,13 +33,8 @@ Apptainer (or Singularity), and the SLURM executor; on a cluster without
 either, conda's environments instead (`-profile micromamba`,
 [usage](../usage.md#without-a-container-engine)). If your institution has a
 profile in [nf-core/configs](https://nf-co.re/configs/), use it: it sets the
-executor, the queues and the container cache. On Institut Pasteur's Maestro:
-
-```bash
-nextflow run js2264/plexembler -profile maestro,normal \
-    --input species.csv --libraries libraries.csv --outdir results
-```
-
+executor, the queues and the container cache. On Institut Pasteur's Maestro,
+the pipeline's own `-profile maestro` ([below](#on-institut-pasteurs-maestro)).
 Otherwise, a config file of your own:
 
 ```groovy title="slurm.config"
@@ -72,20 +67,64 @@ waits on the jobs it submits.
 
 A config given with `-c` holds the run's resources, executor and containers;
 the pipeline's parameters go on the command line or in a params file
-([usage](../usage.md#parameters)). nf-core's `maestro` profile sets
-`queueSize` in its `process` scope, where Nextflow does not read it (set
-`executor.queueSize` in your own config to cap the jobs at a time), and no
-container cache: point `NXF_SINGULARITY_CACHEDIR` or `apptainer.cacheDir` at
-shared storage, or each run pulls some 12 GB of images into its work folder.
+([usage](../usage.md#parameters)).
 
 Nextflow gives each Apptainer or Singularity container the node's `TMPDIR`
 but does not mount it, and some steps write there (LRGE, among others): the
 pipeline's own `runOptions` mount it, `'${TMPDIR:+-B "$TMPDIR"}'`, where it is
-set. `runOptions` of your own, or of your institution's profile (`maestro`
-sets Singularity's), replace them: keep that mount in yours, as
-[the README's config for Maestro](https://github.com/js2264/plexembler#on-a-slurm-cluster)
-does, or a step whose `TMPDIR` is outside the container's folders
-(`/local/scratch/tmp` on Maestro) stops with `No such file or directory`.
+set. `runOptions` of your own, or of your institution's profile, replace
+them: keep that mount in yours, as `-profile maestro` does, or a step whose
+`TMPDIR` is outside the container's folders (`/local/scratch/tmp` on Maestro)
+stops with `No such file or directory`.
+
+### On Institut Pasteur's Maestro
+
+`-profile maestro` runs each step as a SLURM job, in Apptainer's image, in two
+classes of Maestro's
+([`conf/maestro.config`](https://github.com/js2264/plexembler/blob/main/conf/maestro.config)):
+its QoS, which sets its time and its partitions, and its size, which sets its
+CPUs and its memory. A step killed at its time limit is retried once on the
+next QoS up, and one killed for its memory with twice as much.
+
+| QoS | Time | Partitions | Its steps |
+|---|---|---|---|
+| `ultrafast` | 5 min, then `fast`'s | common, dedicated | a genome indexed, joined or converted; a choice from a few tables |
+| `fast` | 2 h, then `normal`'s | common, dedicated | the reads' checks and k-mers, the Hi-C pairs and maps, the scaffolds, the checks and reports |
+| `normal` | 24 h | common | the assembly and its polishing, the reads' alignments, the variants, repeats, genes and their functions |
+
+| Size | CPUs | Memory | Its steps |
+|---|---|---|---|
+| `single` | 1 | 4 GB | the tools on one thread, plexembler's commands |
+| `low` | 4 | 8 GB | the reads' checks, the Hi-C pairs and maps, depths, expression |
+| `medium` | 12 | 48 GB | the assembly and its polishing, the reads' alignments, k-mer counts, repeats, genes |
+| `high` | 24 | 96 GB | eggNOG-mapper |
+
+```bash
+nextflow run js2264/plexembler -profile maestro \
+    --input species.csv --libraries libraries.csv --outdir results
+```
+
+It extends nf-core's `maestro` profile, with Apptainer in place of its
+Singularity whatever `-profile`'s order (nf-core's `normal` and `long` are not
+needed). Point `NXF_APPTAINER_CACHEDIR` at shared storage, or each run pulls
+some 15 GB of images into its work folder;
+[the README](https://github.com/js2264/plexembler#on-a-slurm-cluster) runs
+the head job on the long QoS.
+
+A block of your own for a step, by its name, overrides its classes. On a
+genome of several hundred Mb, a step over a day goes to the long QoS: no time
+limit, on the `long` partition, 5 CPUs a user, the head job's among them.
+
+```groovy title="long.config"
+process {
+    withName: 'BRAKER3|REPEATMODELER_REPEATMODELER' {
+        queue          = 'long'
+        clusterOptions = '--qos long'
+        time           = 365.d
+        cpus           = 3
+    }
+}
+```
 
 ## What a yeast pool needs
 
