@@ -74,9 +74,9 @@ family, 8 % apart between *S. cerevisiae* and *S. paradoxus*), and the
 binner, which takes each contig whole, took it with the rest; once it was a
 contig of its own, which metaTOR put in the other species' bin. metaMDBG,
 run on the hard set's reads (96 % identity, where it is made for 99 % and
-more), broke the two sister species into contigs of a few kb, which metaTOR
-clustered by chromosome: on hard-A, every one of their clusters fell under
-its 500 kb floor and none was kept; on hard-B, it kept one, of both species.
+more), broke the two sister species into many short contigs, which metaTOR
+gathered into clusters under its 500 kb floor, many of them of both
+species: on hard-A it kept none of them, on hard-B one, of both species.
 
 | Mix | metaFlye | Flye on the pool | myloasm | metaMDBG |
 |---|---|---|---|---|
