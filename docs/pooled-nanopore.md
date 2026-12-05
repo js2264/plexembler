@@ -301,7 +301,24 @@ in no bin.
 
 ### The scaffolds
 
-<!-- REAL SCAFFOLDS -->
+YaHS scaffolded each species' bins, metaTOR's, and its own assembly, as on
+the benchmark's sets. A chromosome is whole when one sequence holds 90 % of
+it or more.
+
+| Species | Scaffolds of | Sequences | Nuclear genome | NGA50 | Misassemblies | Chromosomes whole |
+|---|---|---|---|---|---|---|
+| *S. cerevisiae* | its own assembly | 24 | 97.90 % | 813 kb | 4 | 13 of 16 |
+| | its three bins | 23 | 98.52 % | 730 kb | 3 | 12 of 16 |
+| *S. pombe* | its own assembly | 5 | 99.60 % | 2.94 Mb | 17 | 3 of 3, chrI and chrII in one |
+| | its bin | 2 | 98.83 % | 2.89 Mb | 9 | 3 of 3, chrI and chrII in one |
+
+Neither route is ahead by more than a chromosome. *S. cerevisiae*'s chrXII
+is in two pieces on both, cut at its rDNA, and chrI short of 90 % on both;
+the bins leave chrIII and chrVII in two pieces each, which the scaffolds of
+its own assembly hold whole, and its own assembly misses 12 % of chrV,
+which the bins hold. On both routes, YaHS joins *S. pombe*'s chrI to its
+chrII end to end, as it did in plexembler's runs of 28 and 30 Nov, whose
+junction check keeps the join ([Runs on real data](real-runs.md)).
 
 ### plexembler from each bin's reads
 
