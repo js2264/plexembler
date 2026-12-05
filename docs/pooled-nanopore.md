@@ -352,7 +352,48 @@ junction check keeps the join ([Runs on real data](real-runs.md)).
 
 ## What plexembler would need
 
-<!-- DESIGN -->
+A run of the pooled DNA would enter plexembler before its first step, and
+leave each species as plexembler takes it today, with reads of its own:
+
+- **The pool's nanopore reads, as a library of the pool.** The sample sheet
+  gives nanopore reads to a species (`--input`); a run of the pooled DNA
+  belongs to the pool, as its Hi-C does (`--libraries`).
+- **A meta-assembly, its contigs binned.** metaFlye on the pool's reads, the
+  safest of the four assemblers here; the pooled Hi-C mapped to its contigs,
+  as `plexembler split` maps it to the species' contigs today; the contigs
+  binned on their contacts, by metaTOR or by the same clustering (Louvain,
+  Leiden) of the contacts the split counts already.
+- **A check of each bin that knows eukaryotes.** metaTOR checks a bin with
+  miComplete's bacterial marker genes, which called both yeasts' bins
+  contaminated and cut *S. cerevisiae*'s into three, each of whole
+  chromosomes. BUSCO, which plexembler runs on each genome, would check a
+  bin against its lineage: complete and single-copy, a species; two bins
+  that complete each other, one.
+- **A name for each bin.** A bin is not yet a species of the sample sheet:
+  its name would come from its closest known genome, which plexembler looks
+  for already, or from what the sample sheet says of each species (its
+  genome size, its chromosomes, its BUSCO lineage). Species with no known
+  genome, of about one size, would need the user to tell them apart.
+- **The organelles, and every contig left out, given a bin.** metaTOR keeps
+  no bin under 500 kb, so a mitochondrion joins its species only when its
+  Hi-C pairs with the nuclear contigs carry it there: *S. cerevisiae*'s
+  did, *S. pombe*'s, a third of its run's reads, did not. A contig left out
+  with pairs enough is given back by them, as `pooled_ont.py contacts` gave
+  *S. pombe* its mitochondrion and hard-B's *S. cerevisiae* seven of its
+  nine nuclear contigs; one with no pair stays out, and so do its reads.
+- **Each bin's reads, then the route as it is.** Each read given to its
+  contig's bin, then each species run as plexembler runs it today, from its
+  own reads (the run above). Each bin is an assembly already, as good as the
+  species' own on the real pool: it could be a candidate beside the
+  assembly of the bin's reads ([concepts](concepts.md#candidates-where-the-pipeline-branches)),
+  for the checks to choose.
+- **A screen without its first signal.** plexembler's screen weighs first
+  each species' own nanopore reads on each contig. With pooled reads, a read
+  has a species only once binned, so that signal would weigh the bins it is
+  meant to check. A meta-assembly's contig of two species, the 4 to 8 kb of
+  a sister species an assembler lays past a chromosome's end, sits in one
+  bin with the other's sequence in it, which no depth shows; the Hi-C
+  contacts along the contig would, as `plexembler junctions` weighs a join.
 
 ## What this study leaves out
 
