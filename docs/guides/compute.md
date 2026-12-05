@@ -78,6 +78,15 @@ the pipeline's parameters go on the command line or in a params file
 container cache: point `NXF_SINGULARITY_CACHEDIR` or `apptainer.cacheDir` at
 shared storage, or each run pulls some 12 GB of images into its work folder.
 
+Nextflow gives each Apptainer or Singularity container the node's `TMPDIR`
+but does not mount it, and some steps write there (LRGE, among others): the
+pipeline's own `runOptions` mount it, `'${TMPDIR:+-B "$TMPDIR"}'`, where it is
+set. `runOptions` of your own, or of your institution's profile (`maestro`
+sets Singularity's), replace them: keep that mount in yours, as
+[the README's config for Maestro](https://github.com/js2264/plexembler#on-a-slurm-cluster)
+does, or a step whose `TMPDIR` is outside the container's folders
+(`/local/scratch/tmp` on Maestro) stops with `No such file or directory`.
+
 ## What a yeast pool needs
 
 Measured on [a pool of two yeasts](../real-runs.md) of 12 Mb, *S. pombe* and

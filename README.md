@@ -86,7 +86,9 @@ process {
 executor { queueSize = 50; submitRateLimit = '10/1min' }
 apptainer {
     cacheDir   = '/path/to/shared/apptainer'   // the images, some 15 GB, kept between runs
-    runOptions = '--bind /pasteur'             // Maestro's storage
+    // Maestro's storage, and the node's temporary folder, which the pipeline's
+    // own runOptions mount and these replace
+    runOptions = '--bind /pasteur ${TMPDIR:+-B "$TMPDIR"}'
 }
 ```
 
@@ -114,7 +116,8 @@ node, checks the samplesheets and their files first, running nothing.
   `--augustus_species` names a closer one; `--orthodb_proteins` (OrthoDB's
   `Fungi.fa.gz`) adds the proteins of related species as evidence.
 - **The compute nodes download** the images, BUSCO's lineages, sourmash's
-  database and NCBI's genomes ([without network](https://js2264.github.io/plexembler/usage/#the-network)).
+  database and NCBI's genomes, through Maestro's proxy, which the pipeline
+  passes into each step's container ([the network](https://js2264.github.io/plexembler/usage/#the-network)).
 - **A step over 24 h** goes to the long QoS (5 CPUs at most) by a `withName`
   block; the work folder takes some hundreds of GB for a few dozen species
   ([compute](https://js2264.github.io/plexembler/guides/compute/)).

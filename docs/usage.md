@@ -470,6 +470,14 @@ download:
 | `PLEXEMBLER_CLOSEST` | The closest genome's sequence, from NCBI | A warning, and no dotplot: the run goes on |
 | `OMARK` | NCBI's taxonomy (ete3's `taxa.sqlite`), at each run, with `--omamer_db` | Network on the node that runs it; or no `--omamer_db` |
 
+Behind a proxy, as on a cluster whose nodes reach the internet only through
+one (Institut Pasteur's Maestro), the steps reach it as your shell does:
+Nextflow starts each Apptainer or Singularity container with an emptied
+environment, and the pipeline passes `http_proxy`, `https_proxy`, `no_proxy`
+and their upper-case names into it, those set. Docker's containers do not get
+your shell's variables: pass them in a config of your own,
+`docker.envWhitelist = 'https_proxy,no_proxy'`, with a proxy they can reach.
+
 On a cluster whose nodes have no network but whose login node does, run the
 downloads there, with a configuration of your own (`-c downloads.config`):
 

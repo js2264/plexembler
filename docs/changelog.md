@@ -6,6 +6,20 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+### Fixed
+
+- **Apptainer and Singularity on a cluster's nodes**: Nextflow starts each
+  step's container with an emptied environment, its `TMPDIR` kept but not
+  mounted. The proxy is now passed into it (`http_proxy`, `https_proxy`,
+  `no_proxy` and their upper-case names, those set): on nodes that reach the
+  internet only through one, as Maestro's, `BUSCO_DOWNLOAD` failed with
+  `Network is unreachable`. And `$TMPDIR` is now mounted, where it is set: on
+  a node whose `TMPDIR` is outside the container's folders
+  (`/local/scratch/tmp` on Maestro), LRGE stopped with `No such file or
+  directory`. `runOptions` of your own replace the pipeline's: keep
+  `${TMPDIR:+-B "$TMPDIR"}` in them, as the README's config for Maestro does
+  ([compute](https://js2264.github.io/plexembler/guides/compute/#on-a-slurm-cluster)).
+
 ## [0.6.0] - 2026-12-03
 
 **The complete workflow**: every step of the six milestones of
