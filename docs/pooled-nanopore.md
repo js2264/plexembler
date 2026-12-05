@@ -23,14 +23,16 @@ them, the species' depths two to four times apart, then taken two ways:
   species); the pooled Hi-C mapped to the meta-assembly (hicstuff) and its
   contigs binned (metaTOR: Louvain on the contact network, then miComplete's
   validation); each bin named after the reference its contigs align to most,
-  as a bin would be named after its closest known genome; each bin's contigs
+  as a bin would be named after its closest known genome, the bins of one
+  name taken as one; each bin's contigs
   scaffolded by YaHS with the Hi-C pairs of its contigs; and each read given
   to its contig's bin, for the per-species route that follows. metaTOR keeps
   no bin under 500 kb (its `--size`), so a mitochondrion is left out of every
-  bin; each contig it left out was then given to the bin its Hi-C pairs touch
-  most for the bin's size, when that bin is at least twice as enriched as
-  the next and the contig has 20 pairs with bins (`pooled_ont.py contacts`),
-  as metaTOR's `--mges` gives a plasmid its host.
+  bin; each contig it left out was then given to the species whose bins its
+  Hi-C pairs touch most for their share of all pairs, when they touch that
+  species' at least twice as much as the next species' and the contig has
+  20 pairs with bins (`pooled_ont.py contacts`), as metaTOR's `--mges` gives
+  a plasmid its host.
 - **Each species' own reads**, the same reads, assembled apart (Flye) and
   scaffolded the same way: the route plexembler takes today, from a run per
   species or from barcoded runs.
@@ -55,27 +57,173 @@ the pooled cells ligates fragments of two cells at random). Each species'
 own reads keep both reads of each chimera, as a run of each species apart
 would.
 
-## The meta-assemblies
+## The benchmark's sets
 
-<!-- TABLE quast -->
+Six mixes, the three sets each mixed two ways, each assembled by the four
+assemblers; each meta-assembly binned, and each species' bin set against
+the same species' own reads assembled apart.
 
-## The bins
+### The bins
 
-<!-- TABLE binning -->
+metaTOR gave each species a bin of its own in 22 of the 24 meta-assemblies,
+and in 18 of them no bin held anything of another species. In four, a bin
+held 4 to 8 kb of the sister species, from one of its chromosome ends: three
+times the assembler had laid that piece past the end of the other species'
+chromosome, through the Y′ elements the sets plant at chromosome ends (one
+family, 8 % apart between *S. cerevisiae* and *S. paradoxus*), and the
+binner, which takes each contig whole, took it with the rest; once it was a
+contig of its own, which metaTOR put in the other species' bin. metaMDBG,
+run on the hard set's reads (96 % identity, where it is made for 99 % and
+more), broke the two sister species into contigs of a few kb, which metaTOR
+clustered by chromosome: on hard-A, every one of their clusters fell under
+its 500 kb floor and none was kept; on hard-B, it kept one, of both species.
 
-## The mitochondria, and the contigs left out
+| Mix | metaFlye | Flye on the pool | myloasm | metaMDBG |
+|---|---|---|---|---|
+| easy-A | one per species | one per species | one per species | one per species |
+| easy-B | one per species | one per species | one per species | one per species |
+| medium-A | one per species; *S. cer.*'s holds 4.1 kb of *S. par.* | one per species | one per species | one per species |
+| medium-B | one per species | one per species | one per species | one per species |
+| hard-A | one per species | one per species; *S. cer.*'s holds 5.2 kb of *S. par.* | one per species | *N. gla.*'s alone: *S. cer.* and *S. par.* in none |
+| hard-B | one per species; *S. par.*'s holds a 4.4 kb contig of *S. cer.* | one per species | one per species; *S. par.*'s holds 7.6 kb of *S. cer.* | *N. gla.*'s, and one of *S. par.* (two thirds) and *S. cer.* (one third) |
 
-<!-- TABLE contacts -->
+### Each species' assembly
 
-## The reads, split by bin
+Each species' bin, against its own reads assembled apart (Flye), by QUAST
+against the species' reference without its mitochondrion: errors
+(mismatches and indels) per 100 kb of the nuclear genome, misassemblies in
+brackets and, after a comma, the share of the nuclear genome the assembly
+covers, where it is more than half a point under the own assembly's.
 
-<!-- TABLE split -->
+| Mix | Species | Depth | Its own reads (Flye) | metaFlye | Flye on the pool | myloasm | metaMDBG |
+|---|---|---|---|---|---|---|---|
+| easy-A | *S. cer.* | 50× | 2.28 | 2.16 | 2.16 | 2.04 | 2.04, 94.3 % |
+| easy-A | *S. par.* | 30× | 1.98 | 1.98 | 1.98 | 2.54 | 1.91, 98.0 % |
+| easy-A | *N. gla.* | 17× | 2.19 | 1.99 | 1.99 | 1.99 | 2.00 |
+| easy-B | *S. cer.* | 17× | 4.55 | 4.20 | 4.20 | 3.96 | 2.04, 94.0 % |
+| easy-B | *S. par.* | 30× | 1.98 | 1.98 | 1.98 | 2.54 | 1.91, 98.0 % |
+| easy-B | *N. gla.* | 50× | 2.19 | 1.99 | 1.99 | 2.00 | 2.00 |
+| medium-A | *S. cer.* | 40× | 5.12 | 51.88 | 5.00 | 5.35 | 5.03, 99.5 % |
+| medium-A | *S. par.* | 24× | 10.65 | 10.00 | 10.65 | 5.38, 95.1 % | 6.20, 94.2 % |
+| medium-A | *N. gla.* | 13× | 6.98 | 6.80 | 6.80 | 7.01, 98.3 % | 11.11 [1], 98.4 % |
+| medium-B | *S. cer.* | 13× | 15.59 | 16.28 | 20.38 [2], 96.0 % | 10.82 | 97.78 [1], 95.4 % |
+| medium-B | *S. par.* | 24× | 10.65 | 11.20 | 16.09 | 5.38, 95.1 % | 6.37, 95.0 % |
+| medium-B | *N. gla.* | 40× | 5.19 | 5.00 | 5.00 | 5.09, 98.3 % | 7.26, 98.7 % |
+| hard-A | *S. cer.* | 30× | 65.47 | 65.42 [1], 85.5 % | 100.19, 83.3 % | 38.40 | no bin |
+| hard-A | *S. par.* | 18× | 47.22 [1] | 146.85 [1] | 117.38, 75.2 % | 79.75 [1] | no bin |
+| hard-A | *N. gla.* | 10× | 83.00 | 126.93 [1] | 82.19, 79.7 % | 127.49 [4], 81.7 % | 291.03, 48.8 % |
+| hard-B | *S. cer.* | 10× | 326.90 | 194.78, 62.1 % | 335.52, 50.6 % | 181.80 [2] | no bin |
+| hard-B | *S. par.* | 18× | 61.53 | 88.34 [1] | 56.93, 47.8 % | 119.80 [1] | 1050.05, 31.6 % |
+| hard-B | *N. gla.* | 30× | 29.85 | 29.85 [1] | 30.10 | 63.45 [1], 85.6 % | 83.37, 79.7 % |
 
-## The scaffolds
+On the easy and medium sets, metaFlye's bins are as good as each species'
+own assembly, within 0.7 errors per 100 kb and every chromosome whole
+(below), but for medium-A's *S. cerevisiae*: its 51.88 errors are its 4.1 kb
+of *S. paradoxus*, which QUAST aligns to *S. cerevisiae*'s own Y′, 8 % apart.
+On the hard set, at 30× the two hold as many errors (65.42 and 65.47 for
+hard-A's *S. cerevisiae*, 29.85 for hard-B's *N. glabratus*), the bin one
+misassembly more. *S. paradoxus*, at 18×, has more errors in its
+bin than in its own assembly (146.85 and 47.22 on hard-A, 88.34 and 61.53
+on hard-B), where the pool holds its sister's copies of the same repeats: on
+hard-A, 1,272 of its bin's differences from its reference lie in the planted
+repeats and 674 in the last 20 kb of a chromosome, against 454 and 30 in its
+own assembly, and fewer elsewhere (156 against 250). At 10×, neither route
+is the better throughout: *N. glabratus*' bin holds more errors than its own
+assembly (126.93 and 83.00), *S. cerevisiae*'s fewer (194.78 and 326.90),
+but covers less of its genome (62 % and 69 %): nine of its nuclear contigs
+are in no bin (below).
 
-<!-- TABLE scaffolds -->
+None of the three other assemblers does better throughout. Flye run on the
+pool as on one species misjoins or drops the less deep species: medium-B's
+*S. cerevisiae*, at 13×, in two translocations and 96.0 % of its genome; on
+hard-B, half of *S. cerevisiae*'s and *S. paradoxus*' genomes in their
+bins. myloasm makes the fewest errors for the medium set's *S. paradoxus*
+(5.38 per 100 kb, against 10.65 from its own reads) and its *S. cerevisiae*
+at 13×, but leaves out 10 kb of *S. paradoxus*' chrIII; on the hard set it
+is better than metaFlye for *S. cerevisiae*, worse for *N. glabratus*, with
+more misassemblies (four in hard-A's *N. glabratus*). metaMDBG leaves out
+chromosome ends from the easy set on (*S. cerevisiae*'s chrI's two ends,
+whose reads went to *S. paradoxus*' bin), and from the hard set's reads
+puts a third to four fifths of a genome in a bin, when it has one.
 
-## plexembler from each bin's reads
+### The contigs left out
+
+metaTOR keeps no bin under 500 kb (its `--size`), so the mitochondria, of 20
+to 86 kb, are left out of every bin; in these sets, they have no Hi-C pair
+either (the sets simulate none), and a contig without pairs cannot be given
+a bin by its contacts. From metaFlye, the other contigs left out are under
+8 kb, without pairs, many of them aligning to no reference (Badread's junk
+reads, assembled), but for the least deep species at 10×. In hard-B's,
+*S. cerevisiae* is in 22 contigs: 11 in its bin (72 % of their length), one
+in *S. paradoxus*' (above), its mitochondrion and nine nuclear contigs in
+none. `pooled_ont.py contacts` gave seven of the nine to *S. cerevisiae*'s
+bin: contigs of 8.7 to 54 kb, with 166 to 1,657 pairs with bins, 2.2 to 2.7
+times as many with *S. cerevisiae*'s bin as its share of all pairs
+predicts, against 0.4 to 0.7 for the next species'. Its bin then held 90 %
+of its contigs' length; the two others have no pair. On Flye's assembly of
+the same pool, it gave five contigs, each to its species, and kept out two
+of *S. paradoxus* (238 and 94 kb) whose pairs touch *S. cerevisiae*'s bin
+too: 1.8 to 1.9 times as many with *S. paradoxus*' as its share predicts,
+1.1 times with *S. cerevisiae*'s, under the factor of two; on metaMDBG's, it gave 67, 22 of them
+*S. cerevisiae*'s to the bin it shares with *S. paradoxus*. It gave no
+contig to a wrong species otherwise. myloasm's meta-assemblies of the hard
+set leave out nine contigs of 8 to 25 kb each, most of them one read deep,
+with no Hi-C pair at all.
+
+### The reads, split by bin
+
+Each read given the bin of the contig its primary alignment is on
+(minimap2), and so the species the bin is named after: metaFlye's bins.
+
+| Mix | Species | Reads | Given its species | Given another | On contigs of no bin | Aligned to none | Precision |
+|---|---|---|---|---|---|---|---|
+| easy-A | *S. cer.* | 2,587 | 66.1 % | 0.00 % | 33.9 % | 0.0 % | 100.00 % |
+| easy-A | *S. par.* | 1,665 | 71.3 % | 0.00 % | 28.7 % | 0.0 % | 100.00 % |
+| easy-A | *N. gla.* | 978 | 86.1 % | 0.00 % | 13.9 % | 0.0 % | 100.00 % |
+| easy-B | *S. cer.* | 854 | 65.9 % | 0.00 % | 34.1 % | 0.0 % | 100.00 % |
+| easy-B | *S. par.* | 1,665 | 71.3 % | 0.00 % | 28.7 % | 0.0 % | 100.00 % |
+| easy-B | *N. gla.* | 2,901 | 86.0 % | 0.00 % | 14.0 % | 0.0 % | 100.00 % |
+| medium-A | *S. cer.* | 4,637 | 66.2 % | 0.00 % | 31.9 % | 1.8 % | 99.81 % |
+| medium-A | *S. par.* | 2,968 | 70.7 % | 0.17 % | 27.2 % | 1.9 % | 100.00 % |
+| medium-A | *N. gla.* | 1,756 | 89.0 % | 0.06 % | 9.7 % | 1.3 % | 100.00 % |
+| medium-B | *S. cer.* | 1,524 | 65.9 % | 0.00 % | 32.4 % | 1.7 % | 99.90 % |
+| medium-B | *S. par.* | 2,968 | 70.8 % | 0.00 % | 27.3 % | 1.9 % | 100.00 % |
+| medium-B | *N. gla.* | 5,190 | 89.0 % | 0.02 % | 9.5 % | 1.5 % | 100.00 % |
+| hard-A | *S. cer.* | 7,630 | 72.0 % | 0.00 % | 26.3 % | 1.7 % | 99.87 % |
+| hard-A | *S. par.* | 4,813 | 75.8 % | 0.15 % | 22.4 % | 1.7 % | 100.00 % |
+| hard-A | *N. gla.* | 2,751 | 90.7 % | 0.00 % | 8.1 % | 1.2 % | 100.00 % |
+| hard-B | *S. cer.* | 2,571 | 52.2 %, 69.2 % with its contigs attached | 1.09 % | 44.8 % | 1.9 % | 99.48 % |
+| hard-B | *S. par.* | 4,813 | 75.5 % | 0.15 % | 22.6 % | 1.8 % | 99.23 % |
+| hard-B | *N. gla.* | 8,202 | 90.9 % | 0.00 % | 7.6 % | 1.5 % | 100.00 % |
+
+Of the reads a species was given, 99.2 to 100 % were its own (precision),
+and a species lost at most 1.1 % of its reads to another's bin (hard-B's
+*S. cerevisiae*: the reads of its contig in *S. paradoxus*' bin). What the
+split loses is the reads on contigs of no bin: 8 to 34 % of a species'
+reads, about what its mitochondrion's five copies per genome hold, and 45 %
+of hard-B's *S. cerevisiae*'s, 28 % once its contigs are attached.
+
+### The scaffolds
+
+YaHS scaffolded each species' bin with the Hi-C pairs whose two ends are on
+its contigs, and each species' own assembly with the pairs on it, the pooled
+Hi-C mapped to the species' own assemblies together. On the easy and medium
+sets, Flye's contigs are already the chromosomes: every chromosome of every
+species is whole in one sequence from either route, and YaHS has nothing to
+join. On the hard set (150,000 pairs, 6 % of them random ligations), it
+joins few contigs from either, and no chromosome is whole but one of
+*N. glabratus*' two, from its bin on hard-B. No scaffold joins two
+chromosomes.
+
+## Whole genomes, simulated
+
+<!-- SIM -->
+
+## The real pool
+
+<!-- REAL -->
+
+### plexembler from each bin's reads
 
 <!-- TABLE plexembler -->
 
