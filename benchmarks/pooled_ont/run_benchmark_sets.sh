@@ -5,7 +5,10 @@
 #
 #   run_benchmark_sets.sh <sets folder> <runs folder> [set-mix ...]
 set -euo pipefail
-sets=$1 runs=$2
+# Both folders absolute: run_mix.sh works from within the run folder.
+sets=$(cd "$1" && pwd)
+mkdir -p "$2"
+runs=$(cd "$2" && pwd)
 shift 2
 HERE=$(cd "$(dirname "$0")" && pwd)
 export PATH=${ENVS:-/home/user/work/envs}/asm/bin:$PATH

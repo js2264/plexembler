@@ -9,11 +9,13 @@
 # of the pooled DNA, and of the pooled cells, would hold: 1 % of its nanopore reads chimeras of
 # the two species (mix_reads.py --chimeras), 2 % of its Hi-C pairs between them (mix_hic.py).
 set -euo pipefail
-data=$(cd "$1" && pwd) run=$2
+# Both folders absolute: run_mix.sh works from within the run folder.
+data=$(cd "$1" && pwd)
+mkdir -p "$2"
+run=$(cd "$2" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
 ENVS=${ENVS:-/home/user/work/envs}
 export PATH=$ENVS/hic/bin:$ENVS/asm/bin:$PATH
-mkdir -p "$run"
 # The pool: each species' nanopore reads, the pooled Hi-C, WGS and RNA-seq (real_pool/prepare.py).
 [ -s "$data/pool/provenance.tsv" ] || python3 -I "$HERE/../real_pool/prepare.py" "$data"
 # The references, plain.
