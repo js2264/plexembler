@@ -327,7 +327,31 @@ either route's reads, a scaffold that would hold two centromeres (below).
 
 ## What it cost
 
-<!-- TABLE cost -->
+Pooling the nanopore DNA adds three steps before plexembler: the
+meta-assembly, the pooled Hi-C mapped to its contigs, and the binning.
+plexembler then runs as it does today, from each bin's reads. On this
+machine, 4 CPUs and 15 GB without swap; the wall times of the study's own
+steps are ceilings (several shared the CPUs), each plexembler run had the
+machine to itself:
+
+| Step | The benchmark's mixes: three species of about 1 Mb, 70 to 90 Mb of reads | The real pool: two yeasts of 12 Mb, 1.25 Gb of reads |
+|---|---|---|
+| metaFlye, the pool's reads | 3 to 8 min, 1.4 GB | 1 h 42 min, 11.6 GB |
+| Flye, each species' own reads, one after the other | 5 to 9 min, 0.6 GB | 31 and 63 min, 10.7 GB |
+| Flye on the pool, as on one species | 3 to 7 min, 1.1 GB | |
+| myloasm | 1 to 2 min, 2.1 GB | |
+| metaMDBG | 3 to 20 min, 0.4 GB | |
+| hicstuff, the pooled Hi-C on the meta-assembly | under 4 min, 1.4 GB | 7 min, 3.4 GB |
+| metaTOR | under 25 s, 0.9 GB | 1.5 min, 1.3 GB |
+| plexembler, from each species' own reads | | 4.0 h, 10.5 CPU-hours, 9.8 GB |
+| plexembler, from each bin's reads | | 4.0 h, 10.7 CPU-hours, 9.9 GB |
+
+The meta-assembly costs about what the species' own assemblies cost
+together, and more memory: metaFlye's 11.6 GB on the real pool is the most
+of any step here. Binning takes minutes. plexembler takes as long from each
+bin's reads as from each species' own, its peak Flye's on *S. pombe*'s
+reads; both runs tried the same four tasks again, bwa-mem2's indexes of the
+species' genomes, killed for memory on their first try.
 
 ## In the lab
 
