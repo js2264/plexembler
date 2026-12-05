@@ -1,10 +1,11 @@
-"""What the pipeline's config gives Apptainer's and Singularity's containers.
+"""What the pipeline's config gives each step's container.
 
 Nextflow starts each step's container with an emptied environment, TMP and
 TMPDIR alone kept, and mounts no TMPDIR: on Maestro's nodes, BUSCO_DOWNLOAD
 could not reach its proxy, and LRGE found no /local/scratch/tmp. nextflow.config
 passes the proxy and mounts TMPDIR, at its top level, which every profile's
-runOptions replace: gpu's keep the mount.
+runOptions replace: gpu's keep the mount. Docker's default runOptions are there
+too, so that no container profile replaces gpu's, whatever -profile's order.
 """
 
 import re
@@ -66,3 +67,14 @@ def test_no_container_profile_replaces_the_mount(engine):
     gpu = _settings(_profile("gpu"))[f"{engine}.runOptions"]
     assert "--nv" in gpu.split()
     assert MOUNT in gpu
+
+
+def test_no_container_profile_replaces_gpus_docker_options():
+    # -profile gpu,docker lost --gpus all when the docker profile set its own.
+    user = "-u $(id -u):$(id -g)"
+    assert _settings(_top_level())["docker.runOptions"] == user
+    assert "docker.runOptions" not in _settings(_profile("docker"))
+    for name, option in [("gpu", "--gpus all"), ("emulate_amd64", "--platform")]:
+        options = _settings(_profile(name))["docker.runOptions"]
+        assert options.startswith(user)
+        assert option in options

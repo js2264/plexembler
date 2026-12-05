@@ -19,6 +19,10 @@ follow [semantic versioning](https://semver.org).
   directory`. `runOptions` of your own replace the pipeline's: keep
   `${TMPDIR:+-B "$TMPDIR"}` in them, as the README's config for Maestro does
   ([compute](https://js2264.github.io/plexembler/guides/compute/#on-a-slurm-cluster)).
+- **`-profile gpu,docker` keeps the GPU**: profiles apply in `-profile`'s
+  order, and the docker profile's options replaced gpu's `--gpus all` when it
+  came after it, and `emulate_amd64`'s `--platform`. Docker's default options
+  are now set outside the profiles; `-profile docker,gpu` was not affected.
 
 ## [0.6.0] - 2026-12-03
 
