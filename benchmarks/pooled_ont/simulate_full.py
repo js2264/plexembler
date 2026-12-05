@@ -35,7 +35,24 @@ from pathlib import Path
 
 COMPLEMENT = str.maketrans("ACGTNacgtn", "TGCANtgcan")
 #: The sequences kept, renamed: R64's 16 chromosomes and mitochondrion, ASM294v3's 3 and its.
-ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI"]
+ROMAN = [
+    "I",
+    "II",
+    "III",
+    "IV",
+    "V",
+    "VI",
+    "VII",
+    "VIII",
+    "IX",
+    "X",
+    "XI",
+    "XII",
+    "XIII",
+    "XIV",
+    "XV",
+    "XVI",
+]
 SCER_NAMES = {
     **{acc: f"Scer_chr{ROMAN[i]}" for i, acc in enumerate(
         ["NC_001133.9", "NC_001134.8", "NC_001135.5", "NC_001136.10", "NC_001137.3", "NC_001138.5",
@@ -93,7 +110,11 @@ def read_fasta(path: Path) -> dict[str, str]:
 def write_fasta(records: dict[str, str], path: Path, depth: bool = False) -> None:
     with path.open("w") as handle:
         for name, sequence in records.items():
-            header = name + (f" depth={MITO_COPIES} circular=true" if depth and name.endswith("_chrM") else "")
+            header = name + (
+                f" depth={MITO_COPIES} circular=true"
+                if depth and name.endswith("_chrM")
+                else ""
+            )
             handle.write(f">{header}\n")
             for i in range(0, len(sequence), 80):
                 handle.write(sequence[i : i + 80] + "\n")
@@ -104,7 +125,9 @@ class Gz:
 
     def __init__(self, path: Path):
         self.raw = path.open("wb")
-        self.process = subprocess.Popen(["pigz", "-p", "2", "-c"], stdin=subprocess.PIPE, stdout=self.raw)
+        self.process = subprocess.Popen(
+            ["pigz", "-p", "2", "-c"], stdin=subprocess.PIPE, stdout=self.raw
+        )
 
     def write(self, text: str) -> None:
         assert self.process.stdin is not None
@@ -134,7 +157,13 @@ def badread(reference: Path, depth: float, seed: int, out: Path) -> Path:
     return out
 
 
-def nanopore(genomes: dict[str, dict[str, str]], depth: dict[str, float], chunks: int, out: Path, seed: int) -> None:
+def nanopore(
+    genomes: dict[str, dict[str, str]],
+    depth: dict[str, float],
+    chunks: int,
+    out: Path,
+    seed: int,
+) -> None:
     work = out / "work"
     work.mkdir(parents=True, exist_ok=True)
     jobs = []
@@ -163,12 +192,19 @@ def hic(genomes: dict[str, dict[str, str]], pairs: int, out: Path, seed: int) ->
     random ligation's."""
     rng = random.Random(seed)
     sequences = {n: s for g in genomes.values() for n, s in g.items()}
-    sites = {n: [m.start() for m in re.finditer("GATC", s)] for n, s in sequences.items()}
+    sites = {
+        n: [m.start() for m in re.finditer("GATC", s)] for n, s in sequences.items()
+    }
     species_names = list(genomes)
     # Each sequence's weight in the pool's DNA: its length, its copies.
-    weight = {n: len(s) * (MITO_COPIES if n.endswith("_chrM") else 1) for n, s in sequences.items()}
+    weight = {
+        n: len(s) * (MITO_COPIES if n.endswith("_chrM") else 1)
+        for n, s in sequences.items()
+    }
     per_species = {sp: [n for n in genomes[sp]] for sp in species_names}
-    nuclear = {sp: [n for n in genomes[sp] if not n.endswith("_chrM")] for sp in species_names}
+    nuclear = {
+        sp: [n for n in genomes[sp] if not n.endswith("_chrM")] for sp in species_names
+    }
     # Each species' share of the library: its DNA's (equal cells of each).
     share = [sum(weight[n] for n in per_species[sp]) for sp in species_names]
     quality = "I" * READ_LENGTH
@@ -201,7 +237,10 @@ def hic(genomes: dict[str, dict[str, str]], pairs: int, out: Path, seed: int) ->
         return "".join(chars)
 
     (out / "pool").mkdir(parents=True, exist_ok=True)
-    sink_1, sink_2 = Gz(out / "pool" / "hic_R1.fastq.gz"), Gz(out / "pool" / "hic_R2.fastq.gz")
+    sink_1, sink_2 = (
+        Gz(out / "pool" / "hic_R1.fastq.gz"),
+        Gz(out / "pool" / "hic_R2.fastq.gz"),
+    )
     batch_1: list[str] = []
     batch_2: list[str] = []
     made, last = 0, None
@@ -215,7 +254,9 @@ def hic(genomes: dict[str, dict[str, str]], pairs: int, out: Path, seed: int) ->
             roll = rng.random()
             if roll < HIC_UNLIGATED:
                 start = sites[name_a][index_a]
-                molecule = sequences[name_a][max(0, start - insert // 2) : start + insert // 2]
+                molecule = sequences[name_a][
+                    max(0, start - insert // 2) : start + insert // 2
+                ]
                 label = f"{name_a}:{start}:unligated"
             else:
                 if roll < HIC_UNLIGATED + HIC_RANDOM_LIGATION:
@@ -226,7 +267,9 @@ def hic(genomes: dict[str, dict[str, str]], pairs: int, out: Path, seed: int) ->
                     and not name_a.endswith("_chrM")
                     and len(nuclear[species]) > 1
                 ):
-                    other_name = rng.choice([n for n in nuclear[species] if n != name_a])
+                    other_name = rng.choice(
+                        [n for n in nuclear[species] if n != name_a]
+                    )
                     if rng.random() < HIC_RABL:
                         index_a = centromere_site(name_a)
                         name_b, index_b = other_name, centromere_site(other_name)
@@ -241,7 +284,9 @@ def hic(genomes: dict[str, dict[str, str]], pairs: int, out: Path, seed: int) ->
                 if rng.random() < 0.5:
                     part_b = seq_b[site_b : site_b + insert - split]
                 else:
-                    part_b = revcomp(seq_b[max(0, site_b + 4 - (insert - split)) : site_b + 4])
+                    part_b = revcomp(
+                        seq_b[max(0, site_b + 4 - (insert - split)) : site_b + 4]
+                    )
                 molecule = part_a + part_b
                 label = f"{name_a}:{site_a}:DpnII {name_b}:{site_b}:DpnII"
             if rng.random() < 0.5:
@@ -251,8 +296,12 @@ def hic(genomes: dict[str, dict[str, str]], pairs: int, out: Path, seed: int) ->
             read_1 = mutate(molecule[:READ_LENGTH])
             read_2 = mutate(revcomp(molecule)[:READ_LENGTH])
         last = (read_1, read_2, label)
-        batch_1.append(f"@hic_{made:08d} {label}\n{read_1}\n+\n{quality[: len(read_1)]}\n")
-        batch_2.append(f"@hic_{made:08d} {label}\n{read_2}\n+\n{quality[: len(read_2)]}\n")
+        batch_1.append(
+            f"@hic_{made:08d} {label}\n{read_1}\n+\n{quality[: len(read_1)]}\n"
+        )
+        batch_2.append(
+            f"@hic_{made:08d} {label}\n{read_2}\n+\n{quality[: len(read_2)]}\n"
+        )
         made += 1
         if len(batch_1) == 50_000 or made == pairs:
             sink_1.write("".join(batch_1))
@@ -265,11 +314,19 @@ def hic(genomes: dict[str, dict[str, str]], pairs: int, out: Path, seed: int) ->
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--scer", type=Path, required=True, help="R64's genomic FASTA (gzipped)")
-    parser.add_argument("--spom", type=Path, required=True, help="ASM294v3's genomic FASTA (gzipped)")
+    parser.add_argument(
+        "--scer", type=Path, required=True, help="R64's genomic FASTA (gzipped)"
+    )
+    parser.add_argument(
+        "--spom", type=Path, required=True, help="ASM294v3's genomic FASTA (gzipped)"
+    )
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--depth", action="append", default=["Scer=75", "Spom=75"], metavar="SPECIES=X")
-    parser.add_argument("--chunks", type=int, default=2, help="Badread's processes a species")
+    parser.add_argument(
+        "--depth", action="append", default=["Scer=75", "Spom=75"], metavar="SPECIES=X"
+    )
+    parser.add_argument(
+        "--chunks", type=int, default=2, help="Badread's processes a species"
+    )
     parser.add_argument("--hic-pairs", type=int, default=4_000_000)
     parser.add_argument("--seed", type=int, default=20261205)
     parser.add_argument("--skip-ont", action="store_true")
@@ -278,8 +335,16 @@ def main() -> None:
     depth = {k: float(v) for k, _, v in (d.partition("=") for d in args.depth)}
 
     genomes = {
-        "Scer": {SCER_NAMES[n]: s for n, s in read_fasta(args.scer).items() if n in SCER_NAMES},
-        "Spom": {SPOM_NAMES[n]: s for n, s in read_fasta(args.spom).items() if n in SPOM_NAMES},
+        "Scer": {
+            SCER_NAMES[n]: s
+            for n, s in read_fasta(args.scer).items()
+            if n in SCER_NAMES
+        },
+        "Spom": {
+            SPOM_NAMES[n]: s
+            for n, s in read_fasta(args.spom).items()
+            if n in SPOM_NAMES
+        },
     }
     (args.out / "references").mkdir(parents=True, exist_ok=True)
     for species, genome in genomes.items():

@@ -37,8 +37,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--r1", type=Path, required=True)
     parser.add_argument("--r2", type=Path, required=True)
-    parser.add_argument("--species", action="append", required=True, metavar="NAME=ACCESSION")
-    parser.add_argument("--share", type=float, required=True, help="The share of pairs between two species.")
+    parser.add_argument(
+        "--species", action="append", required=True, metavar="NAME=ACCESSION"
+    )
+    parser.add_argument(
+        "--share",
+        type=float,
+        required=True,
+        help="The share of pairs between two species.",
+    )
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -84,11 +91,20 @@ def main() -> None:
     outputs = []
     for name in ("hic_R1.fastq.gz", "hic_R2.fastq.gz"):
         raw = (args.out / name).open("wb")
-        outputs.append((raw, subprocess.Popen(["pigz", "-p", "4", "-c"], stdin=subprocess.PIPE, stdout=raw)))
+        outputs.append(
+            (
+                raw,
+                subprocess.Popen(
+                    ["pigz", "-p", "4", "-c"], stdin=subprocess.PIPE, stdout=raw
+                ),
+            )
+        )
     out1, out2 = outputs[0][1].stdin, outputs[1][1].stdin
     assert out1 is not None and out2 is not None
     swapped = 0
-    for index, (first, second) in enumerate(zip(fastq(args.r1), fastq(args.r2), strict=True)):
+    for index, (first, second) in enumerate(
+        zip(fastq(args.r1), fastq(args.r2), strict=True)
+    ):
         out1.write(b"".join(first))
         if index in partner:
             _header, sequence, plus, quality = moving[partner[index]]
@@ -107,9 +123,13 @@ def main() -> None:
     with (args.out / "mix_hic.tsv").open("w") as handle:
         handle.write("species\tpairs\tpairs_between_species\n")
         for name, indices in sorted(by_species.items()):
-            handle.write(f"{name}\t{len(indices)}\t{sum(1 for i in indices if i in partner)}\n")
+            handle.write(
+                f"{name}\t{len(indices)}\t{sum(1 for i in indices if i in partner)}\n"
+            )
     print((args.out / "mix_hic.tsv").read_text(), end="")
-    print(f"{swapped:,} of {total:,} pairs between two species ({100 * swapped / total:.2f} %)")
+    print(
+        f"{swapped:,} of {total:,} pairs between two species ({100 * swapped / total:.2f} %)"
+    )
 
 
 if __name__ == "__main__":

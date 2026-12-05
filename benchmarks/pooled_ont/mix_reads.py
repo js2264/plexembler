@@ -106,10 +106,19 @@ def make_chimeras(pooled: list, share: float, rng: random.Random) -> list:
         if not by_species[second]:
             continue
         i, j = by_species[first].pop(), by_species[second].pop()
-        (name_i, (head_i, seq_i, qual_i)), (name_j, (head_j, seq_j, qual_j)) = pooled[i], pooled[j]
+        (name_i, (head_i, seq_i, qual_i)), (name_j, (head_j, seq_j, qual_j)) = (
+            pooled[i],
+            pooled[j],
+        )
         read_id = f"chimera-{head_i[1:].split()[0]}-{head_j[1:].split()[0]}"
         species = name_i if len(seq_i) >= len(seq_j) else name_j
-        out.append((species, (i, j), (f"@{read_id} {name_i}+{name_j}", seq_i + seq_j, qual_i + qual_j)))
+        out.append(
+            (
+                species,
+                (i, j),
+                (f"@{read_id} {name_i}+{name_j}", seq_i + seq_j, qual_i + qual_j),
+            )
+        )
     return out
 
 
@@ -126,22 +135,35 @@ def pairs(values: list[str], what: str) -> dict[str, str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--species", action="append", required=True, metavar="NAME=FILE[,FILE]")
+    parser.add_argument(
+        "--species", action="append", required=True, metavar="NAME=FILE[,FILE]"
+    )
     parser.add_argument("--depth", action="append", required=True, metavar="NAME=X")
-    parser.add_argument("--genome-size", action="append", required=True, metavar="NAME=BP")
-    parser.add_argument("--chemistry", action="append", default=[], metavar="NAME=r9|r10")
+    parser.add_argument(
+        "--genome-size", action="append", required=True, metavar="NAME=BP"
+    )
+    parser.add_argument(
+        "--chemistry", action="append", default=[], metavar="NAME=r9|r10"
+    )
     parser.add_argument("--origin", choices=("file", "badread"), default="file")
     parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--no-filter", action="store_true", help="Keep every read (no chopper filter).")
+    parser.add_argument(
+        "--no-filter", action="store_true", help="Keep every read (no chopper filter)."
+    )
     parser.add_argument(
         "--chimeras", type=float, default=0.0, metavar="F",
         help="The share of the pool's reads that are two species' molecules joined (0.01: 1 %%).",
     )  # fmt: skip
     args = parser.parse_args()
 
-    files = {name: [Path(p) for p in value.split(",")] for name, value in pairs(args.species, "--species").items()}
+    files = {
+        name: [Path(p) for p in value.split(",")]
+        for name, value in pairs(args.species, "--species").items()
+    }
     depth = {name: float(v) for name, v in pairs(args.depth, "--depth").items()}
-    size = {name: int(v) for name, v in pairs(args.genome_size, "--genome-size").items()}
+    size = {
+        name: int(v) for name, v in pairs(args.genome_size, "--genome-size").items()
+    }
     chemistry = pairs(args.chemistry, "--chemistry")
     names = list(files)
 
@@ -156,7 +178,11 @@ def main() -> None:
             for header, sequence, quality in fastq(path):
                 # Badread's junk and random reads name no reference: their file's species,
                 # as a run's own junk.
-                species = (badread_species(header) or name) if args.origin == "badread" else name
+                species = (
+                    (badread_species(header) or name)
+                    if args.origin == "badread"
+                    else name
+                )
                 if species not in reads:
                     continue
                 read_id = header[1:].split(maxsplit=1)[0]
@@ -199,7 +225,9 @@ def main() -> None:
 
     def write(path: Path, records) -> None:
         with path.open("wb") as raw:
-            pigz = subprocess.Popen(["pigz", "-p", "4", "-c"], stdin=subprocess.PIPE, stdout=raw)
+            pigz = subprocess.Popen(
+                ["pigz", "-p", "4", "-c"], stdin=subprocess.PIPE, stdout=raw
+            )
             assert pigz.stdin is not None
             for header, sequence, quality in records:
                 pigz.stdin.write(f"{header}\n{sequence}\n+\n{quality}\n".encode())
@@ -224,7 +252,9 @@ def main() -> None:
         pooled += [(name, record) for name, _, record in chimeras]
         rng.shuffle(pooled)
         with (args.out / "chimeras.tsv").open("w") as handle:
-            handle.write("read\tspecies\tfirst\tfirst_species\tfirst_bases\tsecond\tsecond_species\tsecond_bases\n")
+            handle.write(
+                "read\tspecies\tfirst\tfirst_species\tfirst_bases\tsecond\tsecond_species\tsecond_bases\n"
+            )
             for row in rows_out:
                 handle.write("\t".join(str(x) for x in row) + "\n")
         for row in rows:
@@ -236,7 +266,9 @@ def main() -> None:
     header = ["species", "reads", "bases", "reads_filtered", "bases_filtered", "reads_drawn", "bases_drawn",
               "depth_drawn", "depth_target"]  # fmt: skip
     if chimeras:
-        header.append("chimeras")  # the pool's chimeras of which the species has the most bases
+        header.append(
+            "chimeras"
+        )  # the pool's chimeras of which the species has the most bases
     with (args.out / "mix.tsv").open("w") as handle:
         handle.write("\t".join(header) + "\n")
         for row in rows:

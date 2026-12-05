@@ -52,7 +52,14 @@ def main() -> None:
         outputs = []
         for name in (library["fastq_1"], library["fastq_2"]):
             raw = (args.out / name).open("wb")
-            outputs.append((raw, subprocess.Popen(["pigz", "-p", "4", "-c"], stdin=subprocess.PIPE, stdout=raw)))
+            outputs.append(
+                (
+                    raw,
+                    subprocess.Popen(
+                        ["pigz", "-p", "4", "-c"], stdin=subprocess.PIPE, stdout=raw
+                    ),
+                )
+            )
         out1, out2 = outputs[0][1].stdin, outputs[1][1].stdin
         assert out1 is not None and out2 is not None
         for first, second in zip(fastq(one), fastq(two), strict=True):
@@ -69,7 +76,10 @@ def main() -> None:
             raw.close()
         for run in sorted(kept):
             rows.append([library["library"], run, totals[run], kept[run]])
-            print(f"{library['library']} {run}: {kept[run]:,} of {totals[run]:,} pairs", flush=True)
+            print(
+                f"{library['library']} {run}: {kept[run]:,} of {totals[run]:,} pairs",
+                flush=True,
+            )
     shutil.copy(args.pool / "libraries.csv", args.out / "libraries.csv")
     with (args.out / "cut.tsv").open("w") as handle:
         handle.write("library\trun\tpairs\tkept\n")
