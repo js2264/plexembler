@@ -455,6 +455,18 @@ python3 -I benchmarks/pooled_ont/cut_pool.py --pool data/real/pool --share 0.5 -
 POOL=pool_half bash benchmarks/pooled_ont/run_plexembler.sh data/real runs/real own -c site.config
 POOL=pool_half bash benchmarks/pooled_ont/run_plexembler.sh data/real runs/real pooled -c site.config
 
+# Each plexembler run against the references, and its split read by read,
+# from a folder whose pool/ is the halved libraries.
+mkdir -p data/real_half
+ln -s ../real/refs data/real_half/refs
+ln -s ../real/pool_half data/real_half/pool
+for route in own pooled; do
+    python3 -I benchmarks/real_pool/compare.py --data data/real_half \
+        --run runs/real/plexembler_$route --out runs/real/compare_$route \
+        --busco "docker run --rm -v $PWD:$PWD -w $PWD community.wave.seqera.io/library/busco:6.1.0--c502c35c2ab05540 busco" \
+        --busco-db busco_downloads
+done
+
 # The tables.
 python3 -I benchmarks/pooled_ont/summarize.py runs easy-A easy-B medium-A medium-B hard-A hard-B --compact
 ```
