@@ -318,7 +318,9 @@ the bins leave chrIII and chrVII in two pieces each, which the scaffolds of
 its own assembly hold whole, and its own assembly misses 12 % of chrV,
 which the bins hold. On both routes, YaHS joins *S. pombe*'s chrI to its
 chrII end to end, as it did in plexembler's runs of 28 and 30 Nov, whose
-junction check keeps the join ([Runs on real data](real-runs.md)).
+junction check kept the join ([Runs on real data](real-runs.md)); since
+0.6.0, plexembler keeps a species' contigs unscaffolded when they already
+are its chromosomes.
 
 ### plexembler from each bin's reads
 

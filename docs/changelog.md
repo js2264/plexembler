@@ -6,6 +6,16 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+### Added
+
+- **Pooling the nanopore DNA too**, a page of the site: a study of one
+  nanopore library of a pool's pooled DNA, assembled together (metaFlye),
+  its contigs binned with the pooled Hi-C (metaTOR), each bin scaffolded
+  (YaHS) and the reads split by bin, against each species' own reads, on the
+  benchmark's sets, two whole yeast genomes simulated and the real pool of
+  *S. pombe* and *S. cerevisiae*; then plexembler from each bin's reads.
+  With the scripts that run it again (`benchmarks/pooled_ont/`).
+
 ## [0.6.0] - 2026-12-03
 
 **The complete workflow**: every step of the six milestones of
