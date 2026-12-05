@@ -43,6 +43,7 @@ nav = [
     { "Implementation plan" = "plan.md" },
     { "Benchmarks" = "https://js2264.github.io/plexembler/benchmarks/" },
     { "Runs on real data" = "real-runs.md" },
+    { "Pooling the nanopore DNA too" = "pooled-nanopore.md" },
     { "Contributing" = "contributing.md" },
     { "Citing plexembler" = "citation.md" },
     { "Changelog" = "changelog.md" }

@@ -244,6 +244,20 @@ verdicts, the cuts, and the genome's chromosomes and telomeres.
 `real-pool.yml` runs it all on GitHub Actions, by hand: on GitHub's runner,
 which stops it at 6 hours, or on a self-hosted one (`docs/real-runs.md`).
 
+### Pooled nanopore DNA
+
+[`pooled_ont/`](pooled_ont/) asks whether the species' nanopore DNA could be
+pooled too, one library for the pool, its reads assembled together, binned
+with the pooled Hi-C and split by bin
+([docs/pooled-nanopore.md](../docs/pooled-nanopore.md)): `mix_reads.py` draws
+each species' reads to its depth, as one run of the pooled DNA would hold
+them; `mix_hic.py` gives the real pool's Hi-C its pairs between species;
+`simulate_full.py` simulates whole genomes. `run_benchmark_sets.sh`,
+`run_sim.sh` and `run_real.sh` assemble, bin, evaluate and scaffold each mix
+(`run_mix.sh`, `pooled_ont.py`, `scaffold_mix.sh`), `run_plexembler.sh` runs
+plexembler from each bin's reads or from each species' own, and
+`summarize.py` writes the tables. None of it runs in CI.
+
 ### To come
 
 The sets' next versions: misjoins the scaffolder itself makes (planted ones
