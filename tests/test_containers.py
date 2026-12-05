@@ -42,7 +42,10 @@ def _top_level() -> str:
 
 def _profile(name: str) -> str:
     text = CONFIG.read_text(encoding="utf-8")
-    found = re.search(rf"^    {name} \{{\n(.*?)^    \}}", text, re.M | re.S)
+    # Concatenated, not an f-string: nf-core's lint takes doubled braces for
+    # a template's leftovers (template_strings).
+    pattern = r"^    " + re.escape(name) + r" \{\n(.*?)^    \}"
+    found = re.search(pattern, text, re.M | re.S)
     assert found, f"nextflow.config has no {name} profile"
     return found[1]
 
