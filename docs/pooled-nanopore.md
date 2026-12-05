@@ -18,21 +18,21 @@ Its scripts are in
 Each pool's nanopore reads were mixed as one run of the pooled DNA would hold
 them, the species' depths two to four times apart, then taken two ways:
 
-- **The pooled route.** The pool's reads assembled together (metaFlye, and
-  for comparison myloasm, metaMDBG, and Flye run on the pool as on one
-  species); the pooled Hi-C mapped to the meta-assembly (hicstuff) and its
-  contigs binned (metaTOR: Louvain on the contact network, then miComplete's
-  validation); each bin named after the reference its contigs align to most,
-  as a bin would be named after its closest known genome, the bins of one
-  name taken as one; each bin's contigs
-  scaffolded by YaHS with the Hi-C pairs of its contigs; and each read given
-  to its contig's bin, for the per-species route that follows. metaTOR keeps
-  no bin under 500 kb (its `--size`), so a mitochondrion is left out of every
-  bin; each contig it left out was then given to the species whose bins its
-  Hi-C pairs touch most for their share of all pairs, when they touch that
-  species' at least twice as much as the next species' and the contig has
-  20 pairs with bins (`pooled_ont.py contacts`), as metaTOR's `--mges` gives
-  a plasmid its host.
+- **The pooled route.** The pool's reads assembled together (metaFlye; for
+  comparison, myloasm and metaMDBG on the simulated pools, and Flye run on
+  the benchmark's as on one species); the pooled Hi-C mapped to the
+  meta-assembly (hicstuff) and its contigs binned (metaTOR: Louvain on the
+  contact network, then miComplete's validation); each bin named after the
+  reference its contigs align to most, as a bin would be named after its
+  closest known genome, the bins of one name taken as one; each bin's
+  contigs scaffolded by YaHS with the Hi-C pairs of its contigs; and each
+  read given to its contig's bin, for the per-species route that follows.
+  metaTOR keeps no bin under 500 kb (its `--size`), so a mitochondrion is
+  left out of every bin; each contig it left out was then given to the
+  species whose bins its Hi-C pairs touch most for their share of all
+  pairs, when they touch that species' at least twice as much as the next
+  species' and the contig has 20 pairs with bins (`pooled_ont.py
+  contacts`), as metaTOR's `--mges` gives a plasmid its host.
 - **Each species' own reads**, the same reads, assembled apart (Flye) and
   scaffolded the same way: the route plexembler takes today, from a run per
   species or from barcoded runs.
@@ -44,7 +44,7 @@ The pools:
 
 | Pool | Species | Nanopore reads | Depths | Hi-C |
 |---|---|---|---|---|
-| The benchmark's three sets (`benchmark-data-v5`), each mixed two ways | *S. cerevisiae*, *S. paradoxus* (its sister species: about 86 % identical where the two align), *N. glabratus*: three chromosomes and a mitochondrion each, about 1 Mb, with the repeats each set plants | Badread's, R10.4.1: easy 99.5 % identity, N50 about 25 kb; medium 98 %, 11 kb; hard 96 %, 6 kb | A: 1, 0.6 and 0.33 of the set's depth (50, 40, 30×); B: the other way round | The set's: DpnII and HinfI, 1M, 400,000 or 150,000 pairs, 1, 3 or 6 % random ligations; none on the mitochondria |
+| The benchmark's three sets (`benchmark-data-v5`), each mixed two ways | *S. cerevisiae*, *S. paradoxus* (its sister species: about 86 % identical where the two align), *N. glabratus*: three chromosomes and a mitochondrion each, about 1 Mb, with the repeats each set plants | Badread's, R10.4.1: easy 99.5 % identity, N50 about 25 kb; medium 98 %, 11 kb; hard 96 %, 6 kb | A: *S. cerevisiae* at the set's depth (50, 40 or 30×), *S. paradoxus* at 0.6 of it, *N. glabratus* at a third; B: the other way round | The set's: DpnII and HinfI, 1M, 400,000 or 150,000 pairs, 1, 3 or 6 % random ligations; none on the mitochondria |
 | Whole genomes, simulated | *S. cerevisiae* S288C (R64, 12.2 Mb, 16 chromosomes), *S. pombe* 972 (ASM294v3, 12.6 Mb, 3 chromosomes), each with its mitochondrion at five copies | Badread's, R10.4.1 (99 % identity, N50 about 21 kb); 1 % of the pool's reads chimeras of the two species | *S. cerevisiae* 75×, *S. pombe* 25× | DpnII, 4M pairs, 3 % random ligations, the mitochondria's pairs too |
 | The real pool | *S. pombe* and *S. cerevisiae*, [their runs](real-runs.md#the-pool) | *S. pombe*'s R9.4.1 run, *S. cerevisiae*'s R10.4.1 run, after chopper's filters; 1 % chimeras of the two added | *S. pombe* 75×, *S. cerevisiae* 25× | The two species' Hi-C libraries (2M pairs each), 2 % of the pairs made pairs between the two |
 
