@@ -119,12 +119,12 @@ covers, where it is more than half a point under the own assembly's.
 On the easy and medium sets, metaFlye's bins are as good as each species'
 own assembly, within 0.7 errors per 100 kb and every chromosome whole
 (below), but for medium-A's *S. cerevisiae*: its 51.88 errors are its 4.1 kb
-of *S. paradoxus*, which QUAST aligns to *S. cerevisiae*'s own Y′, 8 % apart.
-On the hard set, at 30× the two hold as many errors (65.42 and 65.47 for
-hard-A's *S. cerevisiae*, 29.85 for hard-B's *N. glabratus*), the bin one
-misassembly more. *S. paradoxus*, at 18×, has more errors in its
-bin than in its own assembly (146.85 and 47.22 on hard-A, 88.34 and 61.53
-on hard-B), where the pool holds its sister's copies of the same repeats: on
+of *S. paradoxus*, which QUAST aligns to *S. cerevisiae*'s own Y′, 8 %
+apart. On the hard set, at 30× the two hold as many errors (65.42 and 65.47
+for hard-A's *S. cerevisiae*, 29.85 for hard-B's *N. glabratus*), the bin
+one misassembly more. *S. paradoxus*, at 18×, has more errors in its bin
+than in its own assembly (146.85 and 47.22 on hard-A, 88.34 and 61.53 on
+hard-B), where the pool holds its sister's copies of the same repeats: on
 hard-A, 1,272 of its bin's differences from its reference lie in the planted
 repeats and 674 in the last 20 kb of a chromosome, against 454 and 30 in its
 own assembly, and fewer elsewhere (156 against 250). At 10×, neither route
@@ -151,24 +151,24 @@ puts a third to four fifths of a genome in a bin, when it has one.
 metaTOR keeps no bin under 500 kb (its `--size`), so the mitochondria, of 20
 to 86 kb, are left out of every bin; in these sets, they have no Hi-C pair
 either (the sets simulate none), and a contig without pairs cannot be given
-a bin by its contacts. From metaFlye, the other contigs left out are under
-8 kb, without pairs, many of them aligning to no reference (Badread's junk
-reads, assembled), but for the least deep species at 10×. In hard-B's,
-*S. cerevisiae* is in 22 contigs: 11 in its bin (72 % of their length), one
-in *S. paradoxus*' (above), its mitochondrion and nine nuclear contigs in
-none. `pooled_ont.py contacts` gave seven of the nine to *S. cerevisiae*'s
-bin: contigs of 8.7 to 54 kb, with 166 to 1,657 pairs with bins, 2.2 to 2.7
-times as many with *S. cerevisiae*'s bin as its share of all pairs
-predicts, against 0.4 to 0.7 for the next species'. Its bin then held 90 %
-of its contigs' length; the two others have no pair. On Flye's assembly of
-the same pool, it gave five contigs, each to its species, and kept out two
-of *S. paradoxus* (238 and 94 kb) whose pairs touch *S. cerevisiae*'s bin
-too: 1.8 to 1.9 times as many with *S. paradoxus*' as its share predicts,
-1.1 times with *S. cerevisiae*'s, under the factor of two; on metaMDBG's, it gave 67, 22 of them
-*S. cerevisiae*'s to the bin it shares with *S. paradoxus*. It gave no
-contig to a wrong species otherwise. myloasm's meta-assemblies of the hard
-set leave out nine contigs of 8 to 25 kb each, most of them one read deep,
-with no Hi-C pair at all.
+a bin by its contacts. From metaFlye, the other contigs left out are under 8
+kb, without pairs, many of them aligning to no reference (Badread's junk
+reads, assembled), but for the least deep species at 10×. In hard-B's, *S.
+cerevisiae* is in 22 contigs: 11 in its bin (72 % of their length), one in
+*S. paradoxus*' (above), its mitochondrion and nine nuclear contigs in none.
+`pooled_ont.py contacts` gave seven of the nine to *S. cerevisiae*'s bin:
+contigs of 8.7 to 54 kb, with 166 to 1,657 pairs with bins, 2.2 to 2.7 times
+as many with *S. cerevisiae*'s bin as its share of all pairs predicts,
+against 0.4 to 0.7 for the next species'. Its bin then held 90 % of its
+contigs' length; the two others have no pair. On Flye's assembly of the same
+pool, it gave five contigs, each to its species, and kept out two of *S.
+paradoxus* (238 and 94 kb) whose pairs touch *S. cerevisiae*'s bin too: 1.8
+to 1.9 times as many with *S. paradoxus*' as its share predicts, 1.1 times
+with *S. cerevisiae*'s, under the factor of two; on metaMDBG's, it gave 67,
+22 of them *S. cerevisiae*'s to the bin it shares with *S. paradoxus*. It
+gave no contig to a wrong species otherwise. myloasm's meta-assemblies of
+the hard set leave out nine contigs of 8 to 25 kb each, most of them one
+read deep, with no Hi-C pair at all.
 
 ### The reads, split by bin
 
