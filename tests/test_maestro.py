@@ -28,24 +28,33 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def _steps() -> set[str]:
-    """Each process the pipeline includes, by the name a selector matches: its alias."""
-    processes = set()
+def _processes() -> dict[str, str]:
+    """Each module's process, by its name: its module's main.nf."""
+    processes = {}
     for main in ROOT.glob("modules/**/main.nf"):
-        processes |= set(re.findall(r"^process\s+(\w+)", _read(main), re.M))
+        text = _read(main)
+        for name in re.findall(r"^process\s+(\w+)", text, re.M):
+            processes[name] = text
+    return processes
+
+
+def _steps() -> dict[str, str]:
+    """Each process the pipeline includes, by the name a selector matches (its
+    alias): its process."""
+    processes = _processes()
     scripts = [
         ROOT / "main.nf",
         *ROOT.glob("workflows/*.nf"),
         *ROOT.glob("subworkflows/**/main.nf"),
     ]
-    steps = set()
+    steps = {}
     for script in scripts:
         includes = r"include\s*\{([^}]*)\}\s*from\s*['\"][^'\"]*modules/"
         for names in re.findall(includes, _read(script)):
             for name in names.split(";"):
                 process, _, alias = name.partition(" as ")
                 if process.strip() in processes:
-                    steps.add(alias.strip() or process.strip())
+                    steps[alias.strip() or process.strip()] = process.strip()
     return steps
 
 
@@ -123,6 +132,34 @@ def test_chopper_keeps_one_cpu():
     ]
     assert len(sizes) == 1
     assert re.search(r"^\s*cpus\s*=\s*\{\s*1\s*\}\s*$", sizes[0], re.M)
+
+
+def test_a_gpu_step_asks_for_a_gpu():
+    # With -profile gpu (conf/base.config's accelerator): Nextflow's SLURM
+    # executor asks for no GPU, and this profile's runOptions replace gpu's --nv.
+    processes = _processes()
+    gpu = [
+        step
+        for step, process in _steps().items()
+        if re.search(r"^\s*label\s+'process_gpu'", processes[process], re.M)
+    ]
+    assert gpu, "no step has the label process_gpu"
+    for step in gpu:
+        qos = [
+            body
+            for pattern, settings, body in _blocks()
+            if settings & QOS and _matches(pattern, step)
+        ]
+        assert len(qos) == 1, step
+        assert "task.accelerator ? 'gpu' :" in qos[0], step
+        assert "--gres=gpu:1" in qos[0], step
+    label = re.search(
+        r"^    withLabel:\s*'process_gpu'\s*\{\n(.*?)^    \}",
+        _read(MAESTRO),
+        re.M | re.S,
+    )
+    assert label, "conf/maestro.config gives the GPU's steps no --nv"
+    assert "task.accelerator ? '--nv'" in label[1]
 
 
 def test_your_config_overrides_the_classes():

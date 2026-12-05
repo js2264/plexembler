@@ -105,11 +105,17 @@ nextflow run js2264/plexembler -profile maestro \
 ```
 
 It extends nf-core's `maestro` profile, with Apptainer in place of its
-Singularity whatever `-profile`'s order (nf-core's `normal` and `long` are not
-needed). Point `NXF_APPTAINER_CACHEDIR` at shared storage, or each run pulls
+Singularity whatever `-profile`'s order. nf-core's `normal` and `long` are not
+needed: their `resourceLimits` would hold every step within a day, or within
+5 CPUs. Point `NXF_APPTAINER_CACHEDIR` at shared storage, or each run pulls
 some 15 GB of images into its work folder;
 [the README](https://github.com/js2264/plexembler#on-a-slurm-cluster) runs
 the head job on the long QoS.
+
+With `-profile maestro,gpu`, the step that can use a GPU, Dorado's polish
+(`--ont_polisher dorado`), gets one: on the `gpu` partition, with
+`--gres=gpu:1` and Apptainer's `--nv`. Nextflow's SLURM executor asks for no
+GPU of its own.
 
 A block of your own for a step, by its name, overrides its classes. On a
 genome of several hundred Mb, a step over a day goes to the long QoS: no time

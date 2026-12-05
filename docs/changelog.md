@@ -14,8 +14,9 @@ follow [semantic versioning](https://semver.org).
   size (`single`, `low`, `medium` or `high`: from 1 CPU and 4 GB to 24 CPUs and
   96 GB), each step its own (`conf/maestro.config`). A step killed at its time
   limit is retried on the next QoS up, one killed for its memory with twice as
-  much. A block of your own for a step, by its name, overrides its classes, as
-  for the long QoS
+  much. With `gpu`, Dorado's polish gets a GPU, on the `gpu` partition. A
+  block of your own for a step, by its name, overrides its classes, as for the
+  long QoS
   ([compute](https://js2264.github.io/plexembler/guides/compute/#on-institut-pasteurs-maestro)).
 
 ### Fixed
