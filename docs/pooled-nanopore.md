@@ -233,7 +233,25 @@ chromosomes.
 
 ## In the lab
 
-<!-- LAB -->
+- **One library, one chemistry.** The real pool mixes *S. pombe*'s R9.4.1
+  reads with *S. cerevisiae*'s R10.4.1 ones, because those are the runs at
+  ENA. A library of the pooled DNA is one chemistry, today R10.4.1, which
+  metaFlye assembles in its `--nano-hq` mode, as it did the simulated reads.
+- **Mix the DNA for the least deep species.** A species' share of the bases
+  is its share of the DNA's mass, skewed by how long its molecules are: more
+  sheared DNA gives more reads, and shorter ones, which assemble worse. In
+  the pools here, two to four times apart, the least deep species lost the
+  most: at 10×, a fifth of its nuclear contigs' length in no bin until their
+  Hi-C pairs gave most of it back (hard-B). Mix the DNA by genome size, plan
+  the run so the least deep species gets what its own run would (25× or
+  more for Flye), and read each bin's depth once binned: four yeasts of
+  12 Mb at 40× each are 2 Gb of reads, a fraction of a MinION flow cell.
+- **Barcoding does it without binning.** ONT's native barcoding kits take
+  each species' DNA through end-prep and its own barcode, then pool it for
+  one adapter ligation and one flow cell: the same flow cell, the reads
+  apart as they come off it, and plexembler's route as it is today. Pooling
+  the DNA unbarcoded saves the barcoding kit and its bench time; it costs a
+  meta-assembly, the binning, and what the binning loses.
 
 ## What plexembler would need
 
@@ -241,8 +259,70 @@ chromosomes.
 
 ## What this study leaves out
 
-<!-- LIMITS -->
+- **One library of pooled DNA.** The real pool's two species were sequenced
+  apart, *S. pombe* on R9.4.1 and *S. cerevisiae* on R10.4.1; their
+  chimeras (1 % of the reads) and their Hi-C pairs between species (2 %)
+  were made up, at rates chosen, not measured.
+- **Sister species in whole genomes.** The real pool's two species are of
+  two genera, too far apart to share a contig; the sister species of the
+  benchmark's sets, 86 % identical, are three chromosomes of about 300 kb
+  each, with the sets' planted repeats.
+- **One seed.** Each mix was drawn once, and each assembler run once on it.
+- **metaTOR as it comes.** Its defaults, `--size` (500 kb) included, and no
+  other binner.
+- **plexembler's settings, for this machine.** Its short-read libraries
+  halved, for the disk; AUGUSTUS alone for the genes, each yeast with its
+  own model (BRAKER3's image is 13.5 GB); the ploidy step and the closest
+  known genome left out; Medaka's R9.4.1 model from a file. Both routes ran
+  with the same.
+- **The wall times.** Several runs shared the machine's 4 CPUs, so a step's
+  wall time is a ceiling; its peak memory, sampled every 2 s over the step's
+  processes, holds.
 
 ## Running it again
 
-<!-- COMMANDS -->
+The scripts are in
+[`benchmarks/pooled_ont/`](https://github.com/js2264/plexembler/tree/main/benchmarks/pooled_ont),
+each with its usage at its top; every step is skipped when its output is
+there, so a run stopped can be started again. The tools come from `PATH`:
+Flye 2.9.7 (metaFlye is its `--meta`), myloasm 0.7.1, metaMDBG 1.4,
+minimap2 2.31, samtools 1.22.1 and YaHS 1.2.2; hicstuff 4.1.0 (bwa 0.7.19)
+and metaTOR 1.4.0 (miComplete 1.1.1, cooler 0.12.1); QUAST 5.3.0; Badread
+0.4.1 for the simulated reads.
+
+```bash
+# The benchmark's sets, each mixed two ways (A and B), each mix's four
+# meta-assemblies, its own assemblies, bins, evaluations and scaffolds.
+gh release download benchmark-data-v5 --repo js2264/plexembler --dir data/bench --pattern '*.tar'
+for set in easy medium hard; do tar -xf data/bench/$set.tar -C data/bench; done
+bash benchmarks/pooled_ont/run_benchmark_sets.sh data/bench runs
+
+# The whole genomes, simulated from the real pool's references, then pooled.
+python3 -I benchmarks/pooled_ont/simulate_full.py \
+    --scer data/real/refs/GCF_000146045.2_R64_genomic.fna.gz \
+    --spom data/real/refs/GCF_000002945.2_ASM294v3_genomic.fna.gz \
+    --out data/sim --depth Scer=75 --depth Spom=75 --chunks 2 --hic-pairs 4000000
+bash benchmarks/pooled_ont/run_sim.sh data/sim runs/sim
+
+# The real pool, in the folder benchmarks/real_pool/download.sh filled.
+bash benchmarks/pooled_ont/run_real.sh data/real runs/real
+
+# The contigs metaTOR left out, given a species by their Hi-C pairs, and the
+# bins evaluated again with them (run_mix.sh does both for the benchmark's
+# sets and the simulation).
+python3 -I benchmarks/pooled_ont/pooled_ont.py contacts \
+    --assembly runs/real/asm/metaflye/assembly.fasta \
+    --pairs runs/real/hic_metaflye/pool.valid_idx_pcrfree.pairs.gz \
+    --binning runs/real/binning_metaflye/tables/binning.txt \
+    --reference Scer=data/real/refs/Scer.fa --reference Spom=data/real/refs/Spom.fa \
+    --out runs/real/contacts_metaflye
+
+# plexembler from each species' own reads, then from each bin's, the
+# short-read libraries halved for the disk.
+python3 -I benchmarks/pooled_ont/cut_pool.py --pool data/real/pool --share 0.5 --out data/real/pool_half
+POOL=pool_half bash benchmarks/pooled_ont/run_plexembler.sh data/real runs/real own -c site.config
+POOL=pool_half bash benchmarks/pooled_ont/run_plexembler.sh data/real runs/real pooled -c site.config
+
+# The tables.
+python3 -I benchmarks/pooled_ont/summarize.py runs easy-A easy-B medium-A medium-B hard-A hard-B --compact
+```
