@@ -11,7 +11,32 @@ the real pool of [the runs on real data](real-runs.md), and what it found.
 Its scripts are in
 [`benchmarks/pooled_ont/`](https://github.com/js2264/plexembler/tree/main/benchmarks/pooled_ont).
 
-<!-- SHORT ANSWER -->
+**In short: it works for species as far apart as *S. pombe* and
+*S. cerevisiae*, with three steps added to the binning, and mostly for
+sister species; but barcoding gets the same flow cell without any of it,
+and is the better choice wherever each species' DNA can be extracted
+apart.** On the real pool, metaFlye assembled the pooled reads into contigs
+of one species each; metaTOR binned them with the pooled Hi-C, each bin
+pure; each species' bins were as good as its own reads assembled apart,
+its reads, split by bin, 99.8 % its own; and plexembler, run from each
+bin's reads, gave each species the same genes as from its own reads, BUSCO
+and the reference's genes found within 0.3 points. The three steps: the
+contigs metaTOR leaves out, a mitochondrion among them, given back by their
+own Hi-C pairs (`pooled_ont.py contacts`); a name for each bin, its closest
+known genome or what the sample sheet says of each species; and the
+chimeras of two species, which only a library of pooled DNA holds, cut
+where they cross two bins: at 1 % of the reads, a rate chosen, not
+measured, and given whole to one bin, they put 13 kb of *S. pombe*'s
+mitochondrion in *S. cerevisiae*'s genome. On the benchmark's sets, sister
+species 86 % identical in a pool of three, each species had its own bin in
+22 of 24 meta-assemblies, but an assembler can lay a few kb of one species'
+chromosome end past the other's, through the subtelomeric repeats they
+share, which no binner takes apart; and the least deep species, at 10×,
+loses a fifth of its genome to no bin until its contigs' Hi-C pairs give it
+back. Pooling the DNA unbarcoded saves the barcoding kit and its bench
+time, and makes the Hi-C the only way to tell the species apart: it is
+worth it where the species cannot be grown apart, a community or a
+symbiosis, the case metagenomic binning is made for.
 
 ## What was run
 
@@ -45,7 +70,6 @@ The pools:
 | Pool | Species | Nanopore reads | Depths | Hi-C |
 |---|---|---|---|---|
 | The benchmark's three sets (`benchmark-data-v5`), each mixed two ways | *S. cerevisiae*, *S. paradoxus* (its sister species: about 86 % identical where the two align), *N. glabratus*: three chromosomes and a mitochondrion each, about 1 Mb, with the repeats each set plants | Badread's, R10.4.1: easy 99.5 % identity, N50 about 25 kb; medium 98 %, 11 kb; hard 96 %, 6 kb | A: *S. cerevisiae* at the set's depth (50, 40 or 30×), *S. paradoxus* at 0.6 of it, *N. glabratus* at a third; B: the other way round | The set's: DpnII and HinfI, 1M, 400,000 or 150,000 pairs, 1, 3 or 6 % random ligations; none on the mitochondria |
-| Whole genomes, simulated | *S. cerevisiae* S288C (R64, 12.2 Mb, 16 chromosomes), *S. pombe* 972 (ASM294v3, 12.6 Mb, 3 chromosomes), each with its mitochondrion at five copies | Badread's, R10.4.1 (99 % identity, N50 about 21 kb); 1 % of the pool's reads chimeras of the two species | *S. cerevisiae* 75×, *S. pombe* 25× | DpnII, 4M pairs, 3 % random ligations, the mitochondria's pairs too |
 | The real pool | *S. pombe* and *S. cerevisiae*, [their runs](real-runs.md#the-pool) | *S. pombe*'s R9.4.1 run, *S. cerevisiae*'s R10.4.1 run, after chopper's filters; 1 % chimeras of the two added | *S. pombe* 75×, *S. cerevisiae* 25× | The two species' Hi-C libraries (2M pairs each), 2 % of the pairs made pairs between the two |
 
 The two species of the real pool were sequenced apart, so their reads hold
@@ -214,10 +238,6 @@ join. On the hard set (150,000 pairs, 6 % of them random ligations), it
 joins few contigs from either, and no chromosome is whole but one of
 *N. glabratus*' two, from its bin on hard-B. No scaffold joins two
 chromosomes.
-
-## Whole genomes, simulated
-
-<!-- SIM -->
 
 ## The real pool
 
@@ -518,6 +538,10 @@ leave each species as plexembler takes it today, with reads of its own:
   benchmark's sets, 86 % identical, are three chromosomes of about 300 kb
   each, with the sets' planted repeats.
 - **One seed.** Each mix was drawn once, and each assembler run once on it.
+- **Whole genomes, simulated.** `simulate_full.py` and `run_sim.sh`
+  simulate *S. cerevisiae*'s and *S. pombe*'s whole genomes (Badread's
+  R10.4.1 reads, a Hi-C library with the mitochondria's pairs) and pool
+  them, but the study stopped before their run.
 - **metaTOR as it comes.** Its defaults, `--size` (500 kb) included, and no
   other binner.
 - **plexembler's settings, for this machine.** Its short-read libraries
@@ -537,8 +561,7 @@ each with its usage at its top; every step is skipped when its output is
 there, so a run stopped can be started again. The tools come from `PATH`:
 Flye 2.9.7 (metaFlye is its `--meta`), myloasm 0.7.1, metaMDBG 1.4,
 minimap2 2.31, samtools 1.22.1 and YaHS 1.2.2; hicstuff 4.1.0 (bwa 0.7.19)
-and metaTOR 1.4.0 (miComplete 1.1.1, cooler 0.12.1); QUAST 5.3.0; Badread
-0.4.1 for the simulated reads.
+and metaTOR 1.4.0 (miComplete 1.1.1, cooler 0.12.1); QUAST 5.3.0.
 
 ```bash
 # The benchmark's sets, each mixed two ways (A and B), each mix's four
@@ -547,13 +570,6 @@ and metaTOR 1.4.0 (miComplete 1.1.1, cooler 0.12.1); QUAST 5.3.0; Badread
 gh release download benchmark-data-v5 --repo js2264/plexembler --dir data/bench --pattern '*.tar'
 for set in easy medium hard; do tar -xf data/bench/$set.tar -C data/bench; done
 bash benchmarks/pooled_ont/run_benchmark_sets.sh data/bench runs
-
-# The whole genomes, simulated from the real pool's references, then pooled.
-python3 -I benchmarks/pooled_ont/simulate_full.py \
-    --scer data/real/refs/GCF_000146045.2_R64_genomic.fna.gz \
-    --spom data/real/refs/GCF_000002945.2_ASM294v3_genomic.fna.gz \
-    --out data/sim --depth Scer=75 --depth Spom=75 --chunks 2 --hic-pairs 4000000
-bash benchmarks/pooled_ont/run_sim.sh data/sim runs/sim
 
 # The real pool, in the folder benchmarks/real_pool/download.sh filled: its
 # reads split by the bins with the contigs left out attached (split/).
