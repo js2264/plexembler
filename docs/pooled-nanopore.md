@@ -397,9 +397,10 @@ the bins' reads.
 
 ## What it cost
 
-Pooling the nanopore DNA adds three steps before plexembler: the
-meta-assembly, the pooled Hi-C mapped to its contigs, and the binning.
-plexembler then runs as it does today, from each bin's reads. On this
+Pooling the nanopore DNA adds its steps before plexembler: the
+meta-assembly, the pooled Hi-C mapped to its contigs, the binning, and the
+reads split by bin. plexembler then runs as it does today, from each bin's
+reads. On this
 machine, 4 CPUs and 15 GB without swap; the wall times of the study's own
 steps are ceilings (several shared the CPUs), each plexembler run had the
 machine to itself:
@@ -443,7 +444,8 @@ species' genomes, killed for memory on their first try.
   one adapter ligation and one flow cell: the same flow cell, the reads
   apart as they come off it, and plexembler's route as it is today. Pooling
   the DNA unbarcoded saves the barcoding kit and its bench time; it costs a
-  meta-assembly, the binning, and what the binning loses.
+  meta-assembly, the binning, what the binning loses, and the chimeras of
+  two species that a run of each species apart never holds.
 
 ## What plexembler would need
 
@@ -478,7 +480,8 @@ leave each species as plexembler takes it today, with reads of its own:
   nine nuclear contigs; one with no pair stays out, and so do its reads.
 - **Each bin's reads, then the route as it is.** Each read given to its
   contig's bin, then each species run as plexembler runs it today, from its
-  own reads (the run above). Each bin is an assembly already, as good as the
+  own reads (the run above, which gave each species the same genes as its
+  own reads did). Each bin is an assembly already, as good as the
   species' own on the real pool: it could be a candidate beside the
   assembly of the bin's reads ([concepts](concepts.md#candidates-where-the-pipeline-branches)),
   for the checks to choose.
