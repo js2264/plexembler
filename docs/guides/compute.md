@@ -123,6 +123,12 @@ For genomes much larger than a yeast's, raise them in a config of your own
 | cooler, `plexembler split` | 2 CPUs, 8 GB, 8 h | 1.8 GB, 1.2 CPUs |
 | Polypolish, YaHS | 1 CPU, 12 GB, 4 h | 1.0 GB, 1 CPU (Polypolish's label asked 200 GB) |
 
+bwa-mem2's index asks for nf-core's rule, which grows with the genome: 280 MB
+per 10 MB of its FASTA, four times that for a gzipped one, so 1.1 GB for a
+yeast's genome, which takes 0.32 GB at most (0.55 GB for a pool's two). The
+module's own test of a gzipped FASTA never holds, and gave a yeast's 280 MB:
+`conf/base.config` tells it by the file's name.
+
 ## What needs more than the rest
 
 | Step | What it needs | When it runs |

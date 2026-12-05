@@ -16,6 +16,18 @@ follow [semantic versioning](https://semver.org).
   *S. pombe* and *S. cerevisiae*; then plexembler from each bin's reads.
   With the scripts that run it again (`benchmarks/pooled_ont/`).
 
+### Fixed
+
+- **bwa-mem2's index of a gzipped genome no longer killed on its first
+  attempt.** nf-core's module asks for four times its memory for a gzipped
+  FASTA, but its test, `fasta.endsWith("gz")`, compares whole path
+  components and never holds. Each species' genome, gzipped, got 280 MB: on
+  a real pool of two yeasts, the scaffolding's and the Hi-C maps' four index
+  tasks were killed, then passed on their retry. For a larger genome the
+  retry can fall short too, at about 18 bytes a base where bwa-mem2 takes 20
+  to 25. `conf/base.config` gives it the module's rule, the gzipped FASTA
+  told by its name.
+
 ## [0.6.0] - 2026-12-03
 
 **The complete workflow**: every step of the six milestones of
