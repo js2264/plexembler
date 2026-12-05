@@ -25,7 +25,7 @@ bash "$HERE/run_mix.sh" "$run" --nano-hq DpnII "$data/pool/hic_R1.fastq.gz" "$da
     "${ASSEMBLERS:-metaflye,myloasm,metamdbg}" "${refs[@]}"
 [ -s "$run/split/reads.tsv" ] || python3 -I "$HERE/pooled_ont.py" split --assembly "$run/asm/metaflye/assembly.fasta" \
     --reads "$run/eval/metaflye/reads.tsv.gz" --pool "$run/mix/pool.fastq.gz" \
-    --binning "$run/binning_metaflye/tables/binning.txt" --reference "${refs[0]}" --reference "${refs[1]}" \
+    --binning "$run/contacts_metaflye/binning.txt" --reference "${refs[0]}" --reference "${refs[1]}" \
     --out "$run/split"
 bash "$HERE/scaffold_mix.sh" "$run" metaflye DpnII GATC "$data/pool/hic_R1.fastq.gz" "$data/pool/hic_R2.fastq.gz" \
     "${refs[@]}"

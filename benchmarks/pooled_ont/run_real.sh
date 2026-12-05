@@ -35,10 +35,12 @@ refs=("Scer=$data/refs/Scer.fa" "Spom=$data/refs/Spom.fa")
 # Flye's raw mode: the pool holds R9.4.1 reads.
 bash "$HERE/run_mix.sh" "$run" --nano-raw DpnII "$run/hic_mixed/hic_R1.fastq.gz" "$run/hic_mixed/hic_R2.fastq.gz" \
     metaflye "${refs[@]}"
-# Each bin's reads, the bin named after the reference its contigs align to most.
+# Each bin's reads, the bin named after the reference its contigs align to most, with the contigs
+# metaTOR left out that their Hi-C pairs gave a species (run_mix.sh's contacts step): the reads
+# plexembler's pooled run takes (run_plexembler.sh).
 [ -s "$run/split/reads.tsv" ] || python3 -I "$HERE/pooled_ont.py" split --assembly "$run/asm/metaflye/assembly.fasta" \
     --reads "$run/eval/metaflye/reads.tsv.gz" --pool "$run/mix/pool.fastq.gz" \
-    --binning "$run/binning_metaflye/tables/binning.txt" --reference "${refs[0]}" --reference "${refs[1]}" \
+    --binning "$run/contacts_metaflye/binning.txt" --reference "${refs[0]}" --reference "${refs[1]}" \
     --out "$run/split"
 echo "$(date +%T) $run split done"
 # Each bin scaffolded with its Hi-C pairs, beside each species' own assembly.

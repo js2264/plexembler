@@ -221,7 +221,87 @@ chromosomes.
 
 ## The real pool
 
-<!-- REAL -->
+The real pool's 96,814 nanopore reads, *S. pombe*'s R9.4.1 run at 75× and
+*S. cerevisiae*'s R10.4.1 run at 25×, 1 % of them chimeras of the two, were
+assembled by metaFlye in its `--nano-raw` mode, the one R9.4.1 reads take:
+58 contigs, 24.9 Mb, an N50 of 1.13 Mb. Of *S. pombe*'s 75×, its nuclear
+genome has 42×: a third of its run's reads are its mitochondrion's, and a
+fifth ONT's DNA control strand (below); of *S. cerevisiae*'s 25×, 21×. The
+pooled Hi-C, 4M pairs, 2 % of them made between the species, gave 3.44M
+pairs on the meta-assembly.
+
+### The bins
+
+metaTOR made two clusters, one per species. miComplete, with which metaTOR
+checks a bin, counts bacterial marker genes, and called both contaminated;
+metaTOR's recursive step then cut *S. cerevisiae*'s into three, each of
+whole chromosomes: chrXIII alone (0.93 Mb), chrI, III, VI and VIII together
+(1.30 Mb), and the eleven others with the mitochondrion (9.83 Mb).
+*S. pombe*'s three chromosomes stayed in one bin of six contigs (12.53 Mb).
+No bin held a base of the other species. Each bin named after the reference
+it aligns to, the three of *S. cerevisiae* taken as one, the bins held
+98.4 % of *S. cerevisiae*'s contigs' length and 99.2 % of *S. pombe*'s. The
+Hi-C without its pairs between species, the two libraries as they were
+made, gave the very same bins.
+
+### Each species' assembly
+
+Each species' bins, and its own reads assembled apart (Flye), by QUAST
+against its reference: Flye's contigs, before any polishing.
+
+| Species | Assembly | Sequences | Nuclear genome | NGA50 | Misassemblies | Errors per 100 kb |
+|---|---|---|---|---|---|---|
+| *S. cerevisiae*, R10.4.1, 21× | its own reads | 29 | 97.84 % | 553 kb | 4 | 24.79 |
+| | its three bins | 32 | 98.52 % | 572 kb | 3 | 22.69 |
+| *S. pombe*, R9.4.1, 42× | its own reads | 7 | 99.52 % | 2.94 Mb | 15 | 79.09 |
+| | its bin | 6 | 98.88 % | 2.82 Mb | 7 | 73.69 |
+
+The bins are as good as each species' own assembly. *S. cerevisiae*'s
+cover more of its genome, with fewer errors and a misassembly fewer;
+*S. pombe*'s bin covers 0.6 points less of its genome, most of it in the
+contigs left out (99.28 % with them), with half the misassemblies. Its
+errors are R9.4.1's, nearly all indels, which the polishing is for.
+
+### The mitochondria, and the contigs left out
+
+*S. cerevisiae*'s mitochondrion, 86 kb, has Hi-C pairs enough with its
+nuclear contigs to be in its largest bin. *S. pombe*'s, 18.6 kb at nearly
+10,000×, was left out, with 19 other contigs (306 kb in all): of
+*S. pombe*, two copies of pieces of its mitochondrion, two pieces of
+chrIII's end, where its rDNA is, three subtelomeres and two contigs of
+about 1 kb; of *S. cerevisiae*, two small contigs and seven of 10 to 50 kb,
+under 8× deep, AT-rich (70 to 80 %) and aligning in pieces to its
+mitochondrion at 75 to 90 % identity, which no Hi-C read lands on: of
+500,000 Hi-C reads, none aligns to them. The Hi-C libraries
+were made from other cultures than the nanopore runs, and do not hold
+those sequences.
+
+`pooled_ont.py contacts` gave *S. pombe* its mitochondrion (702 pairs
+within it, 232 with bins: 1.8 times as many with *S. pombe*'s bin as its
+share of all pairs predicts, 0.2 times with *S. cerevisiae*'s), its rDNA end
+and two of its subtelomeres; *S. cerevisiae* its two small contigs, and a
+599 bp one that no read lands on. None went to the wrong species. *S.
+pombe*'s bin then held 99.8 % of its contigs' length.
+
+### The reads, split by bin
+
+| Species | Bins | Given its species | Given another | On contigs of no bin | Aligned to none | Precision |
+|---|---|---|---|---|---|---|
+| *S. cerevisiae*, 31,420 reads | metaTOR's | 97.5 % | 0.04 % | 0.9 % | 1.6 % | 99.77 % |
+| | with the contigs attached | 97.7 % | 0.11 % | 0.7 % | 1.6 % | 99.77 % |
+| *S. pombe*, 65,394 reads | metaTOR's | 42.4 % | 0.11 % | 36.7 % | 20.8 % | 99.95 % |
+| | with the contigs attached | 75.6 % | 0.11 % | 3.5 % | 20.8 % | 99.93 % |
+
+The split loses next to nothing of *S. cerevisiae*, and of *S. pombe* only
+its mitochondrion's reads until it is attached. A fifth of *S. pombe*'s
+reads align to no contig: 13,570 reads of 3.6 kb, ONT's DNA control strand
+(lambda's 45.1 to 48.4 kb, which ONT's ligation kits add to a library),
+which metaFlye did not assemble. A run of the pooled DNA would hold it once,
+in no bin.
+
+### The scaffolds
+
+<!-- REAL SCAFFOLDS -->
 
 ### plexembler from each bin's reads
 
@@ -292,7 +372,8 @@ and metaTOR 1.4.0 (miComplete 1.1.1, cooler 0.12.1); QUAST 5.3.0; Badread
 
 ```bash
 # The benchmark's sets, each mixed two ways (A and B), each mix's four
-# meta-assemblies, its own assemblies, bins, evaluations and scaffolds.
+# meta-assemblies, its own assemblies, bins, the contigs left out attached
+# (pooled_ont.py contacts), evaluations and scaffolds.
 gh release download benchmark-data-v5 --repo js2264/plexembler --dir data/bench --pattern '*.tar'
 for set in easy medium hard; do tar -xf data/bench/$set.tar -C data/bench; done
 bash benchmarks/pooled_ont/run_benchmark_sets.sh data/bench runs
@@ -304,18 +385,9 @@ python3 -I benchmarks/pooled_ont/simulate_full.py \
     --out data/sim --depth Scer=75 --depth Spom=75 --chunks 2 --hic-pairs 4000000
 bash benchmarks/pooled_ont/run_sim.sh data/sim runs/sim
 
-# The real pool, in the folder benchmarks/real_pool/download.sh filled.
+# The real pool, in the folder benchmarks/real_pool/download.sh filled: its
+# reads split by the bins with the contigs left out attached (split/).
 bash benchmarks/pooled_ont/run_real.sh data/real runs/real
-
-# The contigs metaTOR left out, given a species by their Hi-C pairs, and the
-# bins evaluated again with them (run_mix.sh does both for the benchmark's
-# sets and the simulation).
-python3 -I benchmarks/pooled_ont/pooled_ont.py contacts \
-    --assembly runs/real/asm/metaflye/assembly.fasta \
-    --pairs runs/real/hic_metaflye/pool.valid_idx_pcrfree.pairs.gz \
-    --binning runs/real/binning_metaflye/tables/binning.txt \
-    --reference Scer=data/real/refs/Scer.fa --reference Spom=data/real/refs/Spom.fa \
-    --out runs/real/contacts_metaflye
 
 # plexembler from each species' own reads, then from each bin's, the
 # short-read libraries halved for the disk.
@@ -326,3 +398,9 @@ POOL=pool_half bash benchmarks/pooled_ont/run_plexembler.sh data/real runs/real 
 # The tables.
 python3 -I benchmarks/pooled_ont/summarize.py runs easy-A easy-B medium-A medium-B hard-A hard-B --compact
 ```
+
+`site.config` holds this machine's settings, the same for both routes:
+Docker through its proxy, Medaka's R9.4.1 model as a file, AUGUSTUS alone
+with each yeast's model (`--gene_predictor augustus`), the ploidy step and
+the closest known genome left out (`--skip_ploidy`, `--skip_closest_genome`),
+and BUSCO's two lineages downloaded once (`--busco_db`).
