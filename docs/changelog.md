@@ -6,6 +6,42 @@ follow [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+### Added
+
+- **`-profile maestro`, for Institut Pasteur's Maestro**: each step a SLURM
+  job, in Apptainer's image, with a QoS (`ultrafast`, `fast` or `normal`: 5
+  minutes, 2 hours or a day, the first two on the dedicated nodes too) and a
+  size (`single`, `low`, `medium` or `high`: from 1 CPU and 4 GB to 24 CPUs and
+  96 GB), each step its own (`conf/maestro.config`). A step killed at its time
+  limit is retried on the next QoS up, one killed for its memory with twice as
+  much. With `gpu`, Dorado's polish gets a GPU, on the `gpu` partition. A
+  block of your own for a step, by its name, overrides its classes, as for the
+  long QoS
+  ([compute](https://js2264.github.io/plexembler/guides/compute/#on-institut-pasteurs-maestro)).
+
+### Fixed
+
+- **`-profile maestro,apptainer`** stopped at its start, `Cannot enable more
+  than one container engine`, in either order: nf-core's `maestro` profile,
+  read after the pipeline's profiles, turned Singularity on again. The
+  pipeline's `maestro` profile, which extends it, runs Apptainer.
+
+- **Apptainer and Singularity on a cluster's nodes**: Nextflow starts each
+  step's container with an emptied environment, its `TMPDIR` kept but not
+  mounted. The proxy is now passed into it (`http_proxy`, `https_proxy`,
+  `no_proxy` and their upper-case names, those set): on nodes that reach the
+  internet only through one, as Maestro's, `BUSCO_DOWNLOAD` failed with
+  `Network is unreachable`. And `$TMPDIR` is now mounted, where it is set: on
+  a node whose `TMPDIR` is outside the container's folders
+  (`/local/scratch/tmp` on Maestro), LRGE stopped with `No such file or
+  directory`. `runOptions` of your own replace the pipeline's: keep
+  `${TMPDIR:+-B "$TMPDIR"}` in them, as `-profile maestro` does
+  ([compute](https://js2264.github.io/plexembler/guides/compute/#on-a-slurm-cluster)).
+- **`-profile gpu,docker` keeps the GPU**: profiles apply in `-profile`'s
+  order, and the docker profile's options replaced gpu's `--gpus all` when it
+  came after it, and `emulate_amd64`'s `--platform`. Docker's default options
+  are now set outside the profiles; `-profile docker,gpu` was not affected.
+
 ## [0.6.0] - 2026-12-03
 
 **The complete workflow**: every step of the six milestones of

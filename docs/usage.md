@@ -470,6 +470,14 @@ download:
 | `PLEXEMBLER_CLOSEST` | The closest genome's sequence, from NCBI | A warning, and no dotplot: the run goes on |
 | `OMARK` | NCBI's taxonomy (ete3's `taxa.sqlite`), at each run, with `--omamer_db` | Network on the node that runs it; or no `--omamer_db` |
 
+Behind a proxy, as on a cluster whose nodes reach the internet only through
+one (Institut Pasteur's Maestro), the steps reach it as your shell does:
+Nextflow starts each Apptainer or Singularity container with an emptied
+environment, and the pipeline passes `http_proxy`, `https_proxy`, `no_proxy`
+and their upper-case names into it, those set. Docker's containers do not get
+your shell's variables: pass them in a config of your own,
+`docker.envWhitelist = 'https_proxy,no_proxy'`, with a proxy they can reach.
+
 On a cluster whose nodes have no network but whose login node does, run the
 downloads there, with a configuration of your own (`-c downloads.config`):
 
@@ -501,10 +509,12 @@ which override its parameters: a `--busco_db` set there is unset again.
 
 `-profile` takes a container engine (`docker`, `apptainer`, `singularity`,
 `podman`, `charliecloud`), conda (`conda`, `mamba`, `micromamba`), an
-institution's profile from [nf-core/configs](https://nf-co.re/configs/)
-(`maestro`, …), and `gpu` for the steps that can use one. They combine:
-`-profile maestro,apptainer`. The [guide on compute](guides/compute.md) says
-which to use on a workstation and on a cluster.
+institution's profile from [nf-core/configs](https://nf-co.re/configs/),
+`maestro` for Institut Pasteur's Maestro (SLURM and Apptainer:
+[compute](guides/compute.md#on-institut-pasteurs-maestro)), and `gpu` for the
+steps that can use one. They combine: `-profile apptainer,gpu`. The
+[guide on compute](guides/compute.md) says which to use on a workstation and
+on a cluster.
 
 ### Without a container engine
 

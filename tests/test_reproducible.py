@@ -20,9 +20,9 @@ pytestmark = pytest.mark.skipif(
 
 
 def _cpus(process: str) -> str:
-    """The CPUs conf/base.config gives a process by its name alone."""
+    """The CPUs conf/base.config gives a process by its name alone, '(CHOPPER)'."""
     text = BASE.read_text(encoding="utf-8")
-    opening = re.escape(f"withName: '{process}'") + r" \{"
+    opening = re.escape(f"withName: '({process})'") + r" \{"
     block = re.search(opening + r"(.*?)\n    \}", text, re.S)
     assert block, f"conf/base.config has no block of its own for {process}"
     cpus = re.search(r"cpus\s*=\s*\{\s*(\d+)\s*\}", block[1])
