@@ -22,9 +22,10 @@ Five commands, on one mix (``mix_reads.py``'s folder) and one meta-assembly:
     align to most (minimap2), as plexembler's ``--input`` takes a species'
     reads: ``<out>/<species>.fastq.gz``, and ``bins.tsv``, each bin's name.
 ``contacts``
-    Gives each contig metaTOR left unbinned to the bin its Hi-C pairs touch
-    most, for its size, when they touch one bin far more than the others:
-    ``contacts.tsv``, and ``binning.txt``, for ``evaluate`` and ``split``.
+    Gives each contig metaTOR left unbinned to the species whose bins its Hi-C
+    pairs touch most, for their size, when they touch one species' far more
+    than the others': ``contacts.tsv``, and ``binning.txt``, for ``evaluate``
+    and ``split``.
 ``scaffold``
     Scaffolds each bin, or each species' own contigs, with YaHS and the Hi-C
     pairs of its contigs, and compares the scaffolds with the references.
@@ -334,6 +335,9 @@ def evaluate(args: argparse.Namespace) -> None:
         counts = by_contig.get(contig, collections.Counter())
         total = sum(counts.values())
         species, top = counts.most_common(1)[0] if counts else ("none", 0)
+        if not counts and hits.get(contig):
+            # No read on it (a contig of a few hundred bases): the reference it aligns to.
+            species = max(hits[contig].items(), key=lambda item: item[1])[0]
         contig_species[contig] = species
         contig_rows.append(
             {
@@ -660,23 +664,33 @@ def split(args: argparse.Namespace) -> None:
 
 def contacts(args: argparse.Namespace) -> None:
     """Each unbinned contig's Hi-C pairs with each bin, and the contig given to
-    the bin it touches most for its size: metaTOR leaves out every bin under its
-    size threshold (``--size``, 500 kb), and with it a species' mitochondrion,
-    whose reads then go to no species. A bin's expected share of a contig's
-    pairs, were they random, is its share of the pairs' ends on binned contigs;
-    a contig is attached when it has ``--min-pairs`` pairs with bins and its top
-    bin's enrichment (observed share over expected) is ``--min-ratio`` times the
-    next one's. Writes ``contacts.tsv`` and ``binning.txt``: metaTOR's bins, the
-    attached contigs in them."""
+    the species whose bins it touches most for their size: metaTOR leaves out
+    every bin under its size threshold (``--size``, 500 kb), and with it a
+    species' mitochondrion, whose reads then go to no species. With
+    ``--reference``, the bins are named as ``split`` names them, and the bins of
+    one name weighed as one (metaTOR's recursive step can cut a genome into
+    several); without, each bin is its own. A group's expected share of a
+    contig's pairs, were they random, is its share of the pairs' ends on binned
+    contigs; a contig is attached when there are two groups or more, it has
+    ``--min-pairs`` pairs with bins, and its top group's enrichment (observed
+    share over expected) is ``--min-ratio`` times the next one's: to the bin of
+    that group it has the most pairs with. Writes ``contacts.tsv`` and
+    ``binning.txt``: metaTOR's bins, the attached contigs in them."""
     binning = read_binning(args.binning)
     lengths = read_fasta_lengths(args.assembly)
+    if args.reference:
+        references = {name: Path(p) for name, p in pairs(args.reference).items()}
+        group_of, _ = name_bins(
+            args.assembly, binning, references, args.threads, args.out / "naming"
+        )
+    else:
+        group_of = {b: b for b in set(binning.values())}
     touches: dict[str, collections.Counter] = collections.defaultdict(
         collections.Counter
     )
     within = collections.Counter()
-    ends = (
-        collections.Counter()
-    )  # each bin's ends of pairs, the weight a random partner is drawn by
+    # Each group's ends of pairs, the weight a random partner is drawn by.
+    ends = collections.Counter()
     with gzip.open(args.pairs, "rt") as handle:
         for line in handle:
             if line.startswith("#"):
@@ -685,7 +699,7 @@ def contacts(args: argparse.Namespace) -> None:
             one, two = fields[1], fields[3]
             for contig in (one, two):
                 if contig in binning:
-                    ends[binning[contig]] += 1
+                    ends[group_of[binning[contig]]] += 1
             if one == two:
                 within[one] += 1
                 continue
@@ -700,18 +714,32 @@ def contacts(args: argparse.Namespace) -> None:
         if contig in binning:
             continue
         counts = touches.get(contig, collections.Counter())
-        with_bins = sum(n for b, n in counts.items() if b != UNBINNED)
+        by_group = collections.Counter()
+        for b, n in counts.items():
+            if b != UNBINNED:
+                by_group[group_of[b]] += n
+        with_bins = sum(by_group.values())
         enrichment = {
-            b: (counts[b] / with_bins) / (ends[b] / total_ends) for b in ends if with_bins and ends[b]
-        }  # fmt: skip
+            g: (by_group[g] / with_bins) / (ends[g] / total_ends)
+            for g in ends
+            if with_bins and ends[g]
+        }
         ranked = sorted(enrichment.items(), key=lambda item: -item[1])
         top, top_ratio = ranked[0] if ranked else ("none", 0.0)
         second_ratio = ranked[1][1] if len(ranked) > 1 else 0.0
         attach = (
-            with_bins >= args.min_pairs and top_ratio >= args.min_ratio * second_ratio
+            len(ends) > 1
+            and with_bins >= args.min_pairs
+            and top_ratio >= args.min_ratio * second_ratio
+        )
+        # The bin of the top group the contig has the most pairs with.
+        target = max(
+            (b for b in counts if b != UNBINNED and group_of[b] == top),
+            key=lambda b: counts[b],
+            default="none",
         )
         if attach:
-            attached[contig] = top
+            attached[contig] = target
         rows.append(
             {
                 "contig": contig,
@@ -719,8 +747,9 @@ def contacts(args: argparse.Namespace) -> None:
                 "pairs_within": within[contig],
                 "pairs_with_bins": with_bins,
                 "pairs_with_unbinned": counts[UNBINNED],
-                "top_bin": top,
-                "top_pairs": counts[top],
+                "top_group": top,
+                "top_bin": target,
+                "top_pairs": by_group[top],
                 "top_enrichment": f"{top_ratio:.2f}",
                 "next_enrichment": f"{second_ratio:.2f}",
                 "attached": "yes" if attach else "no",
@@ -936,7 +965,7 @@ def main() -> None:
     p.add_argument("--binning", type=Path)
     p.add_argument("--reference", action="append", metavar="SPECIES=FASTA")
     p.add_argument("--baseline", action="append", metavar="SPECIES=FASTA")
-    p.add_argument("--quast", default="quast.py")
+    p.add_argument("--quast", help="QUAST's quast.py; without it, no QUAST")
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--out", type=Path, required=True)
     p.set_defaults(func=evaluate)
@@ -968,8 +997,15 @@ def main() -> None:
         help="hicstuff's pairs file on the assembly",
     )
     p.add_argument("--binning", type=Path, required=True)
+    p.add_argument(
+        "--reference",
+        action="append",
+        metavar="SPECIES=FASTA",
+        help="the bins named as split names them, the bins of one name as one",
+    )
     p.add_argument("--min-pairs", type=int, default=20)
     p.add_argument("--min-ratio", type=float, default=2.0)
+    p.add_argument("--threads", type=int, default=4)
     p.add_argument("--out", type=Path, required=True)
     p.set_defaults(func=contacts)
 

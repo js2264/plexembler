@@ -98,7 +98,7 @@ def binning_cell(summary: dict) -> str:
                 f"{row['species']}'s bin holds {foreign / 1000:.1f} kb of another species"
             )
     text = f"{summary['bins']} bin" + ("s" if summary["bins"] != 1 else "")
-    return text + (": " + "; ".join(issues) if issues else ", one a species, pure")
+    return text + (": " + "; ".join(issues) if issues else ", one per species, pure")
 
 
 def compact(runs: list[Path]) -> None:
@@ -142,7 +142,9 @@ def compact(runs: list[Path]) -> None:
                 continue
             mine = own.get(species)
             cells = [
-                quality_cell(bins[(species, k)], mine) if (species, k) in bins else ""
+                quality_cell(bins[(species, k)], mine)
+                if (species, k) in bins
+                else ("no bin" if (run / "eval" / k / "quast.tsv").exists() else "")
                 for k in ASSEMBLERS
             ]
             print(

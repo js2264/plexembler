@@ -91,13 +91,13 @@ for a in ${assemblers//,/ }; do
         --reads eval/$a/reads.tsv.gz --origin mix/origin.tsv.gz \
         --binning binning_$a/tables/binning.txt "${ref_args[@]}" "${base_args[@]}" \
         --quast "$ENVS/qc/bin/quast.py" --threads $THREADS --out eval/$a > eval/$a.txt
-    # The contigs metaTOR left unbinned (its bins under 500 kb: a mitochondrion's), given to the bin
-    # their Hi-C pairs touch most, and the bins and split evaluated again.
+    # The contigs metaTOR left unbinned (its bins under 500 kb: a mitochondrion's), given to the
+    # species whose bins their Hi-C pairs touch most, and the bins and split evaluated again.
     [ -s contacts_$a/binning.txt ] || python3 -I "$HERE/pooled_ont.py" contacts --assembly $asm \
         --pairs hic_$a/pool.valid_idx_pcrfree.pairs.gz --binning binning_$a/tables/binning.txt \
-        --out contacts_$a > logs/contacts_$a.log
+        "${ref_args[@]}" --threads $THREADS --out contacts_$a > logs/contacts_$a.log
     [ -s eval/${a}_attached/summary.json ] || python3 -I "$HERE/pooled_ont.py" evaluate --assembly $asm \
         --reads eval/$a/reads.tsv.gz --origin mix/origin.tsv.gz --binning contacts_$a/binning.txt \
-        --out eval/${a}_attached > eval/${a}_attached.txt
+        "${ref_args[@]}" --threads $THREADS --out eval/${a}_attached > eval/${a}_attached.txt
 done
 echo "$(date +%T) $run done"
