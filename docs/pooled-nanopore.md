@@ -323,7 +323,77 @@ either route's reads, a scaffold that would hold two centromeres (below).
 
 ### plexembler from each bin's reads
 
-<!-- TABLE plexembler -->
+plexembler 0.6.0 ran on the real pool twice, with the same settings and the
+pool's short-read libraries halved, for the disk: once from each species'
+own reads, as the [runs on real data](real-runs.md) did, once from each
+bin's, the bins with the contigs left out attached (above). The bins gave
+*S. cerevisiae* 30,762 reads (297 Mb, 98 % of its own reads' bases), and
+*S. pombe* 49,502 (886 Mb, 94 %), ONT's DNA control strand in no bin. Each
+run's genomes against the references (`benchmarks/real_pool/compare.py`),
+a chromosome end to end when one sequence holds it from within 2 kb of each
+of its ends:
+
+| | *S. cerevisiae*, its own reads | its bins' reads | *S. pombe*, its own reads | its bin's reads |
+|---|---|---|---|---|
+| Sequences | 24 | 23 | 4 | 4 |
+| Nuclear chromosomes end to end | 9 of 16 | 6 of 16 | 3 of 3 | 2 of 3 |
+| The others | chrVII to chrX, chrXV and chrXVI: 95.6 to 99.1 %; chrXII 57.6 %, cut at its rDNA | chrIV, chrV, chrX and chrXIII to chrXVI: 98.6 to 99.7 %; chrVII 54.1 %, chrVIII 57.2 %, chrXII 56.6 % | | chrIII 98.5 % |
+| Mitochondrion | end to end | in two pieces; and 13 kb of *S. pombe*'s | not assembled | not assembled |
+| Misassemblies (pieces over 10 kb) | 5 | 5 | 13 | 15 |
+| Mismatches + indels per 100 kb | 10.5 + 5.4 = 15.9 | 8.4 + 5.4 = 13.8 | 4.6 + 7.3 = 11.9 | 6.6 + 9.1 = 15.7 |
+| BUSCO, genome and proteins | 99.7 %, 98.6 % | 99.6 %, 98.9 % | 51.5 %, 42.7 % | 51.5 %, 42.9 % |
+| Merqury's QV, the WGS k-mers (nuclear) | 30.3 (31.2) | 31.4 (32.5) | 44.6 | 42.5 |
+| The reference's nuclear CDS found | 5,285 (88.1 %) | 5,293 (88.2 %) | 3,460 (67.5 %) | 3,476 (67.8 %) |
+| The scaffolds kept | YaHS's: chrVIII's two pieces joined, its join of chrIX to chrI cut | the contigs | YaHS's: chrIII's two pieces joined, its join of chrI to chrII cut | the same |
+| The Hi-C and WGS pairs it was given, its own | 100 %, 99.96 % | 99.95 %, 95.12 % | 100 %, 99.98 % | 100 %, 99.98 % |
+
+From either route's reads, plexembler gives each species the same genes:
+BUSCO and the reference's genes found within 0.3 points. *S. pombe*'s BUSCO
+is its lineage's, the reference itself scoring 51.5 %, and AUGUSTUS alone,
+without BRAKER3 (below), finds two thirds of its genes from either route.
+Both runs cut YaHS's join of *S. pombe*'s chrI to its chrII, which held two
+centromeres. What differs comes from three places:
+
+- **Flye, on other reads.** From *S. cerevisiae*'s bins' reads, Flye joined
+  chrIII by its right end to the middle of chrVII (590 kb of its 1,091 kb),
+  a misassembly its own reads did not make; and its chromosomes stop 3 to
+  5 kb short of their ends, in their subtelomeres, where those from its own
+  reads stop 8 to 22 kb short. From *S. pombe*'s bin's reads, Flye put
+  chrIII's two ends, its rDNA arrays, in a contig of their own (123 kb),
+  chrIII 25 kb short of its left end and 13 kb of its right: that contig
+  and chrIII hold all of *S. pombe*'s extra errors, chrI and chrII the same
+  from either route's reads (Merqury's error k-mers on chrIII: 2,799 from
+  its own reads, 7,755 from its bin's). Flye given the same reads in
+  another order assembles them otherwise (CHOPPER's note in
+  `conf/base.config`), so one run of each route tells no more of their ends.
+- **The scaffolds kept.** Both of Flye's assemblies break *S. cerevisiae*'s
+  chrVIII at about 216 kb, and YaHS joins its two pieces on both routes.
+  From the bins' reads, YaHS also joined *S. cerevisiae*'s mitochondrion to
+  chrIX's end, by a join too thin to judge: its scaffolds then held one
+  chromosome telomere to telomere where the contigs held two, chrI and
+  chrIX, and plexembler kept the contigs, chrVIII in two pieces.
+- **Chimeras of the two species.** 173 reads of *S. cerevisiae*'s bins hold
+  pieces of *S. pombe*'s mitochondrion, each a chimera of the two species
+  (1 % of the pool's reads, made up), given to *S. cerevisiae* by the contig
+  its primary alignment is on. A third of *S. pombe*'s run is its
+  mitochondrion, so a chimera holds it often: 1.33 Mb of it in those reads,
+  68× of its 19.4 kb, from which Flye assembled 13 kb, 100 % identical,
+  among *S. cerevisiae*'s contigs. plexembler's screen saw whose it is,
+  *S. pombe*'s reads 9,376× deep on it against *S. cerevisiae*'s 73×, its 97
+  Hi-C contacts all with *S. pombe*'s contigs; but *S. cerevisiae*'s reads
+  on it are 3.4 times their depth, and it is 29 % GC, which makes it
+  *S. cerevisiae*'s organelle before any other rule weighs it. It is
+  *S. cerevisiae*'s `chrM3`, and the pool's WGS pairs on it went to
+  *S. cerevisiae*: 4.9 % of those it was given, every one of them on
+  *S. pombe*'s mitochondrion, against 0.04 % from its own reads.
+  *S. pombe*'s genome has no mitochondrion from either route, as in the runs
+  of 28 and 30 Nov.
+
+Both runs name *S. cerevisiae*'s chrI, whole, `Scer_unplaced_01`, with
+telomeres at both its ends from the bins' reads: plexembler names a
+species' `n_chromosomes` longest sequences its chromosomes, and chrXII's
+two pieces, cut at its rDNA, are longer, as are chrVII's and chrVIII's from
+the bins' reads.
 
 ## What it cost
 
@@ -412,6 +482,13 @@ leave each species as plexembler takes it today, with reads of its own:
   species' own on the real pool: it could be a candidate beside the
   assembly of the bin's reads ([concepts](concepts.md#candidates-where-the-pipeline-branches)),
   for the checks to choose.
+- **Chimeras of two species, cut.** A library of pooled DNA reads two
+  species' molecules ligated together, which no run of one species holds.
+  Given whole to the bin of its primary alignment, such a read carries the
+  other species' DNA into that bin's reads: the 173 chimeras of
+  *S. cerevisiae*'s bins put 13 kb of *S. pombe*'s mitochondrion in its
+  genome (above). A read whose alignments lie on two bins' contigs would be
+  cut where they meet, each piece given to its bin, or left out.
 - **A screen without its first signal.** plexembler's screen weighs first
   each species' own nanopore reads on each contig. With pooled reads, a read
   has a species only once binned, so that signal would weigh the bins it is
@@ -419,6 +496,13 @@ leave each species as plexembler takes it today, with reads of its own:
   a sister species an assembler lays past a chromosome's end, sits in one
   bin with the other's sequence in it, which no depth shows; the Hi-C
   contacts along the contig would, as `plexembler junctions` weighs a join.
+  And its organelle rule would weigh the other species first: a contig
+  deep in a species' reads and AT-rich is that species' organelle today
+  before any other rule weighs it, so that *S. pombe*'s mitochondrion,
+  9,376× deep in its own reads and with Hi-C contacts with its contigs
+  alone, became *S. cerevisiae*'s (above). A deep organelle's reads bleeding
+  through from one barcode to another could do the same in a run of
+  barcoded species.
 
 ## What this study leaves out
 
