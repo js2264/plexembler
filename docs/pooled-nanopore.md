@@ -317,10 +317,9 @@ is in two pieces on both, cut at its rDNA, and chrI short of 90 % on both;
 the bins leave chrIII and chrVII in two pieces each, which the scaffolds of
 its own assembly hold whole, and its own assembly misses 12 % of chrV,
 which the bins hold. On both routes, YaHS joins *S. pombe*'s chrI to its
-chrII end to end, as it did in plexembler's runs of 28 and 30 Nov, whose
-junction check kept the join ([Runs on real data](real-runs.md)); since
-0.6.0, plexembler keeps a species' contigs unscaffolded when they already
-are its chromosomes.
+chrII end to end, as it did in plexembler's runs of 28 and 30 Nov
+([Runs on real data](real-runs.md)); plexembler 0.6.0 cuts that join, from
+either route's reads, a scaffold that would hold two centromeres (below).
 
 ### plexembler from each bin's reads
 
