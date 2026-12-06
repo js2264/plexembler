@@ -137,8 +137,8 @@ def test_bwamem2s_index_sizes_a_gzipped_genome_by_its_name():
 
 
 def test_trnascanse_starts_on_normal():
-    # A minute on most genomes of a pool, more than fast's 2 h on a Morchella's:
-    # tRNAscan-SE starts with normal's 24 h, rather than after 2 h lost.
+    # A minute on genomes of 23 and 34 Mb, more than fast's 2 h on a Morchella's
+    # of 52: tRNAscan-SE starts with normal's 24 h, rather than after 2 h lost.
     qos = [
         body
         for pattern, settings, body in _blocks()
