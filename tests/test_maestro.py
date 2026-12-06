@@ -136,6 +136,20 @@ def test_bwamem2s_index_sizes_a_gzipped_genome_by_its_name():
     assert "fasta.endsWith(" not in memory[1]
 
 
+def test_trnascanse_starts_on_normal():
+    # A minute on genomes of 23 and 34 Mb, more than fast's 2 h on a Morchella's
+    # of 52: tRNAscan-SE starts with normal's 24 h, rather than after 2 h lost.
+    qos = [
+        body
+        for pattern, settings, body in _blocks()
+        if settings & QOS and _matches(pattern, "TRNASCANSE")
+    ]
+    assert len(qos) == 1
+    assert re.search(r"^\s*time\s*=\s*\{\s*1\.d\s*\}\s*$", qos[0], re.M)
+    assert "'--qos normal'" in qos[0]
+    assert "--qos fast" not in qos[0]
+
+
 def test_chopper_keeps_one_cpu():
     # On several, chopper writes its reads in another order, which Flye
     # assembles otherwise (test_reproducible.py): on one, on a retry too.

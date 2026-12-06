@@ -348,7 +348,9 @@ their RNase P RNA and most of their tRNAs; it misses some of the rRNAs (the
 large one of S. cerevisiae and S. paradoxus, the small one of S. paradoxus).
 It runs in its authors' image (`nbeck/mfannot`, of 2021, pinned), as root
 under Docker and Podman (it needs a name for its user), its files then handed
-back to yours. `--mito_annotator none` leaves it out.
+back to yours; under Apptainer and Singularity, its task's folder is its
+`/tmp`, which it would otherwise share with any other MFannot on the node.
+`--mito_annotator none` leaves it out.
 
 ## Expression
 

@@ -51,6 +51,22 @@ follow [semantic versioning](https://semver.org).
   550 MB, and `BWAMEM2_INDEX_SPECIES` stopped with exit status 137. The module
   is patched to test the file's name (1.1 GB there); the pool's reference,
   plain, was not affected.
+- **MFannot under Apptainer and Singularity, two tasks on a node at once**:
+  MFannot and the programs it calls (RNAfinder, HMMsearchWrapper,
+  HMMsearchCombiner) work in `/tmp/<program>.<its PID>`, and Nextflow starts
+  each task in a PID namespace of its own, where those PIDs are the same from
+  one task to the next. Two `MFANNOT` tasks on a node at once, of a pool's
+  species or of two runs, shared the node's `/tmp` folders, each overwriting
+  and deleting the other's files: MFannot stopped, or wrote a wrong annotation
+  (a gene's introns lost). Each task's `/tmp` is now its own folder. Docker and
+  Podman, which give each container its own `/tmp`, were not affected.
+- **MFannot's searches, as many at once as its task has CPUs, each on one
+  thread**: MFannot and RNAfinder counted the node's processors, not the
+  task's, and hmmsearch started a thread for each of the node's CPUs. On a
+  node of 96 CPUs, MFannot ran all its hmmsearch at once in a task of one CPU
+  (56 on *Sarcodon imbricatus*' 48 kb mitochondrion), each on 96 threads,
+  with 8.3 GB of memory against 0.5: on Maestro, `MFANNOT` was killed for its
+  memory at 4 GB, then at the retry's 8 GB. Its annotation is the same.
 
 ## [0.6.0] - 2026-12-03
 
