@@ -48,6 +48,11 @@ process TRNASCANSE {
     conf=\$(which tRNAscan-SE).conf
     cp \${conf} trnascan.conf
     sed -i 's#^temp_dir: /tmp#temp_dir: .#' trnascan.conf
+    ## tRNAscan-SE takes TMPDIR over temp_dir, and names its temporary files after
+    ## its PID, which each container's PID namespace makes the same from one task
+    ## to the next: in a TMPDIR that a node's tasks share, as Apptainer's, a task
+    ## that found another's file asked whether to overwrite it until its time limit
+    export TMPDIR=\$PWD
 
     tRNAscan-SE \\
         --thread ${task.cpus} \\
