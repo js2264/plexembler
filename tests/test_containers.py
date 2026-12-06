@@ -13,6 +13,7 @@ machine's processors, and each hmmsearch one thread.
 """
 
 import re
+import shutil
 import subprocess
 import textwrap
 from pathlib import Path
@@ -111,6 +112,9 @@ def test_mfannot_counts_its_tasks_cpus(tmp_path):
     found = re.search(r"<<'END_GREP'\n(.*?)^\s*END_GREP$", text, re.M | re.S)
     assert found, "MFANNOT writes no grep of its own"
     script = textwrap.dedent(found[1]).replace("${task.cpus}", "3")
+    # The image's grep is /bin/grep; macOS has its own in /usr/bin alone.
+    assert "exec /bin/grep " in script
+    script = script.replace("/bin/grep", shutil.which("grep") or "/bin/grep")
     grep = tmp_path / "grep"
     grep.write_text(script.replace("\\$", "$"), encoding="utf-8")
     grep.chmod(0o755)
