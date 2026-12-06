@@ -11,8 +11,17 @@ process MFANNOT {
     // MFannot stops without a name for its user (getpwuid), which Docker's
     // and Podman's user, the host's, has none of in the image: it runs as
     // root there, and its files are handed back to the work folder's owner.
-    // Apptainer and Singularity run it as the user, whom they name.
-    containerOptions "${workflow.containerEngine in ['docker', 'podman'] ? '--user 0:0' : ''}"
+    // Apptainer and Singularity run it as the user, whom they name, and give
+    // it the node's /tmp, where MFannot and the programs it calls (RNAfinder,
+    // HMMsearchWrapper, HMMsearchCombiner) work, each in /tmp/<program>.<its
+    // PID>. Nextflow starts each task in a PID namespace of its own (--pid),
+    // where those PIDs are the same from one task to the next: two tasks on a
+    // node at once shared their folders, each overwriting and deleting the
+    // other's files, and MFannot stopped or wrote a wrong annotation (a gene's
+    // introns lost). Their /tmp is the task's folder there. Where TMPDIR is
+    // /tmp itself, the pipeline's mount of it (nextflow.config) comes first,
+    // and Apptainer skips this one, with a warning.
+    containerOptions "${workflow.containerEngine in ['docker', 'podman'] ? '--user 0:0' : workflow.containerEngine in ['apptainer', 'singularity'] ? '-B "$NXF_TASK_WORKDIR:/tmp"' : ''}"
 
     input:
     // A species' genome, and the name of its mitochondrion in it (<species>_chrM).
@@ -37,8 +46,21 @@ process MFANNOT {
     # settings from \$HOME/.RNAfinder.cfg, which its image keeps in /.
     export HOME=/
     gzip -cdf ${genome} | awk '/^>/ { keep = (\$1 == ">${mitochondrion}") } keep' > ${meta.id}.chrM.fa
+    # MFannot and RNAfinder run as many searches at once as `grep processor
+    # /proc/cpuinfo` lists processors: the node's, not the task's. On a large
+    # node, MFannot ran all its hmmsearch at once in a task of one CPU (56 on
+    # a 48 kb mitochondrion), with nearly three times the memory (1.3 GB
+    # against 0.5). A grep of their own, first on their PATH, lists the task's
+    # CPUs; it hands every other search to grep.
+    mkdir -p bin
+    cat > bin/grep <<'END_GREP'
+    #!/bin/sh
+    [ "\$*" = "processor /proc/cpuinfo" ] && exec seq -f "processor : %g" ${task.cpus}
+    exec /bin/grep "\$@"
+    END_GREP
+    chmod +x bin/grep
     status=0
-    mfannot ${args} -o ${meta.id}.mfannot.new ${meta.id}.chrM.fa > ${meta.id}.mfannot.log 2>&1 || status=\$?
+    PATH="\$PWD/bin:\$PATH" mfannot ${args} -o ${meta.id}.mfannot.new ${meta.id}.chrM.fa > ${meta.id}.mfannot.log 2>&1 || status=\$?
     # Run as root (Docker, Podman): its files, the work folder's owner's.
     chmod -R a+rX . 2>/dev/null || true
     chown -R "\$(stat -c %u:%g .)" . 2>/dev/null || true
