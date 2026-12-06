@@ -90,7 +90,7 @@ next QoS up, and one killed for its memory with twice as much.
 |---|---|---|---|
 | `ultrafast` | 5 min, then `fast`'s | common, dedicated | a genome indexed, joined or converted; a choice from a few tables |
 | `fast` | 2 h, then `normal`'s | common, dedicated | the reads' checks and k-mers, the Hi-C pairs and maps, the scaffolds, the checks and reports |
-| `normal` | 24 h | common | the assembly and its polishing, the reads' alignments, the variants, repeats, genes and their functions |
+| `normal` | 24 h | common | the assembly and its polishing, the reads' alignments, the variants, repeats, genes and their functions, the non-coding RNAs |
 
 | Size | CPUs | Memory | Its steps |
 |---|---|---|---|
