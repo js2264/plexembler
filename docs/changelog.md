@@ -67,6 +67,16 @@ follow [semantic versioning](https://semver.org).
   (56 on *Sarcodon imbricatus*' 48 kb mitochondrion), each on 96 threads,
   with 8.3 GB of memory against 0.5: on Maestro, `MFANNOT` was killed for its
   memory at 4 GB, then at the retry's 8 GB. Its annotation is the same.
+- **tRNAscan-SE under Apptainer and Singularity, in a node's `TMPDIR`**:
+  tRNAscan-SE writes its temporary files in `TMPDIR`, whatever its module's
+  configuration says, as `tscan<its PID>.*`, and Nextflow starts each task in
+  a PID namespace of its own, where that PID is the same from one task to the
+  next. In the node's `TMPDIR`, which the pipeline passes to every task, a
+  task that found another's file, of a task running or killed, asked whether
+  to overwrite it, with no one to answer, until its time limit, writing the
+  question to its log some 2.4 GB a minute: on Maestro, `TRNASCANSE` ran out
+  its 2 h on a genome it annotates in a minute. Its `TMPDIR` is now its task's
+  folder. Docker and Podman, which pass no `TMPDIR`, were not affected.
 
 ## [0.6.0] - 2026-12-03
 

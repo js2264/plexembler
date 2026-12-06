@@ -9,7 +9,8 @@ too, so that no container profile replaces gpu's, whatever -profile's order.
 
 MFannot's image takes the machine for its own: its module gives it the task's
 folder as its /tmp, under Apptainer and Singularity, the task's CPUs as the
-machine's processors, and each hmmsearch one thread.
+machine's processors, and each hmmsearch one thread. tRNAscan-SE works in the
+TMPDIR it is given: its module gives it the task's folder.
 """
 
 import re
@@ -23,6 +24,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "nextflow.config"
 MFANNOT = ROOT / "modules" / "local" / "mfannot" / "main.nf"
+TRNASCANSE = ROOT / "modules" / "nf-core" / "trnascanse" / "main.nf"
 PROXY = {
     "http_proxy",
     "https_proxy",
@@ -141,3 +143,19 @@ def test_mfannot_runs_each_hmmsearch_on_one_thread():
     text = MFANNOT.read_text(encoding="utf-8")
     script = text[text.index("script:") : text.index("stub:")]
     assert re.search(r"^\s*export HMMER_NCPU=1$", script, re.M)
+
+
+def test_trnascanse_works_in_its_tasks_folder():
+    # tRNAscan-SE takes TMPDIR over its configuration's temp_dir, and names its
+    # temporary files after its PID, the same from one task to the next in the
+    # PID namespace Nextflow gives each: in the node's TMPDIR, which Apptainer
+    # and Singularity get, a task that found another's file asked, with no one
+    # to answer, whether to overwrite it, until its time limit (2 h on Maestro).
+    text = TRNASCANSE.read_text(encoding="utf-8")
+    script = text[text.index("script:") : text.index("stub:")]
+    tmpdir = re.search(r"^\s*export TMPDIR=\\\$PWD$", script, re.M)
+    assert tmpdir, "tRNAscan-SE works in the node's TMPDIR"
+    assert tmpdir.start() < script.index("tRNAscan-SE \\\\")
+    # A change to nf-core's module is nf-core modules patch's (AGENTS.md).
+    patch = TRNASCANSE.with_name("trnascanse.diff").read_text(encoding="utf-8")
+    assert "\n+    export TMPDIR=\\$PWD\n" in patch
