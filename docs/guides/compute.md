@@ -95,9 +95,15 @@ next QoS up, and one killed for its memory with twice as much.
 | Size | CPUs | Memory | Its steps |
 |---|---|---|---|
 | `single` | 1 | 4 GB | the tools on one thread, plexembler's commands |
+| `single`'s CPU | 1 | its module's, from the genome | bwa-mem2's and bwa's indexes |
 | `low` | 4 | 8 GB | the reads' checks, the Hi-C pairs and maps, depths, expression |
 | `medium` | 12 | 48 GB | the assembly and its polishing, the reads' alignments, k-mer counts, repeats, genes |
 | `high` | 24 | 96 GB | eggNOG-mapper |
+
+bwa-mem2's index asks 280 MB for every 10 MB of its FASTA, four times as much
+gzipped, and twice as much on a retry: 1.1 GB for a 23 Mb genome gzipped,
+where it peaks at 550 MB. bwa's asks 7 bytes for each byte of its FASTA, 1 GB
+at least.
 
 ```bash
 nextflow run js2264/plexembler -profile maestro \

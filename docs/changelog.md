@@ -41,6 +41,16 @@ follow [semantic versioning](https://semver.org).
   order, and the docker profile's options replaced gpu's `--gpus all` when it
   came after it, and `emulate_amd64`'s `--platform`. Docker's default options
   are now set outside the profiles; `-profile docker,gpu` was not affected.
+- **bwa-mem2's index of a gzipped genome, given the memory it needs**: its
+  module, nf-core's, asks 280 MB for every 10 MB of FASTA, four times as much
+  gzipped, but asked whether the FASTA ends with `gz` with Path's `endsWith`,
+  which compares whole names, and never found it gzipped. A species' contigs
+  and genome, gzipped, got a quarter of the memory wherever it is enforced (a
+  SLURM job's limit, Docker's `--memory`): on Maestro, a species' 23 Mb
+  contigs got 280 MB, then 560 MB on the retry, where bwa-mem2 peaks at some
+  550 MB, and `BWAMEM2_INDEX_SPECIES` stopped with exit status 137. The module
+  is patched to test the file's name (1.1 GB there); the pool's reference,
+  plain, was not affected.
 
 ## [0.6.0] - 2026-12-03
 

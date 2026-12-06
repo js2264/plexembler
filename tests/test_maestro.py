@@ -122,6 +122,20 @@ def test_the_indexes_keep_their_modules_memory():
                 assert "memory" not in settings, step
 
 
+def test_bwamem2s_index_sizes_a_gzipped_genome_by_its_name():
+    # 280 MB for every 10 MB of FASTA, four times as much gzipped: nf-core's
+    # module asked whether `fasta` ends with "gz", which Path's endsWith
+    # compares with the whole name, so a gzipped genome got a quarter of the
+    # memory bwa-mem2 needs (modules/nf-core/bwamem2/index/bwamem2-index.diff).
+    # A species' contigs, 23 Mb gzipped, got 280 MB, then 560 MB, and bwa-mem2
+    # peaks at 549 MB there: killed twice, exit status 137.
+    module = ROOT / "modules" / "nf-core" / "bwamem2" / "index" / "main.nf"
+    memory = re.search(r"^\s*memory\s*\{(.*)\}\s*$", _read(module), re.M)
+    assert memory, "bwa-mem2's index no longer sizes its memory from the genome"
+    assert 'fasta.name.endsWith("gz")' in memory[1]
+    assert "fasta.endsWith(" not in memory[1]
+
+
 def test_chopper_keeps_one_cpu():
     # On several, chopper writes its reads in another order, which Flye
     # assembles otherwise (test_reproducible.py): on one, on a retry too.
