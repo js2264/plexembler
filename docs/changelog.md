@@ -60,11 +60,13 @@ follow [semantic versioning](https://semver.org).
   and deleting the other's files: MFannot stopped, or wrote a wrong annotation
   (a gene's introns lost). Each task's `/tmp` is now its own folder. Docker and
   Podman, which give each container its own `/tmp`, were not affected.
-- **MFannot's searches, as many at once as its task has CPUs**: MFannot and
-  RNAfinder counted the node's processors, not the task's: on a large node,
-  MFannot ran all its hmmsearch at once in a task of one CPU (56 on
-  *Sarcodon imbricatus*' 48 kb mitochondrion), with nearly three times the
-  memory (1.3 GB against 0.5). Its annotation is the same.
+- **MFannot's searches, as many at once as its task has CPUs, each on one
+  thread**: MFannot and RNAfinder counted the node's processors, not the
+  task's, and hmmsearch started a thread for each of the node's CPUs. On a
+  node of 96 CPUs, MFannot ran all its hmmsearch at once in a task of one CPU
+  (56 on *Sarcodon imbricatus*' 48 kb mitochondrion), each on 96 threads,
+  with 8.3 GB of memory against 0.5: on Maestro, `MFANNOT` was killed for its
+  memory at 4 GB, then at the retry's 8 GB. Its annotation is the same.
 
 ## [0.6.0] - 2026-12-03
 

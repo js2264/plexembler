@@ -8,8 +8,8 @@ runOptions replace: gpu's keep the mount. Docker's default runOptions are there
 too, so that no container profile replaces gpu's, whatever -profile's order.
 
 MFannot's image takes the machine for its own: its module gives it the task's
-folder as its /tmp, under Apptainer and Singularity, and the task's CPUs as the
-machine's processors.
+folder as its /tmp, under Apptainer and Singularity, the task's CPUs as the
+machine's processors, and each hmmsearch one thread.
 """
 
 import re
@@ -128,3 +128,12 @@ def test_mfannot_counts_its_tasks_cpus(tmp_path):
     other = tmp_path / "other.txt"
     other.write_text("processor\nmemory\nprocessor : 0\n", encoding="utf-8")
     assert run("-c", "processor", str(other)) == ["2"]
+
+
+def test_mfannot_runs_each_hmmsearch_on_one_thread():
+    # MFannot calls hmmsearch without --cpu, and HMMER 3.1b2's hmmsearch then
+    # starts as many threads as the machine has CPUs, unless HMMER_NCPU sets
+    # them: on a node of 96 CPUs, a task of one CPU took 8.3 GB, 0.5 with this.
+    text = MFANNOT.read_text(encoding="utf-8")
+    script = text[text.index("script:") : text.index("stub:")]
+    assert re.search(r"^\s*export HMMER_NCPU=1$", script, re.M)

@@ -47,11 +47,14 @@ process MFANNOT {
     export HOME=/
     gzip -cdf ${genome} | awk '/^>/ { keep = (\$1 == ">${mitochondrion}") } keep' > ${meta.id}.chrM.fa
     # MFannot and RNAfinder run as many searches at once as `grep processor
-    # /proc/cpuinfo` lists processors: the node's, not the task's. On a large
-    # node, MFannot ran all its hmmsearch at once in a task of one CPU (56 on
-    # a 48 kb mitochondrion), with nearly three times the memory (1.3 GB
-    # against 0.5). A grep of their own, first on their PATH, lists the task's
-    # CPUs; it hands every other search to grep.
+    # /proc/cpuinfo` lists processors, and hmmsearch as many threads as the
+    # machine has CPUs: the node's, not the task's. On a node of 96 CPUs, a
+    # task of one ran its 56 hmmsearch at once on a 48 kb mitochondrion, each
+    # on 96 threads: 8.3 GB against 0.5, and Maestro killed it at its 4 GB,
+    # then at the retry's 8. A grep of their own, first on their PATH, lists
+    # the task's CPUs, and hands every other search to grep; each hmmsearch
+    # has one thread (HMMER_NCPU).
+    export HMMER_NCPU=1
     mkdir -p bin
     cat > bin/grep <<'END_GREP'
     #!/bin/sh
