@@ -116,6 +116,8 @@ workflow {
         params.skip_map_checks,
         params.mito_annotator,
         params.codetta_db,
+        params.polish_reads,
+        params.sr_polisher,
         params.help,
         params.help_full,
         params.show_hidden

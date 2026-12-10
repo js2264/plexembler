@@ -7,7 +7,10 @@ The ideas plexembler is built on, and the words this documentation uses for them
 A **pool** is a set of species whose cells were mixed in one tube to make
 **pooled libraries**: one Hi-C library, one WGS library and, optionally, one or
 more RNA-seq libraries, each sequenced once for all the species. Each
-**species** of the pool also has nanopore reads of its own, sequenced apart.
+**species** of the pool also has nanopore reads of its own, sequenced apart. A
+pool can go without its Hi-C library or its WGS library: its species are then
+polished with the one it has, and scaffolded only with Hi-C
+([usage](usage.md#a-pool-with-wgs-or-hi-c-alone)).
 
 plexembler makes, for each species, a genome reference, its annotation, its
 Hi-C map, its expression table and its report. A run can hold several pools:

@@ -13,6 +13,7 @@ include { samplesheetToList         } from 'plugin/nf-schema'
 include { completionSummary         } from '../../nf-core/utils_nfcore_pipeline'
 include { UTILS_NFCORE_PIPELINE     } from '../../nf-core/utils_nfcore_pipeline'
 include { UTILS_NEXTFLOW_PIPELINE   } from '../../nf-core/utils_nextflow_pipeline'
+include { polishingReads            } from '../polish_sr'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -36,6 +37,8 @@ workflow PIPELINE_INITIALISATION {
     skip_map_checks   // boolean: Leave out the maps' checks by chromosomix (--skip_map_checks)
     mito_annotator    //  string: The mitochondrial genes' annotator (--mito_annotator)
     codetta_db        //  string: Codetta's profile HMMs, or null (--codetta_db)
+    polish_reads      //  string: The short reads each species is polished with: auto, wgs or hic (--polish_reads)
+    sr_polisher       //  string: The short-read polishing, or none (--sr_polisher)
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
@@ -91,7 +94,7 @@ workflow PIPELINE_INITIALISATION {
     //
     def species_rows = readSpecies(input)
     def library_rows = readLibraries(libraries)
-    validatePools(species_rows, library_rows)
+    validatePools(species_rows, library_rows, polish_reads, sr_polisher)
     validateScaffolders(species_rows, library_rows)
     validateAssemblers(species_rows, assemblers.tokenize(','))
     // The steps' environments are conda's (micromamba's), not a container's.
@@ -298,10 +301,11 @@ def readLibraries(libraries) {
 }
 
 //
-// Every library belongs to a pool of species; a pool without a Hi-C or a WGS
-// library gets the steps that need one skipped, with a warning
+// Every library belongs to a pool of species. A pool may go without a WGS or a
+// Hi-C library, or both: its species are polished with the short reads it has
+// and scaffolded with its Hi-C alone, as the run says at its start
 //
-def validatePools(species, libraries) {
+def validatePools(species, libraries, polish_reads, sr_polisher) {
     def pools = species.collect { meta, _ont -> meta.pool }.unique()
     def orphans = libraries.findAll { meta, _reads -> !(meta.pool in pools) }
     if (orphans) {
@@ -309,11 +313,39 @@ def validatePools(species, libraries) {
         error("--libraries: ${named} belong to no pool of --input, whose pools are ${pools.join(', ')}")
     }
     pools.each { pool ->
-        def types = libraries.findAll { meta, _reads -> meta.pool == pool }.collect { meta, _reads -> meta.type }
-        ['hic', 'wgs'].findAll { type -> !(type in types) }.each { type ->
-            log.warn("Pool ${pool} has no ${type} library: the steps that need one will be skipped for its species")
+        def metas = libraries.findAll { meta, _reads -> meta.pool == pool }.collect { meta, _reads -> meta }
+        def warning = poolWarning(pool, metas, polish_reads, sr_polisher)
+        if (warning) {
+            log.warn(warning)
         }
     }
+}
+
+//
+// What a pool's species get when the pool has no WGS or no Hi-C library, or
+// not the short reads --polish_reads names: how they are polished (the rule
+// is POLISH_SR's), whether they are scaffolded, what their QV is counted
+// against. Null for a pool that lacks nothing.
+//
+def poolWarning(pool, metas, polish_reads, sr_polisher) {
+    def has_wgs = metas.any { meta -> meta.type == 'wgs' }
+    def has_hic = metas.any { meta -> meta.type == 'hic' }
+    def reads = sr_polisher == 'none' ? null : polishingReads(polish_reads, metas)
+    def missing = [has_wgs ? null : 'WGS', has_hic ? null : 'Hi-C'].findAll { type -> type }
+    if (!missing && (reads || sr_polisher == 'none')) {
+        return null
+    }
+    def polished = sr_polisher == 'none' ? 'not polished with short reads (--sr_polisher none)'
+        : reads == 'wgs' ? 'polished with their WGS pairs'
+        : reads == 'hic' ? 'polished with their Hi-C reads cut at their ligation junctions'
+        : !(has_wgs || has_hic) ? 'polished with their nanopore reads alone'
+        : polish_reads == 'wgs' && !has_wgs ? 'polished with their nanopore reads alone (--polish_reads wgs)'
+        : polish_reads == 'hic' && !has_hic ? 'polished with their nanopore reads alone (--polish_reads hic)'
+        : 'polished with their nanopore reads alone (its Hi-C library, made without an enzyme, has no junction to cut its reads at)'
+    def scaffolded = has_hic ? 'scaffolded with their Hi-C pairs' : 'not scaffolded: each genome is its contigs, without a Hi-C map'
+    def qv = has_wgs ? '' : '; their QV is counted against their own nanopore k-mers'
+    def subject = missing ? "Pool ${pool} has no ${missing.join(' or ')} library" : "Pool ${pool}"
+    return "${subject}: its species are ${polished}, and ${scaffolded}${qv}".toString()
 }
 
 //

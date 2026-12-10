@@ -39,4 +39,43 @@ nextflow_workflow {
             )
         }
     }
+
+    test("a species with Hi-C and one without - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                def sizes = file("\${launchDir}/sp1.chrom.sizes")
+                sizes.text = 'sp1_chr01\\t24000\\nsp1_chr02\\t16000\\n'
+                def sizes2 = file("\${launchDir}/sp2.chrom.sizes")
+                sizes2.text = 'sp2_chr01\\t30000\\n'
+                input[0] = channel.of(
+                    [ [ id: 'sp1' ], file('${moduleDir}/../../../tests/data/truth/sp1.fa', checkIfExists: true) ],
+                    [ [ id: 'sp2' ], file('${moduleDir}/../../../tests/data/truth/sp2.fa', checkIfExists: true) ],
+                )
+                input[1] = channel.of([ [ id: 'sp1' ], sizes ], [ [ id: 'sp2' ], sizes2 ])
+                input[2] = channel.of([
+                    [ id: 'sp1' ],
+                    [
+                        file('${moduleDir}/../../../tests/data/pool_hic_R1.fastq.gz', checkIfExists: true),
+                        file('${moduleDir}/../../../tests/data/pool_hic_R2.fastq.gz', checkIfExists: true),
+                    ],
+                ])
+                input[3] = 1000
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                // sp1's map alone: sp2, its pool without Hi-C, has none, and its genome no index.
+                { assert workflow.out.mcool.collect { meta, _mcool -> meta.id } == ['sp1'] },
+                { assert workflow.out.pairs.size() == 1 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BWAMEM2_INDEX_GENOME') } == 1 },
+            )
+        }
+    }
 }

@@ -76,8 +76,9 @@ Huva,poolA,ont/Huva.fastq.gz,NA,NA,NA,NA
 
 One row per pair of FASTQ files; the rows of a library are its runs (lanes),
 and share its values. Every library belongs to a pool of the species
-samplesheet. A pool without a Hi-C library, or without a WGS library, is
-allowed: the steps that need one are skipped for its species, with a warning.
+samplesheet. A pool may go without a Hi-C library, or without a WGS library:
+its species are then polished with the one it has, and scaffolded only with
+Hi-C ([below](#a-pool-with-wgs-or-hi-c-alone)).
 The [schema](https://github.com/js2264/plexembler/blob/main/assets/schema_libraries.json)
 checks each column.
 
@@ -97,6 +98,25 @@ rna-ypd-2,poolA,rnaseq,ypd2_R1.fastq.gz,ypd2_R2.fastq.gz,YPD,2,
 | `fastq_1`, `fastq_2` | yes | The pairs' two reads, as gzipped FASTQ. Pooled libraries are paired-end. |
 | `condition`, `replicate` | no | An RNA-seq library's condition and replicate, which name the columns of the expression tables (the library's ID and `1` when absent). |
 | `enzymes` | for `hic` | The Hi-C library's restriction enzymes, comma-separated, as Biopython names them (`DpnII,HinfI` for Arima's kit); `none` for a library made without one, such as Micro-C, which YaHS scaffolds without motifs. Quote the value when it holds a comma. |
+
+### A pool with WGS or Hi-C alone
+
+Each species is polished with its pool's WGS pairs, or, without them, with its
+Hi-C reads cut at their ligation junctions (`--polish_reads auto`); it is
+scaffolded with its Hi-C pairs, or, without them, left as its contigs. The run
+says at its start what the species of a pool without WGS or Hi-C get.
+
+| The pool's libraries | Polished with | Scaffolded | What its species go without |
+|---|---|---|---|
+| WGS and Hi-C | their WGS pairs | by YaHS, with their Hi-C pairs | nothing |
+| WGS alone | their WGS pairs | no: each genome is its contigs, named as a scaffolded genome's | the Hi-C maps, the joins' scores and the centromeres; the screen's Hi-C contacts; the pool's Hi-C map |
+| Hi-C alone | their Hi-C reads, cut at their junctions | by YaHS, with their Hi-C pairs | the QV against the pool's WGS k-mers (the nanopore k-mers', rougher, instead); the WGS depth track; the WGS reads' allele balance and Smudgeplot |
+| Micro-C alone (`enzymes` `none`) | their nanopore reads alone: Micro-C has no junction to cut at | by YaHS, without motifs | as with Hi-C alone |
+| neither | their nanopore reads alone | no | all of the above |
+
+`--polish_reads wgs` or `hic` names the reads instead, and a pool without them
+is not polished with short reads; `scaffolder` `yahs`, in the species
+samplesheet, needs its pool's Hi-C.
 
 ## An example: three pools
 
