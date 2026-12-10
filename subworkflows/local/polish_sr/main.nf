@@ -35,22 +35,16 @@ workflow POLISH_SR {
     main:
 
     //
-    // The reads each species is polished with, and the pairs held out from them
+    // The reads each species is polished with, and the pairs held out from
+    // them: the one kind of short reads its pool has, or the better of two
     //
     def ch_by_type = ch_reads
         .map { meta, reads -> [meta.id, meta, reads] }
         .groupTuple()
         .flatMap { species, metas, reads ->
-            def items = [metas, reads].transpose()
-            def has_wgs = items.any { meta, _r -> meta.type == 'wgs' }
-            def has_hic = items.any { meta, _r -> meta.type == 'hic' && meta.enzymes && meta.enzymes != 'none' }
-            def chosen = polish_reads == 'wgs' || (polish_reads == 'auto' && has_wgs) ? 'wgs'
-                : (has_hic ? 'hic' : null)
-            if (chosen == null) {
-                return []
-            }
-            items
-                .findAll { meta, _r -> meta.type == chosen }
+            def chosen = polishingReads(polish_reads, metas)
+            [metas, reads].transpose()
+                .findAll { meta, _r -> chosen && polishesWith(meta, chosen) }
                 .collect { meta, files -> [species, meta, files] }
         }
         .branch { _species, meta, _files ->
@@ -203,4 +197,34 @@ workflow POLISH_SR {
     digest        = PLEXEMBLER_DIGEST.out.json  // channel: [ val(meta), path(json) ]
     multiqc_files = SELECT_POLISH.out.multiqc.map { _meta, table -> table }
         .mix(PLEXEMBLER_DIGEST.out.multiqc.map { _meta, table -> table }) // channel: path
+}
+
+//
+// The short reads a species is polished with, from the metas of its
+// libraries' reads (each one's type and enzymes): `wgs`, its WGS pairs, when
+// it has some and --polish_reads is auto or wgs; else `hic`, its Hi-C reads
+// cut at their ligation junctions, when one of its Hi-C libraries was made
+// with an enzyme and --polish_reads is auto or hic; else null, none. A pool
+// with one kind of short reads is polished with that one. The run's start
+// says, pool by pool, what a pool without one gets (PIPELINE_INITIALISATION).
+//
+def polishingReads(polish_reads, metas) {
+    def has_wgs = metas.any { meta -> polishesWith(meta, 'wgs') }
+    def has_cut = metas.any { meta -> polishesWith(meta, 'hic') }
+    if (polish_reads == 'wgs' || (polish_reads == 'auto' && has_wgs)) {
+        return has_wgs ? 'wgs' : null
+    }
+    return has_cut ? 'hic' : null
+}
+
+//
+// Whether a library's reads polish as `reads`: a WGS library's, as `wgs`; a
+// Hi-C library's made with an enzyme, as `hic`. Micro-C's reads (enzymes
+// `none`) have no junction to cut at, and polish nothing.
+//
+def polishesWith(meta, reads) {
+    if (reads == 'wgs') {
+        return meta.type == 'wgs'
+    }
+    return reads == 'hic' && meta.type == 'hic' && meta.enzymes && meta.enzymes != 'none'
 }

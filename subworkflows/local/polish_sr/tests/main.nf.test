@@ -8,7 +8,7 @@ nextflow_workflow {
     tag "subworkflows_local"
     tag "polish_sr"
 
-    test("one species polished with WGS, one with Hi-C, one without reads - stub") {
+    test("one species polished with WGS, two with Hi-C, one without reads - stub") {
 
         options "-stub"
 
@@ -27,6 +27,7 @@ nextflow_workflow {
                     [ [ id: 'sp1', pool: 'poolA' ], file('${moduleDir}/../../../tests/data/truth/sp1.fa', checkIfExists: true) ],
                     [ [ id: 'sp2', pool: 'poolB' ], file('${moduleDir}/../../../tests/data/truth/sp2.fa', checkIfExists: true) ],
                     [ [ id: 'sp3', pool: 'poolC' ], file('${moduleDir}/../../../tests/data/truth/sp2.fa', checkIfExists: true) ],
+                    [ [ id: 'sp4', pool: 'poolD' ], file('${moduleDir}/../../../tests/data/truth/sp1.fa', checkIfExists: true) ],
                 )
                 input[1] = channel.of(
                     [ [ id: 'sp1', pool: 'poolA', library: 'wgs', type: 'wgs', enzymes: null, holdout: false ], wgs ],
@@ -34,6 +35,12 @@ nextflow_workflow {
                     [ [ id: 'sp1', pool: 'poolA', library: 'hic', type: 'hic', enzymes: 'DpnII', holdout: false ], hic ],
                     [ [ id: 'sp2', pool: 'poolB', library: 'hic', type: 'hic', enzymes: 'DpnII', holdout: false ], hic ],
                     [ [ id: 'sp2', pool: 'poolB', library: 'hic', type: 'hic', enzymes: 'DpnII', holdout: true ], hic ],
+                    // A pool without WGS, with an Arima library and a Micro-C one,
+                    // whose reads have no junction to cut at.
+                    [ [ id: 'sp4', pool: 'poolD', library: 'arima', type: 'hic', enzymes: 'DpnII,HinfI', holdout: false ], hic ],
+                    [ [ id: 'sp4', pool: 'poolD', library: 'arima', type: 'hic', enzymes: 'DpnII,HinfI', holdout: true ], hic ],
+                    [ [ id: 'sp4', pool: 'poolD', library: 'microc', type: 'hic', enzymes: 'none', holdout: false ], hic ],
+                    [ [ id: 'sp4', pool: 'poolD', library: 'microc', type: 'hic', enzymes: 'none', holdout: true ], hic ],
                 )
                 input[2] = 'auto'
                 input[3] = 21
@@ -43,12 +50,14 @@ nextflow_workflow {
 
         then {
             def kept = workflow.out.contigs.collectEntries { meta, fasta -> [meta.id, fasta.toString().tokenize('/')[-1]] }
+            def digested = workflow.out.digest.collect { meta, _json -> "${meta.id}.${meta.library}".toString() }
             assertAll(
                 { assert workflow.success },
-                // sp1 with its WGS, sp2 with its Hi-C, cut; sp3 has no reads: as it came.
-                { assert kept == [sp1: 'sp1.polish.fa.gz', sp2: 'sp2.polish.fa.gz', sp3: 'sp2.fa'] },
-                { assert workflow.out.digest.size() == 1 },
-                { assert workflow.out.selection.size() == 2 },
+                // sp1 with its WGS, sp2 and sp4 with their Hi-C, cut; sp3 has no reads: as it came.
+                { assert kept == [sp1: 'sp1.polish.fa.gz', sp2: 'sp2.polish.fa.gz', sp3: 'sp2.fa', sp4: 'sp4.polish.fa.gz'] },
+                // sp4's Arima reads alone: its Micro-C reads have no junction to cut at.
+                { assert digested.sort() == ['sp2.hic', 'sp4.arima'] },
+                { assert workflow.out.selection.size() == 3 },
             )
         }
     }

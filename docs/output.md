@@ -161,10 +161,11 @@ Hi-C's pairs are counted alone: no FASTQ, no pair held out.
 
 ### The pool's Hi-C map
 
-`pools/<pool>/hic/`: every Hi-C pair of the pool, those between species
-included, on every species' contigs (`<pool>.contigs.metacool`) and on their
-final genomes (`<pool>.genome.metacool`): each library's pairs from its
-alignment for the split, parsed and deduplicated as each species' map's are
+`pools/<pool>/hic/`, for a pool with a Hi-C library: every Hi-C pair of the
+pool, those between species included, on every species' contigs
+(`<pool>.contigs.metacool`) and on their final genomes
+(`<pool>.genome.metacool`): each library's pairs from its alignment for the
+split, parsed and deduplicated as each species' map's are
 (pairtools), binned at `--map_resolution`, a map whose genomes are the species
 ([metacooler](https://github.com/js2264/metacooler) `create pairs`, each
 contig's species its name's first word), which chromosomix opens as it opens a
@@ -322,7 +323,8 @@ joined.
 Each species' Hi-C pairs, aligned to its genome (bwa-mem2), parsed, sorted
 and deduplicated ([pairtools](https://github.com/open2c/pairtools): each
 mate's unique 5' alignment, MAPQ 30 or more), binned at `--map_resolution`
-and zoomed out, balanced ([cooler](https://github.com/open2c/cooler)).
+and zoomed out, balanced ([cooler](https://github.com/open2c/cooler)). A
+species of a pool without Hi-C has no `hic/` folder.
 
 - `species/<species>/hic/<species>.mcool`: the map, every resolution from
   `--map_resolution` up, balanced; chromosomix and HiGlass open it.

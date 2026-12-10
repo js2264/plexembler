@@ -112,4 +112,53 @@ nextflow_workflow {
             )
         }
     }
+
+    test("a pool with WGS alone, and one with RNA-seq alone - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [ [ id: 'sp1', pool: 'poolA' ], file('${moduleDir}/../../../tests/data/truth/sp1.fa', checkIfExists: true) ],
+                    [ [ id: 'sp2', pool: 'poolA' ], file('${moduleDir}/../../../tests/data/truth/sp2.fa', checkIfExists: true) ],
+                    [ [ id: 'sp3', pool: 'poolB' ], file('${moduleDir}/../../../tests/data/truth/sp2.fa', checkIfExists: true) ],
+                )
+                input[1] = channel.of(
+                    [
+                        [ id: 'wgs', pool: 'poolA', type: 'wgs', enzymes: null, single_end: false ],
+                        [
+                            file('${moduleDir}/../../../tests/data/pool_wgs_R1.fastq.gz', checkIfExists: true),
+                            file('${moduleDir}/../../../tests/data/pool_wgs_R2.fastq.gz', checkIfExists: true),
+                        ],
+                    ],
+                    [
+                        [ id: 'rna', pool: 'poolB', type: 'rnaseq', enzymes: null, single_end: false ],
+                        [
+                            file('${moduleDir}/../../../tests/data/pool_rnaseq_R1.fastq.gz', checkIfExists: true),
+                            file('${moduleDir}/../../../tests/data/pool_rnaseq_R2.fastq.gz', checkIfExists: true),
+                        ],
+                    ],
+                )
+                input[2] = 'contigs'
+                """
+            }
+        }
+
+        then {
+            def reads = workflow.out.reads.collect { meta, _files -> "${meta.id}.${meta.library}.${meta.holdout}".toString() }
+            assertAll(
+                { assert workflow.success },
+                // poolA's WGS split; poolB, with nothing to split, has no reference.
+                { assert reads.sort() == ['sp1.wgs.false', 'sp1.wgs.true', 'sp2.wgs.false', 'sp2.wgs.true'] },
+                { assert workflow.out.reference.collect { meta, _fasta -> meta.id } == ['poolA.contigs'] },
+                { assert workflow.out.split.size() == 1 },
+                // No Hi-C: no contacts between contigs, no map of the pool, nor its index.
+                { assert workflow.out.contacts.size() == 0 },
+                { assert workflow.out.pool_map.size() == 0 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains(':SAMTOOLS_FAIDX_POOL') } == 0 },
+            )
+        }
+    }
 }

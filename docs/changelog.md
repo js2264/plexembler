@@ -19,7 +19,32 @@ follow [semantic versioning](https://semver.org).
   long QoS
   ([compute](https://js2264.github.io/plexembler/guides/compute/#on-institut-pasteurs-maestro)).
 
+### Changed
+
+- **A pool with WGS or Hi-C alone: the run's start says what its species
+  get**. They are polished with the short reads the pool has: its WGS pairs,
+  or else its Hi-C reads cut at their ligation junctions. They are scaffolded
+  only with Hi-C: without it, each genome is its contigs, with no Hi-C map.
+  Without WGS, their QV is counted against their own nanopore k-mers. The run
+  says the same for a pool left without short reads to polish with, by
+  `--polish_reads` or a Micro-C library. It used to say only that `the steps
+  that need one will be skipped for its species`, without naming them
+  ([usage](https://js2264.github.io/plexembler/usage/#a-pool-with-wgs-or-hi-c-alone)).
+- **A pool without Hi-C, or without WGS and Hi-C, skips work it has no use
+  for**. A species without Hi-C pairs no longer has its genome indexed for a
+  map it does not get (`BWAMEM2_INDEX_GENOME`). A pool without Hi-C no longer
+  indexes its reference for a pool map (`SAMTOOLS_FAIDX_POOL`). A pool with
+  neither no longer builds and indexes a reference that splits nothing
+  (`CAT_REFERENCE`, `BWAMEM2_INDEX`).
+
 ### Fixed
+
+- **Polishing with Hi-C, in a pool with a Micro-C library**: a species
+  polished with its Hi-C reads (its pool has no WGS, or `--polish_reads hic`)
+  was given every Hi-C library of its pool, including those made without an
+  enzyme (`enzymes` `none`, Micro-C). Their reads have no junction to cut at,
+  so `PLEXEMBLER_DIGEST` stopped on them (`'none' names no enzyme`), and the
+  run with it. Only the libraries made with an enzyme are cut now.
 
 - **`-profile maestro,apptainer`** stopped at its start, `Cannot enable more
   than one container engine`, in either order: nf-core's `maestro` profile,

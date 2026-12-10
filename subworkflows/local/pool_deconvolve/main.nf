@@ -8,7 +8,9 @@
 // WGS pairs are written as its alignments, its depth's track. On the contigs
 // and on the final genomes, the pool's Hi-C map too: every pair, those between
 // species included, parsed and deduplicated as each species' map's are, as a
-// .metacool whose genomes are the species (metacooler), with its checks.
+// .metacool whose genomes are the species (metacooler), with its checks. A
+// pool splits the libraries it has: WGS alone, Hi-C alone, or neither, and
+// then needs no reference.
 //
 
 include { CAT_FASTQ        } from '../../../modules/nf-core/cat/fastq/main'
@@ -33,12 +35,15 @@ workflow POOL_DECONVOLVE {
     main:
 
     //
-    // MODULE: the pool's reference, every species' contigs together
+    // MODULE: the pool's reference, every species' contigs together, for a
+    // pool with a WGS or a Hi-C library to split: one with neither has none
     //
+    def ch_to_split = ch_libraries.filter { meta, _reads -> meta.type in ['wgs', 'hic'] }
     def ch_references = ch_contigs
         .map { meta, fasta -> [meta.pool, meta.id, fasta] }
         .groupTuple()
-        .map { pool, species, fastas ->
+        .join(ch_to_split.map { meta, _reads -> meta.pool }.unique().map { pool -> [pool, true] })
+        .map { pool, species, fastas, _split ->
             def sorted = [species, fastas].transpose().sort { pair -> pair[0] }
             [[id: "${pool}.${stage}".toString(), pool: pool, species: sorted.collect { pair -> pair[0] }], sorted.collect { pair -> pair[1] }]
         }
@@ -48,8 +53,7 @@ workflow POOL_DECONVOLVE {
     //
     // MODULE: a library's runs as one pair of files
     //
-    def ch_split_libraries = ch_libraries
-        .filter { meta, _reads -> meta.type in ['wgs', 'hic'] }
+    def ch_split_libraries = ch_to_split
         .branch { _meta, reads ->
             as_is: reads.size() == 2
             merge: true
@@ -129,13 +133,26 @@ workflow POOL_DECONVOLVE {
     //
     // MODULES: the pool's Hi-C map, its genomes its species: each library's
     // pairs on every species' sequences, deduplicated, the pool's libraries
-    // in one map (metacooler); on the contigs and on the final genomes
+    // in one map (metacooler); on the contigs and on the final genomes, for a
+    // pool with a Hi-C library
     //
     def ch_pool_maps = channel.empty()
     def ch_pool_qc = channel.empty()
     def ch_pool_checks = channel.empty()
     if (stage in ['contigs', 'genome']) {
-        SAMTOOLS_FAIDX_POOL(CAT_REFERENCE.out.file_out.map { meta, fasta -> [meta, fasta, []] }, false)
+        SAMTOOLS_FAIDX_POOL(
+            CAT_REFERENCE.out.file_out
+                .map { meta, fasta -> [meta.pool, meta, fasta] }
+                .join(
+                    ch_to_split
+                        .filter { meta, _reads -> meta.type == 'hic' }
+                        .map { meta, _reads -> meta.pool }
+                        .unique()
+                        .map { pool -> [pool, true] }
+                )
+                .map { _pool, meta, fasta, _hic -> [meta, fasta, []] },
+            false,
+        )
         def ch_hic_bams = BWAMEM2_MEM.out.bam
             .filter { meta, _bam -> meta.type == 'hic' }
             .map { meta, bam -> [meta.pool, meta, bam] }

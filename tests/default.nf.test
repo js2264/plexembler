@@ -173,4 +173,76 @@ nextflow_pipeline {
             )
         }
     }
+
+    test("-profile test -stub, a pool without Hi-C") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                libraries = "${projectDir}/tests/data/libraries_without_hic.csv"
+            }
+        }
+
+        then {
+            def ran = { name -> workflow.trace.tasks().count { task -> task.name.contains(name) } }
+            assertAll(
+                { assert workflow.success },
+                // Polished with its WGS pairs, the one kind of short reads its pool has.
+                { assert path("$outputDir/species/sp1/polish/sp1.polish.selection.tsv").exists() },
+                { assert ran(':PLEXEMBLER_DIGEST (') == 0 },
+                // Not scaffolded: its genome is its contigs, finished, without a map.
+                { assert ran(':YAHS (') == 0 },
+                { assert path("$outputDir/species/sp1/genome/sp1.fa.gz").exists() },
+                { assert path("$outputDir/species/sp1/genome/sp1.scaffold.selection.tsv").exists() },
+                { assert ran(':BWAMEM2_INDEX_GENOME (') == 0 },
+                { assert !path("$outputDir/species/sp1/hic").exists() },
+                { assert !path("$outputDir/pools/pool/hic").exists() },
+                // Its WGS pairs, split on its genome: its QV, its depth's track, its ploidy.
+                { assert path("$outputDir/species/sp1/genome/qc/merqury/sp1.genome.wgs.qv").exists() },
+                { assert path("$outputDir/species/sp1/tracks/sp1.wgs.bigWig").exists() },
+                { assert path("$outputDir/species/sp1/genome/qc/ploidy/sp1.ploidy.json").exists() },
+                { assert path("$outputDir/species/sp1/sp1.report.html").exists() },
+                { assert path("$outputDir/pools/pool/pool.report.html").exists() },
+                { assert path("$outputDir/multiqc/multiqc_report.html").exists() },
+            )
+        }
+    }
+
+    test("-profile test -stub, a pool without WGS") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                libraries = "${projectDir}/tests/data/libraries_without_wgs.csv"
+            }
+        }
+
+        then {
+            def ran = { name -> workflow.trace.tasks().count { task -> task.name.contains(name) } }
+            assertAll(
+                { assert workflow.success },
+                // Polished with its Hi-C reads, cut at their junctions.
+                { assert path("$outputDir/species/sp1/polish/sp1.digest.json").exists() },
+                { assert path("$outputDir/species/sp1/polish/sp1.polish.selection.tsv").exists() },
+                // Scaffolded with its Hi-C pairs, and mapped.
+                { assert path("$outputDir/species/sp1/candidates/scaffold/yahs").exists() },
+                { assert path("$outputDir/species/sp1/hic/sp1.mcool").exists() },
+                { assert path("$outputDir/species/sp1/genome/qc/centromeres/sp1.centromeres.bed").exists() },
+                { assert path("$outputDir/pools/pool/hic/pool.genome.metacool").exists() },
+                // No WGS: its QV against its own nanopore k-mers; no WGS track.
+                { assert path("$outputDir/species/sp1/genome/qc/merqury/sp1.genome.ont.qv").exists() },
+                { assert !path("$outputDir/species/sp1/genome/qc/merqury/sp1.genome.wgs.qv").exists() },
+                { assert !path("$outputDir/species/sp1/tracks/sp1.wgs.bigWig").exists() },
+                { assert ran(':MERYL_COUNT_WGS (') == 0 },
+                { assert path("$outputDir/species/sp1/genome/qc/ploidy/sp1.ploidy.json").exists() },
+                { assert path("$outputDir/species/sp1/sp1.report.html").exists() },
+                { assert path("$outputDir/pools/pool/pool.report.html").exists() },
+                { assert path("$outputDir/multiqc/multiqc_report.html").exists() },
+            )
+        }
+    }
 }

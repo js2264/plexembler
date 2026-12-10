@@ -8,7 +8,9 @@ three paired-end
 libraries made from the pool of both, Hi-C, WGS and RNA-seq, with a little
 noise between the species, as a real pool has. Every read's name says where
 it comes from (``species:chromosome:position:strand``), which tests of the
-species' deconvolution compare against.
+species' deconvolution compare against. Beside ``libraries.csv``, the same
+pool without its Hi-C library (``libraries_without_hic.csv``) and without its
+WGS library (``libraries_without_wgs.csv``).
 
 Run it from anywhere; it writes beside itself. It is deterministic: the same
 version of this script writes the same bytes.
@@ -286,12 +288,19 @@ def main(outdir: Path) -> None:
         "sp1,pool,sp1.ont.fastq.gz,r10,40k,1,2,1,TGTGGG\n"
         "sp2,pool,sp2.ont.fastq.gz,NA,NA,1,1,12,TTAGGG\n"
     )
-    (outdir / "libraries.csv").write_text(
-        "library,pool,type,fastq_1,fastq_2,condition,replicate,enzymes\n"
-        "hic,pool,hic,pool_hic_R1.fastq.gz,pool_hic_R2.fastq.gz,,,DpnII\n"
-        "wgs,pool,wgs,pool_wgs_R1.fastq.gz,pool_wgs_R2.fastq.gz,,,\n"
-        "rna-ypd-1,pool,rnaseq,pool_rnaseq_R1.fastq.gz,pool_rnaseq_R2.fastq.gz,YPD,1,\n"
-    )
+    header = "library,pool,type,fastq_1,fastq_2,condition,replicate,enzymes\n"
+    libraries = {
+        "hic": "hic,pool,hic,pool_hic_R1.fastq.gz,pool_hic_R2.fastq.gz,,,DpnII\n",
+        "wgs": "wgs,pool,wgs,pool_wgs_R1.fastq.gz,pool_wgs_R2.fastq.gz,,,\n",
+        "rnaseq": "rna-ypd-1,pool,rnaseq,pool_rnaseq_R1.fastq.gz,pool_rnaseq_R2.fastq.gz,YPD,1,\n",
+    }
+    (outdir / "libraries.csv").write_text(header + "".join(libraries.values()))
+    # The same pool without its Hi-C library, and without its WGS library: its
+    # species polished with the short reads it has, scaffolded with Hi-C alone.
+    for left_out in ("hic", "wgs"):
+        (outdir / f"libraries_without_{left_out}.csv").write_text(
+            header + "".join(row for kind, row in libraries.items() if kind != left_out)
+        )
 
 
 if __name__ == "__main__":

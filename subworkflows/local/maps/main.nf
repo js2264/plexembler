@@ -1,7 +1,8 @@
 //
 // Each species' Hi-C map, on its final genome (docs/plan.md, M3): its Hi-C pairs
 // aligned to the genome (bwa-mem2 -5SP), parsed, sorted and deduplicated
-// (pairtools), binned and zoomed (cooler): <species>.mcool.
+// (pairtools), binned and zoomed (cooler): <species>.mcool. A species without
+// Hi-C pairs (its pool has no Hi-C library) has none.
 //
 
 include { BWAMEM2_INDEX as BWAMEM2_INDEX_GENOME } from '../../../modules/nf-core/bwamem2/index/main'
@@ -23,14 +24,16 @@ workflow MAPS {
     main:
 
     //
-    // MODULES: the Hi-C pairs on the genome
+    // MODULES: the Hi-C pairs on the genome, of each species that has some: a
+    // species of a pool without Hi-C has no map, and its genome no index
     //
-    BWAMEM2_INDEX_GENOME(ch_genome, 'bwamem2')
-    def ch_align = ch_genome
+    def ch_with_hic = ch_genome
         .map { meta, fasta -> [meta.id, meta, fasta] }
-        .join(BWAMEM2_INDEX_GENOME.out.index.map { meta, index -> [meta.id, index] })
         .join(ch_hic.map { meta, reads -> [meta.id, reads] })
-        .multiMap { _id, meta, fasta, index, reads ->
+    BWAMEM2_INDEX_GENOME(ch_with_hic.map { _id, meta, fasta, _reads -> [meta, fasta] }, 'bwamem2')
+    def ch_align = ch_with_hic
+        .join(BWAMEM2_INDEX_GENOME.out.index.map { meta, index -> [meta.id, index] })
+        .multiMap { _id, meta, fasta, reads, index ->
             reads: [meta, reads]
             index: [meta, index]
             fasta: [meta, fasta]
