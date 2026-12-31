@@ -95,14 +95,14 @@ jobs:
         with:
           version: latest-everything
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
 
       # download.sh's aria2c; compare.py's QUAST, BUSCO, minimap2 and samtools,
       # at the versions of the benchmark's checks (benchmarks.yml). No shell's
       # profile touched, nor the environment kept, on a self-hosted runner.
-      - uses: mamba-org/setup-micromamba@b09ef9b599704322748535812ca03efb2625677b # v2.0.5
+      - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:
           environment-name: real-pool
           create-args: >-

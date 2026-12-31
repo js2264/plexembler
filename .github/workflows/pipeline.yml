@@ -50,7 +50,7 @@ jobs:
         with:
           version: latest-everything
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: nextflow lint
         run: nextflow lint .
@@ -121,7 +121,7 @@ jobs:
         with:
           version: "0.9.5"
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       # The pipeline's own steps run in ghcr.io/js2264/plexembler:<its version>
       # (docs/plan.md, T1): built here from the checkout, so that a pull request
@@ -165,7 +165,7 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: plexembler run, with nothing but uv and Java
         run: uvx --from . plexembler run --pipeline . -profile test -preview --outdir results
@@ -192,7 +192,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       # micromamba, at the version of the image's base (Dockerfile).
       - name: micromamba
