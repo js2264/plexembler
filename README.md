@@ -86,7 +86,8 @@ module load java apptainer                              # Java 17 or newer, unle
 export NXF_APPTAINER_CACHEDIR=/path/to/shared/apptainer # the images, some 15 GB, kept between runs
 export APPTAINER_CACHEDIR=/path/to/scratch/apptainer    # Apptainer's own cache, out of $HOME
 export NXF_OPTS='-Xms1g -Xmx6g'
-plexembler run -profile maestro \
+# -r main: 0.6.0 has no Maestro profile of its own; with a later release, leave it out
+plexembler run -r main -profile maestro \
     --input species.csv --libraries libraries.csv --outdir results \
     -w /path/to/scratch/work -resume -ansi-log false
 ```
